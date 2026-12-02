@@ -30,7 +30,9 @@ test('contact page keeps the approved map inert until consent and provides a saf
         ->assertSee('data-testid="map-external-only"', false)
         ->assertSee('<template data-map-consent>', false)
         ->assertSee('data-testid="map-iframe"', false)
-        ->assertSee('src="https://www.google.com/maps/embed?pb=easytire"', false);
+        ->assertSee('src="https://www.google.com/maps/embed?pb=easytire"', false)
+        ->assertSee(__('cookies.contact_copy', [], 'nb'))
+        ->assertDontSee(__('cookies.legacy_contact_copy', [], 'nb'));
 
     expect(preg_replace('~<template data-map-consent>.*?</template>~s', '', $response->getContent()))
         ->not->toContain('<iframe')
@@ -53,5 +55,6 @@ function contactPage(): ContentPage
         'publication_status' => ContentPageStatus::Published,
         'title_nb' => 'Kontakt',
         'title_ru' => 'Контакты',
+        'body_nb' => __('cookies.legacy_contact_copy', [], 'nb'),
     ]);
 }

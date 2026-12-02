@@ -4,6 +4,12 @@
     $isContact = $slug === 'kontakt';
     $isAbout = $slug === 'om-oss';
     $isLegal = in_array($slug, ['personvern', 'kjopsvilkar'], true);
+    $body = $page->body;
+    // Keep already-published default copy accurate without rewriting CMS data.
+    if ($body && ($isContact || $slug === 'personvern')) {
+        $mapCopy = $isContact ? 'contact_copy' : 'privacy_copy';
+        $body = str_replace(__('cookies.legacy_'.$mapCopy), __('cookies.'.$mapCopy), $body);
+    }
     $fallbackHero = $isContact ? '/brand/exterior.webp' : ($isAbout ? '/brand/founders.webp' : '/brand/workshop-alt.webp');
     $heroUrl = $page->hero['url'] ?? $fallbackHero;
     $heroAlt = $page->hero['alt'] ?? ($isContact ? __('pro.content.contact_image_alt') : ($isAbout ? __('pro.content.about_image_alt') : 'EasyTire'));
@@ -70,9 +76,9 @@
                     @if ($page->hero)
                         <img data-testid="page-hero" class="et-cms-hero et-content-followup" src="{{ $heroUrl }}" alt="{{ $heroAlt }}" loading="lazy">
                     @endif
-                    @if ($page->body)
+                    @if ($body)
                         <div class="et-card et-card--flat et-content-followup">
-                            <div class="et-card__body et-richtext">{!! \Illuminate\Support\Str::markdown($page->body, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
+                            <div class="et-card__body et-richtext">{!! \Illuminate\Support\Str::markdown($body, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                         </div>
                     @endif
 
@@ -138,8 +144,8 @@
                     @if ($page->hero)
                         <img data-testid="page-hero" class="et-cms-hero" src="{{ $heroUrl }}" alt="{{ $heroAlt }}" loading="lazy">
                     @endif
-                    @if ($page->body)
-                        <div @class(['et-richtext', 'et-richtext--after-media' => $page->hero])>{!! \Illuminate\Support\Str::markdown($page->body, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
+                    @if ($body)
+                        <div @class(['et-richtext', 'et-richtext--after-media' => $page->hero])>{!! \Illuminate\Support\Str::markdown($body, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                     @elseif ($page->excerpt)
                         <p class="et-lead">{{ $page->excerpt }}</p>
                     @endif
