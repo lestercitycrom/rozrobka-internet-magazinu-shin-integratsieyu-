@@ -360,7 +360,8 @@
         </div>
     </header>
 
-    <main class="et-page-main" id="innhold">{{ $slot }}</main>
+    <x-storefront.cookie-banner :policy-url="route($routePrefix.'cookies.show')" />
+    <main class="et-page-main" id="innhold" tabindex="-1">{{ $slot }}</main>
 
     <footer class="et-footer" data-footer-groups>
         <div class="et-container et-footer__main">
@@ -420,6 +421,7 @@
         </div>
         <div class="et-container et-footer__bottom">
             <span>{{ __('pro.footer.copyright', ['year' => now()->year]) }}</span>
+            <button type="button" class="et-cookie-footer-link" data-cookie-settings data-testid="cookie-footer-settings" aria-controls="cookie-preferences" aria-expanded="false" hidden>{{ __('cookies.settings') }}</button>
         </div>
     </footer>
 </body>

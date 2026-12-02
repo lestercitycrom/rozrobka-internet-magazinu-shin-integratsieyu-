@@ -19,6 +19,7 @@
 @import './site-search.css';
 @import './customer-design-balance.css';
 @import './homepage-final-polish.css';
+@import './cookie-preferences.css';
 @import './admin-system.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

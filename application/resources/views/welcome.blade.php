@@ -498,24 +498,7 @@
                     </nav>
                 @endif
               </div>
-              <div class="et-map" data-map-card data-testid="map-card">
-                @if ($mapEmbedUrl !== null)
-                    <iframe class="et-map__frame" src="{{ $mapEmbedUrl }}" title="{{ __('pro.content.map_ready_title') }}" referrerpolicy="no-referrer-when-downgrade" allowfullscreen data-testid="map-iframe"></iframe>
-                    <div class="et-map__loaded">
-                        <h3 class="et-h3">{{ __('pro.content.map_ready_title') }}</h3>
-                        <p>{{ __('pro.content.map_ready_text') }}</p>
-                        <a class="et-btn et-btn--primary" href="{{ $mapUrl }}" target="_blank" rel="noopener">{{ __('pro.content.map_link') }}</a>
-                    </div>
-                @else
-                    <div class="et-map__card">
-                        <div class="et-map__pin" aria-hidden="true"><x-icon name="location" :size="24" /></div>
-                        <h3 class="et-h3">{{ __('pro.content.map_title') }}</h3>
-                        <p>{{ __('pro.content.map_privacy') }}</p>
-                        <a class="et-btn et-btn--primary et-btn--full" href="{{ $mapUrl }}" target="_blank" rel="noopener" data-testid="map-external-only">{{ __('pro.content.map_options') }}</a>
-                        <a class="et-action-link" href="{{ $mapUrl }}" target="_blank" rel="noopener"><span class="et-action-link__label">{{ __('pro.home.map') }}</span><x-icon name="arrow" :size="16" /></a>
-                    </div>
-                @endif
-              </div>
+              <x-storefront.map-card :embed-url="$mapEmbedUrl" :map-url="$mapUrl" :pin-address="$mapPinAddress" heading="h3" />
             </div>
 
             <article class="et-v3-contact__business" data-testid="business-contact-card">

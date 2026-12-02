@@ -15,13 +15,13 @@ class ContentPageSeeder extends Seeder
 
             if ($page->exists && $slug === 'kontakt') {
                 $page->body_nb = str_replace(
-                    'Bruk Google Maps-lenken eller aktiver kartet på siden når du skal besøke verkstedet.',
                     'Bruk Google Maps-lenken eller kartet som vises direkte på siden når du skal besøke verkstedet.',
+                    'Bruk Google Maps-lenken når du skal besøke verkstedet. Du kan også tillate det innebygde kartet.',
                     (string) $page->body_nb,
                 );
                 $page->body_ru = str_replace(
-                    'При поездке в мастерскую используйте ссылку Google Maps или активируйте карту на странице.',
                     'При поездке в мастерскую используйте ссылку Google Maps или карту, которая сразу отображается на странице.',
+                    'Чтобы добраться до мастерской, воспользуйтесь ссылкой Google Maps или разрешите показ встроенной карты.',
                     (string) $page->body_ru,
                 );
                 $page->save();
@@ -29,13 +29,13 @@ class ContentPageSeeder extends Seeder
 
             if ($page->exists && $slug === 'personvern') {
                 $page->body_nb = str_replace(
-                    'Google Maps lastes ikke inn før du aktivt velger å åpne kartet. Da gjelder Googles egne personvernvilkår.',
                     'Google Maps vises direkte på kontaktsidene og kan da motta IP-adresse og tekniske opplysninger. Googles egne personvernvilkår gjelder for karttjenesten.',
+                    'Det innebygde Google Maps-kartet lastes bare hvis du tillater det. Google kan da motta IP-adresse og tekniske opplysninger. Googles egne personvernvilkår gjelder for karttjenesten.',
                     (string) $page->body_nb,
                 );
                 $page->body_ru = str_replace(
-                    'Google Maps загружается только после вашего явного действия. После загрузки действуют условия конфиденциальности Google.',
                     'Google Maps отображается непосредственно на страницах контактов и может получать IP-адрес и технические данные. Для карты действуют условия конфиденциальности Google.',
+                    'Встроенная карта Google Maps загружается только с вашего разрешения. Google может получить IP-адрес и технические данные. Для карты действуют условия конфиденциальности Google.',
                     (string) $page->body_ru,
                 );
                 $page->save();
@@ -135,7 +135,7 @@ Org.nr. 934 860 187
 
 Ringvegen 200, 9018 Tromsø
 
-Kartnålen viser riktig innkjøring ved Ringvegen 202. Bruk Google Maps-lenken eller kartet som vises direkte på siden når du skal besøke verkstedet.
+Kartnålen viser riktig innkjøring ved Ringvegen 202. Bruk Google Maps-lenken når du skal besøke verkstedet. Du kan også tillate det innebygde kartet.
 
 Besøk og arbeid ved verkstedet skjer etter avtale. En innsendt forespørsel er ikke en bekreftet time før EasyTire har svart.
 MD,
@@ -150,7 +150,7 @@ Org.nr. 934 860 187
 
 Ringvegen 200, 9018 Tromsø
 
-Метка на карте показывает правильный въезд возле Ringvegen 202. При поездке в мастерскую используйте ссылку Google Maps или карту, которая сразу отображается на странице.
+Метка на карте показывает правильный въезд возле Ringvegen 202. Чтобы добраться до мастерской, воспользуйтесь ссылкой Google Maps или разрешите показ встроенной карты.
 
 Посещение и выполнение работ происходят по предварительной договорённости. Отправленная заявка не является подтверждённой записью, пока EasyTire не ответит.
 MD,
@@ -181,7 +181,7 @@ Opplysningene brukes for å svare på forespørsler, inngå og oppfylle avtaler,
 
 Vi deler bare det som er nødvendig med leverandører som bistår med drift, betaling og ordrebehandling, og med NDI når en vareordre skal kontrolleres eller sendes. Leverandørene skal bare behandle opplysningene for avtalt formål.
 
-Google Maps vises direkte på kontaktsidene og kan da motta IP-adresse og tekniske opplysninger. Googles egne personvernvilkår gjelder for karttjenesten.
+Det innebygde Google Maps-kartet lastes bare hvis du tillater det. Google kan da motta IP-adresse og tekniske opplysninger. Googles egne personvernvilkår gjelder for karttjenesten.
 
 ## Lagringstid
 
@@ -214,7 +214,7 @@ EasyTask AS, org.nr. 934 860 187, Ringvegen 200, 9018 Tromsø. Контакты:
 
 Необходимые данные могут передаваться поставщикам хостинга, оплаты и обработки заказов, а также NDI для проверки и размещения заказа. Они могут использовать данные только для согласованных целей.
 
-Google Maps отображается непосредственно на страницах контактов и может получать IP-адрес и технические данные. Для карты действуют условия конфиденциальности Google.
+Встроенная карта Google Maps загружается только с вашего разрешения. Google может получить IP-адрес и технические данные. Для карты действуют условия конфиденциальности Google.
 
 ## Срок хранения
 
