@@ -21,22 +21,27 @@ test('only approved HTTPS Google Maps embed URLs are accepted', function (): voi
         ->and(GoogleMapsEmbedUrl::sanitize('https://user:pass@www.google.com/maps/embed?pb=test'))->toBeNull();
 });
 
-test('contact page renders an approved configured map immediately and keeps the safe external fallback', function (): void {
+test('contact page keeps the approved map inert until consent and provides a safe external link', function (): void {
     contactPage();
 
     config(['storefront.map_embed_url' => 'https://www.google.com/maps/embed?pb=easytire']);
-    $this->get('/kontakt')
+    $response = $this->get('/kontakt')
         ->assertOk()
+        ->assertSee('data-testid="map-external-only"', false)
+        ->assertSee('<template data-map-consent>', false)
         ->assertSee('data-testid="map-iframe"', false)
-        ->assertSee('src="https://www.google.com/maps/embed?pb=easytire"', false)
-        ->assertSee('<iframe', false)
-        ->assertDontSee('data-testid="map-consent"', false);
+        ->assertSee('src="https://www.google.com/maps/embed?pb=easytire"', false);
+
+    expect(preg_replace('~<template data-map-consent>.*?</template>~s', '', $response->getContent()))
+        ->not->toContain('<iframe')
+        ->not->toContain('https://www.google.com/maps/embed?pb=easytire');
 
     config(['storefront.map_embed_url' => 'https://evil.example/maps/embed?pb=easytire']);
     $this->get('/kontakt')
         ->assertOk()
         ->assertSee('data-testid="map-external-only"', false)
         ->assertDontSee('evil.example', false)
+        ->assertDontSee('<template data-map-consent>', false)
         ->assertDontSee('data-testid="map-iframe"', false);
 });
 

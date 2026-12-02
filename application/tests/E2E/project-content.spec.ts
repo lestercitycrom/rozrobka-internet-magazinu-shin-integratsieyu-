@@ -77,6 +77,7 @@ test('company, contact and legal pages are published and localized', async ({ pa
     }
 
     await page.goto(`${prefix}/kontakt`);
+    await page.locator('[data-cookie-choice="allow"]').click();
     await expect(page.getByTestId('map-iframe')).toBeVisible();
     await expect(page.getByTestId('map-iframe')).not.toHaveAttribute('loading', 'lazy');
 });

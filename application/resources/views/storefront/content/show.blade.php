@@ -64,24 +64,7 @@
                             </div>
                         </div>
 
-                        <div class="et-map" data-map-card data-testid="map-card">
-                            @if ($mapEmbedUrl !== null)
-                                <iframe class="et-map__frame" src="{{ $mapEmbedUrl }}" title="{{ __('pro.content.map_ready_title') }}" referrerpolicy="no-referrer-when-downgrade" allowfullscreen data-testid="map-iframe"></iframe>
-                                <div class="et-map__loaded">
-                                    <h2 class="et-h3">{{ __('pro.content.map_ready_title') }}</h2>
-                                    <p>{{ __('pro.content.map_ready_text') }}</p>
-                                    <a class="et-btn et-btn--primary" href="{{ $mapUrl }}" target="_blank" rel="noopener">{{ __('pro.content.map_link') }}</a>
-                                </div>
-                            @else
-                                <div class="et-map__card">
-                                    <div class="et-map__pin" aria-hidden="true"><x-icon name="location" :size="24" /></div>
-                                    <h2 class="et-h3">{{ __('pro.content.map_title') }}</h2>
-                                    <p>{{ __('pro.content.map_privacy') }}</p>
-                                    <a class="et-btn et-btn--primary et-btn--full" href="{{ $mapUrl }}" target="_blank" rel="noopener" data-testid="map-external-only">{{ __('pro.content.map_options') }}</a>
-                                    <a class="et-action-link" href="{{ $mapUrl }}" target="_blank" rel="noopener"><span class="et-action-link__label">{{ __('pro.content.map_link') }}</span><x-icon name="arrow" :size="16" /></a>
-                                </div>
-                            @endif
-                        </div>
+                        <x-storefront.map-card :embed-url="$mapEmbedUrl" :map-url="$mapUrl" :pin-address="$mapPinAddress" />
                     </div>
 
                     @if ($page->hero)
@@ -159,6 +142,9 @@
                         <div @class(['et-richtext', 'et-richtext--after-media' => $page->hero])>{!! \Illuminate\Support\Str::markdown($page->body, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                     @elseif ($page->excerpt)
                         <p class="et-lead">{{ $page->excerpt }}</p>
+                    @endif
+                    @if ($slug === 'personvern')
+                        <p class="et-richtext et-content-followup"><a href="{{ route($prefix.'cookies.show') }}">{{ __('cookies.details_link') }}</a></p>
                     @endif
                 </div>
             </section>
