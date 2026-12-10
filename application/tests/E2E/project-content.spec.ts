@@ -23,12 +23,15 @@ test('approved homepage structure, current prices and compact business contact r
 
     await page.goto(`${prefix}/priser`);
     await expect(page.getByTestId('public-price-list')).toBeVisible();
-    await expect(page.getByTestId('public-price-row')).toHaveCount(11);
+    await expect(page.locator('#price-category-mobile').getByTestId('public-price-row')).toHaveCount(5);
+    await expect(page.locator('#price-category-workshop').getByTestId('public-price-row')).toHaveCount(3);
+    await expect(page.locator('#price-category-hotel').getByTestId('public-price-row')).toHaveCount(6);
+    await expect(page.locator('#montering')).toBeVisible();
     await expect(page.getByTestId('public-price-list')).toContainText(russian ? 'Замена колёс в мастерской' : 'Dekkskift på verksted');
     await expectNoGlobalOverflow(page);
 });
 
-test('specialized service forms expose and retain the requested fields', async ({ page }, testInfo) => {
+test('wheel service switching keeps applicable fields and never carries over an old price', async ({ page }, testInfo) => {
     const prefix = localePrefix(testInfo.project.name);
 
     await page.goto(`${prefix}/tjenester/omlegging-balansering/foresporsel`);
@@ -43,17 +46,33 @@ test('specialized service forms expose and retain the requested fields', async (
     await expect(mounting.locator('[name="wheel_count"]')).toBeDisabled();
     await expect(mounting.locator('[name="diameter"]')).toHaveValue('14');
     await expect(mounting.locator('[data-wheel-fixed-count]')).toBeVisible();
-    await expect(mounting.locator('[data-wheel-amount]')).not.toContainText(' kr');
+    await expect(mounting.locator('[data-wheel-total]')).toBeHidden();
+    await expect(mounting.locator('[data-wheel-amount]')).not.toContainText(/\d/);
     await mounting.locator('[data-wheel-variant="puncture_repair"]').click();
     await expect(mounting.locator('[name="damage_photo"]')).toBeVisible();
     await expect(mounting.locator('[name="wheel_count"]')).toBeDisabled();
-    await expect(mounting.locator('[data-wheel-amount]')).not.toContainText(' kr');
+    await expect(mounting.locator('[data-wheel-total]')).toBeHidden();
+    await expect(mounting.locator('[data-wheel-amount]')).not.toContainText(/\d/);
+    await expectNoGlobalOverflow(page);
+});
 
+test('oil service exposes and retains the requested filters', async ({ page }, testInfo) => {
+    const prefix = localePrefix(testInfo.project.name);
     await page.goto(`${prefix}/tjenester/oljeskift/foresporsel`);
-    const oil = page.getByTestId('generic-service-request');
-    await expect(oil.locator('[name="additional_services[]"]')).toHaveCount(3);
-    await oil.locator('[name="additional_services[]"][value="air_filter"]').check();
-    await expect(oil.locator('[name="additional_services[]"][value="air_filter"]')).toBeChecked();
+    const oil = page.locator('[data-other-form]');
+    const filters = oil.locator('[name="filters[]"]');
+    const fulfilment = oil.locator('[name="fulfilment"]');
+    const garage = oil.locator('[name="garage"]');
+    await expect(filters).toHaveCount(3);
+    await oil.locator('[name="filters[]"][value="air"]').check();
+    await oil.locator('[name="filters[]"][value="fuel"]').check();
+    await fulfilment.selectOption('mobile');
+    await expect(garage).toBeVisible();
+    await garage.selectOption('no');
+    await expect(fulfilment).toHaveValue('workshop');
+    await expect(oil.locator('[name="address"]')).toBeHidden();
+    await expect(oil.locator('[name="filters[]"][value="air"]')).toBeChecked();
+    await expect(oil.locator('[name="filters[]"][value="fuel"]')).toBeChecked();
     await expectNoGlobalOverflow(page);
 });
 

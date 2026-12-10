@@ -114,7 +114,8 @@ final class OilServiceDetails
         $question = Str::lower($question);
 
         return match (true) {
-            Str::contains($question, ['hjemme', 'на выезде']) => 'mobile-service.webp',
+            Str::contains($question, ['hjemme', 'на выезде']) => 'exterior.webp',
+            Str::contains($question, ['hvor ofte', 'как часто']) => 'workshop.webp',
             Str::contains($question, ['stilte spørsmål', 'частые вопросы']) => 'workshop-alt.webp',
             default => 'customer-oil-change.webp',
         };

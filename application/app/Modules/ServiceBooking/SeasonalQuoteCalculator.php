@@ -7,28 +7,36 @@ use App\Modules\Commerce\Models\PublicServicePrice;
 final class SeasonalQuoteCalculator
 {
     /** @return array<string, int> */
-    public function publicMatrix(): array
+    public function publicMatrix(bool $lock = false): array
     {
         return PublicServicePrice::query()
             ->published()
             ->whereIn('code', $this->supportedCodes())
+            ->orderBy('code')
+            ->when($lock, fn ($query) => $query->sharedLock())
             ->pluck('price_minor', 'code')
             ->map(fn ($price): int => (int) $price)
             ->all();
+    }
+
+    public function tariffs(bool $lock = false): SeasonalTariffs
+    {
+        return new SeasonalTariffs($this->publicMatrix($lock), SeasonalRules::current($lock));
     }
 
     /**
      * @param  list<array{rim_band: string, vehicle_type: string, storage_plan: string}>  $vehicles
      * @return array{min_minor: int, max_minor: int, currency: string}|null
      */
-    public function calculate(string $fulfilment, array $vehicles, bool $evening = false): ?array
+    public function calculate(string $fulfilment, array $vehicles, bool $evening = false, ?SeasonalTariffs $tariffs = null): ?array
     {
         if (! in_array($fulfilment, ['workshop', 'mobile'], true) || $vehicles === []) {
             return null;
         }
 
-        $prices = $this->publicMatrix();
-        $rules = SeasonalRules::current();
+        $tariffs ??= $this->tariffs();
+        $prices = $tariffs->prices;
+        $rules = $tariffs->rules;
         $mobile = $fulfilment === 'mobile';
         $group = ! $mobile || count($vehicles) < 2 ? 0 : $rules[count($vehicles) === 2 ? 'pair' : 'group'];
         $early = $rules['active'] && ($mobile || $rules['early_workshop']);

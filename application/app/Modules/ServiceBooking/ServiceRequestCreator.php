@@ -25,7 +25,7 @@ final class ServiceRequestCreator
     ) {}
 
     /** @param array<string, mixed> $data */
-    public function createPublic(array $data, string $slug, string $sessionFingerprint, string $locale, ?array $wheelLabourDetails = null): ServiceRequest
+    public function createPublic(array $data, string $slug, string $sessionFingerprint, string $locale, ?array $wheelLabourDetails = null, ?array $wheelRateMatrix = null): ServiceRequest
     {
         $data['service_slug'] = $slug;
 
@@ -39,6 +39,7 @@ final class ServiceRequestCreator
             allowUnconfirmed: false,
             notify: true,
             wheelLabourDetails: $wheelLabourDetails,
+            wheelRateMatrix: $wheelRateMatrix,
         );
     }
 
@@ -191,10 +192,11 @@ final class ServiceRequestCreator
         bool $allowUnconfirmed,
         bool $notify,
         ?array $wheelLabourDetails = null,
+        ?array $wheelRateMatrix = null,
     ): ServiceRequest {
         $token = (string) $data['submission_token'];
 
-        return DB::transaction(function () use ($data, $slug, $source, $actor, $sessionFingerprint, $locale, $allowUnconfirmed, $notify, $token, $wheelLabourDetails): ServiceRequest {
+        return DB::transaction(function () use ($data, $slug, $source, $actor, $sessionFingerprint, $locale, $allowUnconfirmed, $notify, $token, $wheelLabourDetails, $wheelRateMatrix): ServiceRequest {
             $ownsSubmission = DB::table('service_request_submissions')->insertOrIgnore([
                 'token' => $token,
                 'source' => $source->value,
@@ -245,11 +247,19 @@ final class ServiceRequestCreator
                 $operational = $this->withoutSlot($operational);
             }
 
+            // Lock current tariffs after any wait for the slot. Compare and
+            // calculate from the same snapshot, never from client-supplied sums.
+            $tariffs = null;
+            if ($source === ServiceRequestSource::Public && isset($data['seasonal_time'])) {
+                $tariffs = $this->quotes->tariffs(lock: true);
+                $tariffs->requireCurrent($data['seasonal_version'] ?? null);
+            }
+
             $item = ServiceRequest::create([
                 ...$operational,
                 ...($wheelLabourDetails === null
-                    ? $this->quoteData($operational)
-                    : [...$this->wheelQuoteData($operational), 'wheel_labour_details' => $wheelLabourDetails]),
+                    ? $this->quoteData($operational, $tariffs)
+                    : [...$this->wheelQuoteData($operational, $wheelRateMatrix), 'wheel_labour_details' => $wheelLabourDetails]),
                 'reference' => $this->reference(),
                 ...(!isset($data['_other_quote']) ? [] : [
                     'other_quote'=>$data['_other_quote'],
@@ -431,11 +441,11 @@ final class ServiceRequestCreator
     }
 
     /** @param array<string, mixed> $operational @return array<string, mixed> */
-    private function quoteData(array $operational): array
+    private function quoteData(array $operational, ?SeasonalTariffs $tariffs = null): array
     {
         $quote = filled($operational['vehicles'] ?? null)
             ? $this->quotes->calculate((string) $operational['fulfilment'], $operational['vehicles'],
-                $this->evening($operational['preferred_period_starts_at'] ?? $operational['booking_starts_at'] ?? null))
+                $this->evening($operational['preferred_period_starts_at'] ?? $operational['booking_starts_at'] ?? null), $tariffs)
             : null;
 
         return [
@@ -445,12 +455,12 @@ final class ServiceRequestCreator
         ];
     }
 
-    private function wheelQuoteData(array $operational): array
+    private function wheelQuoteData(array $operational, ?array $matrix = null): array
     {
         $diameter = WheelLabourBooking::diameterFromStoredSize($operational['tire_size'] ?? null);
         $variant = $operational['service_variant'] ?? '';
         $amount = $diameter !== null && (WheelLabourBooking::VARIANTS[$variant] ?? null) === $operational['service_slug']
-            ? $this->wheelRates->amount($this->wheelRates->matrix(), $variant, $diameter, (int) ($operational['wheel_count'] ?? 0))
+            ? $this->wheelRates->amount($matrix ?? $this->wheelRates->matrix(), $variant, $diameter, (int) ($operational['wheel_count'] ?? 0))
             : null;
 
         return [

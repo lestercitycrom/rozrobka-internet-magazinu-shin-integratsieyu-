@@ -1,4 +1,4 @@
-@php($rules = \App\Modules\ServiceBooking\SeasonalRules::current())
+@php($rules = $seasonalTariffs->rules)
 <div class="et-seasonal-review" data-review data-rules='@json($rules)' data-labels='@json(__("seasonal"))'>
     <p data-itinerary></p>
     <div class="et-seasonal-edit">

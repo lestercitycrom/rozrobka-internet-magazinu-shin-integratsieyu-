@@ -26,6 +26,12 @@ applies, capped at the change price. Evening starts at 17:00 and is calculated
 on the undiscounted mobile change only. Storage, wipers and hub cleaning are
 never surcharged. LAST means return a stored set without a new storage charge.
 
+Public seasonal submissions must include the signed `seasonal_version` from
+the rendered form. A changed published tariff, pricing rule or campaign expiry
+requires a fresh review and consent. A rejected attempt reserves no time and
+creates no notification. A retry of an already accepted submission token still
+returns the original booking in the same customer session.
+
 Before enabling customer traffic, verify workshop address, cancellation terms,
 hours, campaign wording and manual SMS confirmation arrangements with operations.
 The seasonal form does not itself send confirmation SMS or charge cancellation fees.

@@ -29,7 +29,12 @@
                     </header>
 
                     <div class="et-booking-card__body et-wheel-booking__fields">
-                        @if ($errors->any())
+                        @if ($needsQuoteReview)
+                            <div class="et-alert et-alert--info" role="alert" data-testid="wheel-quote-review">
+                                <span class="et-alert__icon" aria-hidden="true">i</span>
+                                <p>{{ __('wheel_labour.quote_changed') }}</p>
+                            </div>
+                        @elseif ($errors->any())
                             <div class="et-alert et-alert--error" role="alert" data-testid="request-errors">
                                 <span class="et-alert__icon" aria-hidden="true">!</span>
                                 <div><strong>{{ __('pro.booking.error_title') }}</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
@@ -83,7 +88,7 @@
                                 @if ($amount !== null)
                                     {{ number_format($amount / 100, $amount % 100 === 0 ? 0 : 2, ',', ' ') }} kr
                                 @else
-                                    {{ $active === WheelLabourBooking::REPAIR || (old('diameter') && ($active === WheelLabourBooking::BALANCING || old('wheel_count'))) ? __('wheel_labour.quote_manual') : __('wheel_labour.quote_fill') }}
+                                    {{ $needsQuoteSelection ? __('wheel_labour.quote_fill') : __('wheel_labour.quote_manual') }}
                                 @endif
                             </strong>
                         </div>

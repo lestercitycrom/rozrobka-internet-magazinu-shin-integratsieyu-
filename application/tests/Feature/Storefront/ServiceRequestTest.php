@@ -6,7 +6,6 @@ use App\Modules\Content\Models\ServicePage;
 use App\Modules\Outbox\Models\OutboxMessage;
 use App\Modules\ServiceBooking\Models\ServiceRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 test('buyer submits a non-binding service request with a public reference', function () {
@@ -84,12 +83,13 @@ test('honeypot rejects a service request', function () {
 test('wheel booking requires structured choices and always records four wheels for balancing', function (): void {
     ServicePage::create(['slug' => 'omlegging-balansering', 'sort_order' => 1, 'publication_status' => ServicePagePublicationStatus::Published, 'title_nb' => 'Omlegging', 'title_ru' => 'Шиномонтаж']);
 
-    $this->get('/tjenester/omlegging-balansering/foresporsel')
+    $token = $this->get('/tjenester/omlegging-balansering/foresporsel')
         ->assertOk()
         ->assertSee('data-wheel-variant="balancing_only"', false)
-        ->assertSee('id="wheel-count"', false);
+        ->assertSee('id="wheel-count"', false)
+        ->viewData('submissionToken');
 
-    $payload = ['submission_token' => (string) Str::uuid(), 'name' => 'Buyer', 'email' => 'buyer@example.test', 'phone' => '90000000', 'consent' => '1'];
+    $payload = ['submission_token' => $token, 'name' => 'Buyer', 'email' => 'buyer@example.test', 'phone' => '90000000', 'consent' => '1'];
     $this->post('/tjenester/omlegging-balansering/foresporsel', $payload)
         ->assertSessionHasErrors(['service_variant', 'diameter', 'wheel_position']);
     $this->post('/tjenester/omlegging-balansering/foresporsel', [

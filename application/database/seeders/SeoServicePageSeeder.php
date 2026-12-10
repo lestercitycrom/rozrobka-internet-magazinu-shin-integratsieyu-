@@ -340,9 +340,9 @@ Oljeskiftet inkluderer motorolje som oppfyller bilprodusentens spesifikasjoner o
 
 Intervallet varierer etter bilmodell, motortype, kjøremønster og produsentens anbefalinger. Følg bilens serviceplan; mye småkjøring, kaldstarter og krevende forhold kan gi behov for hyppigere skift.
 
-## Oljeskift hjemme – når forholdene er egnet
+## Oljeskift hjemme i egen garasje
 
-Bilen må stå på fast, plant og rent underlag med god tilgang. Ved regn, snø eller sterk vind anbefaler vi garasje, egnet tak eller verkstedet. Dersom forholdene ikke er forsvarlige, avtaler vi en annen løsning.
+Du må ha en egen, egnet garasje. Uten garasje kan du bestille oljeskift på verkstedet.
 
 ## Ofte stilte spørsmål om oljeskift
 
@@ -356,7 +356,7 @@ Brukt olje og filter tas med og håndteres på en forsvarlig måte.
 MD,
                 seoTitleNb: 'Oljeskift i Tromsø – hjemme eller på verksted | EasyTire', seoDescriptionNb: 'Bestill oljeskift i Tromsø hjemme eller på verksted. Motorolje og oljefilter, med mulige tillegg.',
                 titleRu: 'Замена масла в Тромсё', excerptRu: 'Замена моторного масла и масляного фильтра дома у клиента или в мастерской.',
-                bodyRu: "## Что входит\n\nМоторное масло требуемой спецификации и новый масляный фильтр. Воздушный и салонный фильтры можно согласовать дополнительно.\n\n## Работа на выезде\n\nАвтомобиль должен стоять на твёрдой, ровной и чистой поверхности. При небезопасных погодных условиях мы предложим мастерскую или другое время.",
+                bodyRu: "## Что входит\n\nМоторное масло требуемой спецификации и новый масляный фильтр. Воздушный и салонный фильтры можно согласовать дополнительно.\n\n## Работа на выезде\n\nДля замены масла на выезде нужен собственный подходящий гараж с ровным чистым полом и доступом к автомобилю. Если гаража нет, выберите мастерскую в Тромсё.",
                 seoTitleRu: 'Замена масла в Тромсё | EasyTire', seoDescriptionRu: 'Замена масла дома или в мастерской в Тромсё.',
             ),
             $this->page(

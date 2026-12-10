@@ -10,6 +10,7 @@ use Database\Seeders\SeoServicePageSeeder;
 use Database\Seeders\WheelLabourPriceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -42,7 +43,8 @@ test('the old booking URLs select a wheel service in both languages, and repair 
 });
 
 test('mounting uses the trusted set rate and preserves its quote after an unrelated CRM change', function (): void {
-    $body = wheelLabourPayload(WheelLabourBooking::MOUNTING, ['diameter' => 14, 'quote_min_minor' => 1]);
+    $token = $this->get('/tjenester/omlegging-balansering/foresporsel')->assertOk()->viewData('submissionToken');
+    $body = wheelLabourPayload(WheelLabourBooking::MOUNTING, ['submission_token' => $token, 'diameter' => 14, 'quote_min_minor' => 1]);
     $receipt = $this->post('/tjenester/omlegging-balansering/foresporsel', $body)->assertSessionHasNoErrors()->assertRedirect()->getTargetUrl();
     $item = ServiceRequest::sole();
     expect($item->quote_min_minor)->toBe(156500)
@@ -69,7 +71,8 @@ test('mounting uses the trusted set rate and preserves its quote after an unrela
 });
 
 test('unsettled balancing is fixed at four wheels with a manual quote, not zero', function (): void {
-    $body = wheelLabourPayload(WheelLabourBooking::BALANCING, ['wheel_count' => 2, 'wheel_position' => 'loose']);
+    $token = $this->get('/tjenester/omlegging-balansering/foresporsel?variant=balancing_only')->assertOk()->viewData('submissionToken');
+    $body = wheelLabourPayload(WheelLabourBooking::BALANCING, ['submission_token' => $token, 'wheel_count' => 2, 'wheel_position' => 'loose']);
     $receipt = $this->post('/tjenester/omlegging-balansering/foresporsel', $body)->assertSessionHasNoErrors()->assertRedirect()->getTargetUrl();
     $item = ServiceRequest::sole();
     expect($item->wheel_count)->toBe(4)->and($item->quote_min_minor)->toBeNull()->and($item->quote_currency)->toBeNull();
@@ -81,7 +84,8 @@ test('repair photos are optional, validated, private and idempotent with operato
     Storage::fake('local');
     Storage::fake('public');
     $url = '/tjenester/dekkreparasjon/foresporsel';
-    $body = wheelLabourPayload(WheelLabourBooking::REPAIR, ['note' => 'Liten punktering']);
+    $token = $this->get($url)->assertOk()->viewData('submissionToken');
+    $body = wheelLabourPayload(WheelLabourBooking::REPAIR, ['submission_token' => $token, 'note' => 'Liten punktering']);
     $this->postJson($url, [...$body, 'damage_photo' => UploadedFile::fake()->createWithContent('a.jpg', 'Not an image')])
         ->assertUnprocessable()->assertJsonValidationErrors('damage_photo');
     $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yRZkAAAAASUVORK5CYII=');
@@ -115,13 +119,61 @@ test('admin sizes and locale-specific text constrain the form and server validat
     $this->put(route('admin.wheel-labour-settings.update'), compact('settings'))->assertSessionHasNoErrors()->assertRedirect();
 
     $url = '/tjenester/dekkreparasjon/foresporsel';
-    $this->get($url)->assertOk()->assertSee('Ny norsk reparasjonstekst.')->assertDontSee('Уточнение редактора.');
+    $token = $this->get($url)->assertOk()->assertSee('Ny norsk reparasjonstekst.')->assertDontSee('Уточнение редактора.')->viewData('submissionToken');
     config(['storefront.ru_preview_enabled' => true]);
     $this->get('/ru'.$url)->assertOk()->assertSee('Уточнение редактора.')->assertDontSee('Ny norsk reparasjonstekst.');
-    $this->postJson($url, wheelLabourPayload($repair, ['diameter' => 14, 'preferred_date' => null, 'registration_number' => null]))
+    $this->postJson($url, wheelLabourPayload($repair, ['submission_token' => $token, 'diameter' => 14, 'preferred_date' => null, 'registration_number' => null]))
         ->assertUnprocessable()->assertJsonValidationErrors(['diameter', 'preferred_date', 'registration_number']);
-    $this->post($url, wheelLabourPayload($repair, ['diameter' => 16]))->assertSessionHasNoErrors()->assertRedirect();
+    $this->post($url, wheelLabourPayload($repair, ['submission_token' => $token, 'diameter' => 16]))->assertSessionHasNoErrors()->assertRedirect();
     expect(ServiceRequest::sole()->wheel_labour_details['photo'])->toBeNull();
+});
+
+test('changed displayed prices require a fresh review and completed retries retain the accepted quote', function (): void {
+    $url = '/tjenester/omlegging-balansering/foresporsel';
+    $opened = $this->get($url)->assertOk();
+    expect($opened->viewData('formState')['quotes'][WheelLabourBooking::MOUNTING][14][4])->toBe(156500);
+    $token = $opened->viewData('submissionToken');
+    $payload = wheelLabourPayload(WheelLabourBooking::MOUNTING, ['submission_token' => $token, 'diameter' => 14, 'note' => 'Behold dette.']);
+    PublicServicePrice::query()->where('code', 'wheel-own-set-14')->update(['price_minor' => 161000]);
+
+    $this->from('/')->post($url, $payload)
+        ->assertRedirect($url)
+        ->assertSessionHasErrors(['quote_version' => __('wheel_labour.quote_changed')]);
+    $this->assertDatabaseCount('service_requests', 0);
+    $this->assertDatabaseCount('outbox_messages', 0);
+
+    $refreshed = $this->get($url)->assertOk()->assertSee(__('wheel_labour.quote_changed'))->assertSee('Behold dette.')->assertSee('1 610 kr');
+    $replacement = $refreshed->viewData('submissionToken');
+    expect($replacement)->not->toBe($token);
+    $this->postJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors('quote_version');
+
+    $accepted = [...$payload, 'submission_token' => $replacement];
+    $receipt = $this->post($url, $accepted)->assertSessionHasNoErrors()->assertRedirect()->getTargetUrl();
+    PublicServicePrice::query()->where('code', 'wheel-own-set-14')->update(['price_minor' => 170000]);
+    $this->post($url, $accepted)->assertRedirect($receipt);
+    expect(ServiceRequest::sole()->quote_min_minor)->toBe(161000);
+    $this->assertDatabaseCount('outbox_messages', 1);
+});
+
+test('unopened forms and changed size settings reject before storing a repair photo', function (): void {
+    config(['storefront.ru_preview_enabled' => true]);
+    Storage::fake('local');
+    $url = '/ru/tjenester/dekkreparasjon/foresporsel';
+    $payload = wheelLabourPayload(WheelLabourBooking::REPAIR);
+    $message = trans('wheel_labour.quote_changed', locale: 'ru');
+    $this->postJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors(['quote_version' => $message]);
+
+    $token = $this->get($url)->assertOk()->viewData('submissionToken');
+    $settings = app(WheelLabourBooking::class)->settings();
+    $settings[WheelLabourBooking::REPAIR]['diameters'] = [14, 15];
+    DB::table('wheel_labour_settings')->insert(['id' => 1, 'content' => json_encode($settings, JSON_THROW_ON_ERROR)]);
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yRZkAAAAASUVORK5CYII=');
+    $this->post($url, [...$payload, 'submission_token' => $token, 'damage_photo' => UploadedFile::fake()->createWithContent('a.png', $png)])
+        ->assertRedirect($url)->assertSessionHasErrors(['quote_version' => $message]);
+    expect(Storage::disk('local')->allFiles(WheelLabourBooking::PHOTO_DIRECTORY))->toBe([]);
+    $refreshed = $this->get($url)->assertOk()->assertSee($message);
+    expect($refreshed->viewData('activeSettings')['diameters'])->toBe([14, 15]);
+    $this->assertDatabaseCount('service_requests', 0);
 });
 
 function wheelLabourPayload(string $variant, array $overrides = []): array

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Modules\Content\Enums\ServicePagePublicationStatus;
 use App\Modules\Content\Models\ServicePage;
+use App\Modules\ServiceBooking\Enums\ServiceRequestSource;
 use App\Modules\ServiceBooking\Models\ServiceRequest;
 use App\Modules\ServiceBooking\ServiceRequestCreator;
 use App\Modules\ServiceBooking\WheelLabourBooking;
@@ -21,11 +22,14 @@ use Throwable;
 
 final class WheelLabourRequestController
 {
+    private const SNAPSHOTS = 'wheel_labour_quote_snapshots';
+
     public function create(Request $request, string $slug, WheelLabourBooking $booking, WheelLabourRates $rates): View
     {
         $variants = $this->availableVariants($slug);
         $locale = app()->getLocale();
         $settings = $booking->settings();
+        $snapshot = $this->snapshot($variants, $settings, $rates);
         $state = [];
         foreach ($variants as $key => $serviceSlug) {
             $state[$key] = [
@@ -43,17 +47,20 @@ final class WheelLabourRequestController
         if (! is_string($active) || ! isset($variants[$active])) {
             $active = array_search($slug, $variants, true);
         }
-        $matrix = $rates->matrix();
-        $quotes = [];
-        foreach ($state as $key => $service) {
-            foreach ($service['diameters'] as $size) {
-                foreach (range(1, 4) as $quantity) {
-                    $quotes[$key][$size][$quantity] = $rates->amount($matrix, $key, $size, $quantity);
-                }
-            }
-        }
         $diameter = (int) $request->old('diameter');
-        $amount = $rates->amount($matrix, $active, $diameter, $this->wheelCount($active, $request->old('wheel_count')) ?? 0);
+        $hasDiameter = in_array($diameter, $state[$active]['diameters'], true);
+        $count = $this->wheelCount($active, $request->old('wheel_count'));
+        $amount = $snapshot['quotes'][$active][$diameter][$count ?? 0] ?? null;
+        $snapshots = $request->session()->get(self::SNAPSHOTS, []);
+        $token = $request->old('submission_token');
+        $knownCurrent = is_string($token) && ($snapshots[$token] ?? null) === $snapshot['version'];
+        $needsQuoteReview = Str::isUuid($token) && ! $knownCurrent;
+        if (! $knownCurrent) {
+            $token = (string) Str::uuid();
+        }
+        unset($snapshots[$token]);
+        $snapshots[$token] = $snapshot['version'];
+        $request->session()->put(self::SNAPSHOTS, array_slice($snapshots, -20, null, true));
 
         return view('storefront.requests.wheel-labour', [
             'active' => $active,
@@ -62,10 +69,12 @@ final class WheelLabourRequestController
             'prefix' => $this->prefix(),
             'today' => $this->today(),
             'amount' => $amount,
-            'submissionToken' => $request->old('submission_token') ?: (string) Str::uuid(),
+            'needsQuoteSelection' => $active !== WheelLabourBooking::REPAIR && (! $hasDiameter || ! $count),
+            'needsQuoteReview' => $needsQuoteReview,
+            'submissionToken' => $token,
             'formState' => [
                 'variants' => $state,
-                'quotes' => $quotes,
+                'quotes' => $snapshot['quotes'],
                 'labels' => [
                     'chooseSize' => __('wheel_labour.choose_size'),
                     'fill' => __('wheel_labour.quote_fill'),
@@ -76,14 +85,32 @@ final class WheelLabourRequestController
         ]);
     }
 
-    public function store(Request $request, string $slug, WheelLabourBooking $booking, ServiceRequestCreator $creator): RedirectResponse
+    public function store(Request $request, string $slug, WheelLabourBooking $booking, ServiceRequestCreator $creator, WheelLabourRates $rates): RedirectResponse
     {
+        $token = $request->validate(['submission_token' => ['required', 'uuid']])['submission_token'];
+        $fingerprint = $this->sessionFingerprint($request);
+        // A successfully recorded request always keeps its original quote, even if prices change before a retry.
+        $completedId = DB::table('service_request_submissions')->where('token', $token)
+            ->where('source', ServiceRequestSource::Public->value)->where('session_fingerprint', $fingerprint)
+            ->value('service_request_id');
+        if ($completedId !== null) {
+            $completed = ServiceRequest::query()->whereNotNull('wheel_labour_details')->find($completedId);
+            if ($completed !== null) {
+                return redirect()->route($this->prefix().'wheel-requests.thanks', $completed->reference);
+            }
+        }
+
         $variants = $this->availableVariants($slug);
         $variant = $request->input('service_variant');
         $settings = $booking->settings();
+        $snapshot = $this->snapshot($variants, $settings, $rates);
+        if ($request->session()->get(self::SNAPSHOTS.'.'.$token) !== $snapshot['version']) {
+            throw ValidationException::withMessages(['quote_version' => __('wheel_labour.quote_changed')])
+                ->redirectTo(route($this->prefix().'wheel-requests.create', $slug));
+        }
+
         $sizeOptions = is_string($variant) ? ($settings[$variant]['diameters'] ?? []) : [];
         $data = $request->validate([
-            'submission_token' => ['required', 'uuid'],
             'service_variant' => ['required', 'string', Rule::in(array_keys($variants))],
             'diameter' => ['required', 'integer', Rule::in($sizeOptions)],
             'wheel_count' => ['exclude_unless:service_variant,'.WheelLabourBooking::MOUNTING, 'required', 'integer', 'between:1,4'],
@@ -108,12 +135,6 @@ final class WheelLabourRequestController
             'preferred_date' => __('booking.date'),
         ]);
 
-        $scope = $request->session()->get('service_request_scope');
-        if (! is_string($scope) || $scope === '') {
-            $scope = (string) Str::uuid();
-            $request->session()->put('service_request_scope', $scope);
-        }
-
         $variant = $data['service_variant'];
         $disk = Storage::disk('local');
         $path = null;
@@ -126,15 +147,16 @@ final class WheelLabourRequestController
             }
             $item = $creator->createPublic([
                 ...$data,
+                'submission_token' => $token,
                 'fulfilment' => 'workshop',
                 'booking_mode' => 'manual',
                 'tire_size' => 'R'.$data['diameter'],
                 'wheel_count' => $this->wheelCount($variant, $data['wheel_count'] ?? null),
                 'registration_number' => Str::upper($data['registration_number']),
-            ], $variants[$variant], hash('sha256', $scope), app()->getLocale(), [
+            ], $variants[$variant], $fingerprint, app()->getLocale(), [
                 'position' => $data['wheel_position'],
                 'photo' => $path,
-            ]);
+            ], wheelRateMatrix: $snapshot['matrix']);
         } catch (Throwable $exception) {
             if (is_string($path)) {
                 $disk->delete($path);
@@ -173,6 +195,36 @@ final class WheelLabourRequestController
         abort_unless(in_array($slug, $published, true), 404);
 
         return array_filter(WheelLabourBooking::VARIANTS, fn (string $candidate): bool => in_array($candidate, $published, true));
+    }
+
+    private function snapshot(array $variants, array $settings, WheelLabourRates $rates): array
+    {
+        $locale = app()->getLocale();
+        $matrix = $rates->matrix();
+        $quotes = [];
+        $editorial = [];
+        foreach ($variants as $key => $slug) {
+            $editorial[$key] = [$slug, $settings[$key][$locale], $settings[$key]['diameters']];
+            foreach ($settings[$key]['diameters'] as $size) {
+                foreach (range(1, 4) as $quantity) {
+                    $quotes[$key][$size][$quantity] = $rates->amount($matrix, $key, $size, $quantity);
+                }
+            }
+        }
+        $version = hash('sha256', json_encode([$locale, $editorial, $quotes], JSON_THROW_ON_ERROR));
+
+        return compact('matrix', 'quotes', 'version');
+    }
+
+    private function sessionFingerprint(Request $request): string
+    {
+        $scope = $request->session()->get('service_request_scope');
+        if (! is_string($scope) || $scope === '') {
+            $scope = (string) Str::uuid();
+            $request->session()->put('service_request_scope', $scope);
+        }
+
+        return hash('sha256', $scope);
     }
 
     private function wheelCount(string $variant, mixed $count): ?int

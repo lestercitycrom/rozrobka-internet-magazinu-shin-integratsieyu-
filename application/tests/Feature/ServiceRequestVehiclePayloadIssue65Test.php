@@ -551,6 +551,7 @@ function issue65PublicSeasonalPayload(int $count, array $override = []): array
         'vehicles' => array_map(fn ($v) => [...$v, 'known' => 'yes'], issue65Vehicles($count)),
         'address' => 'Testvegen 1',
         'seasonal_time' => '08:00-12:00',
+        'seasonal_version' => app(\App\Modules\ServiceBooking\SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'name' => 'Issue 65 public customer',
         'phone' => '90000000',
         'consent' => '1',

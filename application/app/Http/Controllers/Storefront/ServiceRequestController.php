@@ -30,7 +30,7 @@ class ServiceRequestController extends Controller
 
         return view('storefront.requests.create', [
             'service' => $service,
-            'seasonalPrices' => $quotes->publicMatrix(),
+            'seasonalCalculator' => $quotes,
             'scheduleConfigured' => $calendar->hasConfiguredSchedule($requestedFulfilment),
             'submissionToken' => old('submission_token', (string) Str::uuid()),
             'serviceMedia' => $media->for($service),

@@ -47,8 +47,10 @@
                                 <a class="et-service-card__media et-service-card__media--{{ $media['crop'] }}" href="{{ $destination }}" tabindex="-1" aria-hidden="true">
                                     @if ($media['url'])
                                         <img src="{{ $media['url'] }}" width="1000" height="720" loading="lazy" alt="">
+                                    @elseif (in_array($slug, ['dekk-felg-og-hjulpakker', 'tpms-sensor', 'utelasing-bil', 'lyspaerer-viskerblad'], true))
+                                        <x-storefront.directory-service-art :service="$slug" />
                                     @else
-                                        <span class="et-service-card__fallback"><x-icon :name="$slug === 'tpms-sensor' ? 'sensor' : ($key === 'wheels' ? 'tire' : 'workshop')" :size="72" /></span>
+                                        <span class="et-service-card__fallback"><x-icon :name="$key === 'wheels' ? 'tire' : 'workshop'" :size="72" /></span>
                                     @endif
                                 </a>
                                 <div class="et-service-card__content">

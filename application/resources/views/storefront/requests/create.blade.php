@@ -77,9 +77,16 @@
                 </div>
             @endif
             @if ($isSeasonal)
+                @php
+                    $seasonalTariffs = $seasonalCalculator->tariffs();
+                    $seasonalPrices = $seasonalTariffs->prices;
+                    $tariffVersion = $seasonalTariffs->signature();
+                    $pricesChanged = $errors->has('seasonal_version') || (old('submission_token') !== null && old('seasonal_version') !== $tariffVersion);
+                @endphp
                 <form method="post" action="{{ route($prefix.'requests.store', $service->slug) }}" class="et-booking-flow" data-production-booking data-seasonal-prices='@json($seasonalPrices ?? [])' data-enhanced="false" data-testid="seasonal-service-request">
                     @csrf
                     <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
+                    <input type="hidden" name="seasonal_version" value="{{ $tariffVersion }}">
                     <input name="website" class="hidden" aria-hidden="true" tabindex="-1" autocomplete="off">
                     <input type="hidden" name="service_slug" value="{{ $service->slug }}">
 
@@ -197,9 +204,10 @@
                                 <section class="et-step-panel" data-booking-panel data-testid="seasonal-step-review">
                                     <h2 class="et-h3" tabindex="-1">{{ __('pro.booking.review_title') }}</h2>
                                     <p class="et-copy">{{ __('seasonal.timing') }}</p>
+                                    @if($pricesChanged)<p class="et-form-error" role="alert">{{ __('seasonal.changed') }}</p>@endif
                                     @include('storefront.requests.seasonal-review')
                                     <label class="et-check et-request-consent">
-                                        <input required name="consent" type="checkbox" value="1" @checked(old('consent'))>
+                                        <input required name="consent" type="checkbox" value="1" @checked(old('consent') && !$pricesChanged)>
                                         <span>{{ __('booking.consent') }}</span>
                                     </label>
                                     @error('consent')<p class="et-form-error">{{ $message }}</p>@enderror

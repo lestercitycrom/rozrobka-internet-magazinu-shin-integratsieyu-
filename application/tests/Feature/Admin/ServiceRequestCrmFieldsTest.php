@@ -26,6 +26,7 @@ test('public seasonal period district and storage status survive through the adm
 
     $this->post(route('storefront.requests.store', $service->slug), issue59SeasonalPayload($date, [
         'seasonal_time' => '12:00-17:00',
+        'seasonal_version' => app(\App\Modules\ServiceBooking\SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'fulfilment' => 'mobile',
         'address' => 'Sommervegen 10',
         'district' => 'Tromsdalen',

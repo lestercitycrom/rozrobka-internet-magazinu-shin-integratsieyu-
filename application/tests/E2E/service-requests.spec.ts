@@ -1,6 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoGlobalOverflow, localePrefix } from './helpers';
 
+test.beforeEach(async ({ page }) => {
+    await page.addLocatorHandler(page.getByTestId('cookie-banner'), async banner => {
+        await banner.locator('[data-cookie-choice="deny"]').click();
+    });
+});
+
 const field = (page: Page, name: string) => page.locator(`[name="${name}"]`);
 const vehicleField = (page: Page, index: number, name: string) => field(page, `vehicles[${index}][${name}]`);
 

@@ -327,11 +327,11 @@ Vi anbefaler som hovedregel å skifte motorolje etter omtrent 10 000–12 000 ki
 
 Det nøyaktige intervallet kan variere etter bilmodell, motortype, kjøremønster og bilprodusentens anbefalinger. Mye småkjøring, hyppige kaldstarter og krevende kjøreforhold kan gjøre at oljen bør skiftes oftere.
 
-## Oljeskift hjemme – når forholdene er egnet
+## Oljeskift hjemme i egen garasje
 
-Vi kan utføre oljeskift hjemme hos deg dersom bilen står på et fast, plant og rent underlag med god tilgang rundt bilen. Området må være fritt for snø, is, søle og større mengder vann.
+For oljeskift hjemme hos deg må du ha en egen, egnet garasje. Bilen må stå på et fast, plant og rent underlag med god plass rundt.
 
-Ved regn, snø eller sterk vind anbefaler vi at arbeidet utføres i en garasje eller under et egnet tak. Dersom forholdene ikke er forsvarlige, avtaler vi en ny tid eller utfører oljeskiftet på vårt verksted.
+Har du ikke en egnet garasje, kan du bestille oljeskift på verkstedet i Tromsø.
 
 ## Ofte stilte spørsmål om oljeskift
 
@@ -341,7 +341,7 @@ Ja. Begge kan legges til som valgfrie tilleggstjenester ved bestilling.
 
 ### Kan dere utføre oljeskift hjemme?
 
-Ja, dersom bilen står på et egnet, plant og rent underlag og forholdene gjør det mulig å utføre arbeidet trygt.
+Ja, hvis du har en egen, egnet garasje. Ellers hjelper vi deg på verkstedet.
 
 ### Hvordan finner dere riktig olje og riktige filtre?
 

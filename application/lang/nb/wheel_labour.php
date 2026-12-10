@@ -40,6 +40,7 @@ return [
     'quote_total' => 'Totalpris inkl. mva.',
     'quote_fill' => 'Velg størrelse og eventuelt antall for å se prisen.',
     'quote_manual' => 'Verkstedet bekrefter prisen. Du kan fortsatt sende inn bestillingen.',
+    'quote_changed' => 'Prisen eller bestillingsvalgene kan ha endret seg. Se gjennom den oppdaterte bestillingen og send den på nytt.',
     'thanks' => 'Takk for bestillingen hos EasyTire!',
     'thanks_on_car' => 'Vi sender deg en SMS med bekreftelse og nøyaktig tidspunkt for oppmøte på verkstedet.',
     'thanks_loose' => 'Du kan levere hjulene om morgenen på valgt dato eller kvelden før, innenfor våre åpningstider. Vi kontakter deg så snart hjulene er klare for henting.',

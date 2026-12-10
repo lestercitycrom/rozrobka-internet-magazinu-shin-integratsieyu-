@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'changed' => 'Prisene eller rabattene må kontrolleres på nytt. Bestillingen er ikke sendt. Se over den oppdaterte prisen og tilleggene før du sender på nytt.',
     'timing' => 'En ledig verkstedtime reserveres når du sender inn bestillingen. Ved hjemmebesøk eller valg av et ønsket tidsrom bekrefter vi tidspunktet på SMS.',
     'request_only' => 'Ønsket tidsrom, må bekreftes',
     'settings' => 'Sesongskift: priser og kalender',

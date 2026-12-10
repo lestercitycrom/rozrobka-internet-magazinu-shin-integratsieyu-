@@ -50,6 +50,7 @@ function calendarInterval(CarbonImmutable $date, array $overrides = []): Booking
 function calendarPayload(CarbonImmutable $date, array $overrides = []): array
 {
     return [
+        'seasonal_version' => app(\App\Modules\ServiceBooking\SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'submission_token' => (string) Str::uuid(),
         'fulfilment' => 'workshop',
         'preferred_date' => $date->format('Y-m-d'),

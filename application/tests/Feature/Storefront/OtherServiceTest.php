@@ -9,6 +9,18 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
+
+test('garage copy upgrade keeps editorial additions and is reversible on populated pages', function () {
+    $page = ServicePage::whereSlug('oljeskift')->firstOrFail();
+    $nb = "Redigert intro\n\n## Oljeskift hjemme – når forholdene er egnet\n\nEgen tekst";
+    $page->update(['body_nb' => $nb, 'body_ru' => 'Авторское описание']);
+    $migration = require database_path('migrations/2026_12_10_190000_align_oil_garage_copy.php');
+    $migration->up();
+    expect($page->fresh()->body_nb)->toContain('Redigert intro', 'egen garasje', 'Egen tekst')
+        ->and($page->fresh()->body_ru)->toBe('Авторское описание');
+    $migration->down();
+    expect($page->fresh()->body_nb)->toBe($nb);
+});
 beforeEach(function () {
     foreach (['oljeskift', 'bilbatteri', 'bildiagnose', 'lyspaerer-viskerblad'] as $slug) {
         ServicePage::create(['slug' => $slug, 'publication_status' => 'published', 'title_nb' => $slug, 'title_ru' => $slug, 'excerpt_nb' => 'intro', 'excerpt_ru' => 'intro', 'sort_order' => 1]);

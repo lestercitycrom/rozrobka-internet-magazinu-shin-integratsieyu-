@@ -17,11 +17,13 @@ final class SeasonalRules
         return HomepagePromotion::where('content_key', 'issue-46-offer-early-booking')->first();
     }
 
-    public static function current(): array
+    public static function current(bool $lock = false): array
     {
-        $row = (array) DB::table('seasonal_rules')->where('id', 1)->first();
+        $row = (array) DB::table('seasonal_rules')->where('id', 1)
+            ->when($lock, fn ($query) => $query->sharedLock())->first();
         $rules = array_replace(self::DEFAULTS, array_intersect_key($row, self::DEFAULTS));
-        $campaign = HomepagePromotion::visibleOnHomepage()->where('content_key', 'issue-46-offer-early-booking')->first();
+        $campaign = HomepagePromotion::visibleOnHomepage()->where('content_key', 'issue-46-offer-early-booking')
+            ->when($lock, fn ($query) => $query->sharedLock())->first();
         $rules['active'] = filled($campaign?->ends_on);
         $rules['early_until'] = $campaign?->ends_on;
 

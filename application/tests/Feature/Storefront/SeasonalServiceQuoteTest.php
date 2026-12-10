@@ -13,6 +13,7 @@ use App\Modules\ServiceBooking\ServiceRequestCreator;
 use Database\Seeders\HotelLocationPriceSeeder;
 use Database\Seeders\PublicServicePriceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -83,6 +84,7 @@ test('seasonal request validates the second car and stores server calculated quo
         'fulfilment' => 'mobile',
         'preferred_date' => now()->addDay()->format('Y-m-d'),
         'seasonal_time' => '12:00-17:00',
+        'seasonal_version' => app(SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'car_count' => 2,
         'vehicle' => 'Tesla Model Y',
         'vehicle_type' => 'passenger',
@@ -135,6 +137,7 @@ test('seasonal public request accepts no email without weakening consent or exte
         'fulfilment' => 'workshop',
         'preferred_date' => now()->addDay()->format('Y-m-d'),
         'seasonal_time' => '12:00-17:00',
+        'seasonal_version' => app(SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'car_count' => 1,
         'vehicle' => 'Tesla Model Y',
         'vehicle_type' => 'passenger',
@@ -179,6 +182,7 @@ test('seasonal mobile stores individual extras and renewal, charges evening on l
     $payload = [
         'fulfilment' => 'mobile', 'address' => 'Example 1', 'preferred_date' => now()->addDays(2)->toDateString(),
         'seasonal_time' => '17:00-20:00', 'name' => 'Example', 'phone' => '90000000', 'consent' => '1',
+        'seasonal_version' => app(SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'vehicles' => [$car, [...$car, 'registration_number' => 'AB12346', 'storage_plan' => 'new', 'stored' => '1', 'addons' => ['wipers', 'hubs']]],
     ];
     $url = '/tjenester/custom-seasonal/foresporsel';
@@ -191,7 +195,10 @@ test('seasonal mobile stores individual extras and renewal, charges evening on l
         ->and($request->quote_min_minor)->toBe(343000)
         ->and($request->booking_slot_key)->toBeNull();
     $this->get(route('storefront.requests.thanks', $request->reference))->assertSee('SMS')->assertSee('50 %');
-    $promo->update(['ends_on' => now('Europe/Oslo')->subDay()->toDateString(), 'starts_on' => null]);
+    // No database edit: the deadline itself passes while the browser is open.
+    $this->travelTo(now('Europe/Oslo')->addDay()->startOfDay()->addMinute());
+    $this->post($url, $payload)->assertSessionHasErrors('seasonal_version');
+    expect(ServiceRequest::count())->toBe(1);
     expect(app(SeasonalQuoteCalculator::class)->calculate('mobile', $request->vehicles, true)['min_minor'])->toBe(348000);
 
     $edited = $request->vehicles;
@@ -214,4 +221,35 @@ test('large storage needs its own published rate and mixed groups stay manual', 
     PublicServicePrice::where('code', 'hotel-six-wheels')->update(['price_minor' => 110000, 'is_active' => true]);
     expect($calc->calculate('mobile', [$car])['min_minor'])->toBe(230000)
         ->and($calc->calculate('mobile', [$car, $car]))->toBeNull();
+});
+
+test('a stale or stripped browser tariff signature cannot save a changed rate without fresh review', function (): void {
+    $url = '/tjenester/custom-seasonal/foresporsel';
+    $version = function (string $html): string {
+        expect(preg_match('/name="seasonal_version" value="([a-f0-9]{64})"/', $html, $matches))->toBe(1);
+
+        return $matches[1];
+    };
+    $original = $version($this->get($url)->assertOk()->getContent());
+    $payload = [
+        'submission_token' => (string) Str::uuid(),
+        'fulfilment' => 'mobile', 'address' => 'Example 1', 'preferred_date' => now()->addDays(2)->toDateString(),
+        'seasonal_time' => '12:00-17:00', 'name' => 'Example', 'phone' => '90000000', 'consent' => '1',
+        'vehicles' => [['registration_number' => 'AB12345', 'known' => 'yes', 'rim_band' => 'r16-r18', 'storage_plan' => 'none', 'vehicle_type' => 'passenger']],
+    ];
+    PublicServicePrice::where('code', 'mobile-r16-r18')->update(['price_minor' => 74500]);
+    $this->from($url)->post($url, $payload)->assertSessionHasErrors('seasonal_version');
+    $this->from($url)->post($url, [...$payload, 'seasonal_version' => $original])
+        ->assertRedirect($url)->assertSessionHasErrors(['seasonal_version' => __('seasonal.changed')]);
+    expect(ServiceRequest::count())->toBe(0)->and(OutboxMessage::count())->toBe(0);
+    $this->assertDatabaseCount('service_request_submissions', 0);
+    $review = $this->get($url)->assertOk()->assertSee(__('seasonal.changed'))->assertSee('AB12345')
+        ->assertDontSee('name="consent" type="checkbox" value="1" checked', false);
+    $fresh = $version($review->getContent());
+    expect($fresh)->not->toBe($original);
+    $accepted = [...$payload, 'seasonal_version' => $fresh];
+    $response = $this->post($url, $accepted)->assertSessionHasNoErrors()->assertRedirect();
+    PublicServicePrice::where('code', 'mobile-r16-r18')->update(['price_minor' => 80000]);
+    $this->post($url, $accepted)->assertSessionHasNoErrors()->assertRedirect($response->headers->get('Location'));
+    expect(ServiceRequest::sole()->quote_min_minor)->toBe(74500)->and(OutboxMessage::count())->toBe(1);
 });

@@ -46,6 +46,8 @@ class StoreServiceRequest extends FormRequest
             'booking_slot_key' => [Rule::requiredIf($bookingMode === 'exact' && $vehicleCount <= 2), 'nullable', 'string', 'max:80'],
             'vehicle_payload_conflict' => ['prohibited'],
             'internal_storage_payload' => ['prohibited'],
+            // Verify even a missing version inside creation, after idempotent retries.
+            'seasonal_version' => ['nullable', 'string', 'max:64'],
             'seasonal_time' => [Rule::requiredIf($isSeasonal), Rule::prohibitedIf(! $isSeasonal), 'string', 'max:80'],
             'car_count' => [Rule::requiredIf($isSeasonal), 'nullable', 'integer', 'between:1,'.$limit],
             'vehicles' => [Rule::requiredIf($isSeasonal), Rule::prohibitedIf(! $isSeasonal), 'array', 'min:1', 'max:'.$limit],
