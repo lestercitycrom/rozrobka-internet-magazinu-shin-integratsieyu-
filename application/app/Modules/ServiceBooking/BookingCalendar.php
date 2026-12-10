@@ -11,6 +11,75 @@ use Illuminate\Validation\ValidationException;
 
 final class BookingCalendar
 {
+    /** Mobile windows are arrival preferences, never confirmed appointments. */
+    public function seasonalTimes(string $location, CarbonImmutable $date): array
+    {
+        $availability = $this->availability($location, $date);
+        if ($location === 'workshop' && BookingScheduleInterval::whereIn('location', ['workshop', 'both'])->exists()) {
+            // Never split an existing slot: doing so would create a second capacity ledger.
+            $eligible = BookingScheduleInterval::where('slot_minutes', 20)->where('capacity', 1)->pluck('id');
+
+            return $availability['slots']->filter(fn (BookingSlot $slot) => $eligible->contains($slot->intervalId))
+                ->map(fn (BookingSlot $slot) => $slot->toPublicArray($this->timezone()))->values()->all();
+        }
+
+        $configured = BookingScheduleInterval::whereIn('location', [$location, 'both'])->exists();
+        $blackouts = BookingBlackout::where('is_active', true)->whereIn('location', [$location, 'both'])
+            ->where('starts_at', '<', $date->addDay()->utc())->where('ends_at', '>', $date->utc())->get();
+        $times = [];
+        $percent = $location === 'mobile' ? SeasonalRules::current()['evening'] : 0;
+        $windows = [['08:00', '12:00'], ['12:00', '17:00'], ['17:00', '20:00']];
+        if ($configured) {
+            $windows = [];
+            foreach (BookingScheduleInterval::whereIn('location', [$location, 'both'])->where('is_active', true)
+                ->where('weekday', $date->isoWeekday())->orderBy('start_time')->get() as $interval) {
+                $from = substr($interval->start_time, 0, 5);
+                $to = substr($interval->end_time, 0, 5);
+                if ($from < '17:00' && $to > '17:00') {
+                    $windows[] = [$from, '17:00'];
+                    $from = '17:00';
+                }
+                $windows[] = [$from, $to];
+            }
+        }
+        foreach ($windows as [$from,$to]) {
+            $start = $this->atLocalTime($date, $from);
+            $end = $this->atLocalTime($date, $to);
+            if (! $start || ! $end) {
+                continue;
+            }
+            if ($start->isPast() || $this->isBlackedOut($blackouts, $start, $end)) {
+                continue;
+            }
+            if ($configured && ! $availability['slots']->contains(fn (BookingSlot $slot) => $slot->startsAt >= $start && $slot->endsAt <= $end)) {
+                continue;
+            }
+            $key = $start->format('H:i').'-'.$end->format('H:i');
+            $times[] = ['key' => $key, 'label' => ($location === 'workshop' ? __('seasonal.request_only').' · ' : '').str_replace('-', '–', $key).($from >= '17:00' && $percent ? ' · +'.$percent.' % '.__('seasonal.evening') : '')];
+        }
+
+        return $times;
+    }
+
+    /** Recheck after idempotency lookup, inside the creation transaction. */
+    public function validateSeasonalTime(array $data): void
+    {
+        $date = $this->localDate($data['preferred_date']);
+        if ($data['booking_mode'] === 'exact') {
+            $parts = $this->slotKeyParts($data['seasonal_time'], $date);
+            $interval = BookingScheduleInterval::whereKey($parts[1])->lockForUpdate()->first();
+            if (! $interval || (int) $interval->slot_minutes !== 20 || (int) $interval->capacity !== 1) {
+                throw $this->invalidSlot();
+            }
+
+            // claim() below checks the exact key, blackouts and remaining capacity under lock.
+            return;
+        }
+        if (str_starts_with($data['seasonal_time'], 'b1-') || ! in_array($data['seasonal_time'], array_column($this->seasonalTimes($data['fulfilment'], $date), 'key'), true)) {
+            throw ValidationException::withMessages(['seasonal_time' => __('booking_calendar.public.slot_unavailable')]);
+        }
+    }
+
     public function timezone(): string
     {
         return (string) config('service_booking.timezone', 'Europe/Oslo');
@@ -127,7 +196,7 @@ final class BookingCalendar
                 'booking_slot_key' => __('booking_calendar.public.slot_unavailable'),
             ]);
         }
-        $slot = $this->withCurrentLockedCapacity($slot, $interval);
+        $slot = $this->withCurrentLockedCapacity($slot, $interval, $location);
         if ($slot->remaining < 1) {
             throw ValidationException::withMessages([
                 'booking_slot_key' => __('booking_calendar.public.slot_unavailable'),
@@ -183,7 +252,7 @@ final class BookingCalendar
                 'booking_slot_key' => __('booking_calendar.public.slot_unavailable'),
             ]);
         }
-        $slot = $this->withCurrentLockedCapacity($slot, $interval, (int) $request->getKey());
+        $slot = $this->withCurrentLockedCapacity($slot, $interval, $location, (int) $request->getKey());
         if ($slot->remaining < 1) {
             throw ValidationException::withMessages([
                 'booking_slot_key' => __('booking_calendar.public.slot_unavailable'),
@@ -246,9 +315,18 @@ final class BookingCalendar
             ->groupBy('booking_slot_key')
             ->pluck('aggregate', 'booking_slot_key');
 
-        return collect($keys)->map(function (array $data, string $key) use ($booked): BookingSlot {
+        // Replacing an interval changes its key, but must not reopen a booked appointment.
+        $occupied = $location === 'workshop'
+            ? $this->workshopOccupancy($dayStartUtc, $dayEndUtc, $excludeRequestId)->get(['booking_starts_at', 'booking_ends_at'])
+            : collect();
+
+        return collect($keys)->map(function (array $data, string $key) use ($booked, $occupied): BookingSlot {
             [$interval, $start, $end] = $data;
             $remaining = max(0, $interval->capacity - (int) ($booked[$key] ?? 0));
+
+            if ($interval->capacity === 1 && $occupied->contains(fn ($visit) => $visit->booking_starts_at < $end && $visit->booking_ends_at > $start)) {
+                $remaining = 0;
+            }
 
             return new BookingSlot($interval->getKey(), $key, $start, $end, $remaining);
         })->filter(fn (BookingSlot $slot): bool => $includeFull || $slot->remaining > 0)->values();
@@ -292,9 +370,17 @@ final class BookingCalendar
         ]);
     }
 
+    private function workshopOccupancy(CarbonImmutable $start, CarbonImmutable $end, ?int $excludeRequestId)
+    {
+        return ServiceRequest::query()->where('fulfilment', 'workshop')->where('status', '!=', 'cancelled')
+            ->where('booking_starts_at', '<', $end)->where('booking_ends_at', '>', $start)
+            ->when($excludeRequestId !== null, fn ($query) => $query->whereKeyNot($excludeRequestId));
+    }
+
     private function withCurrentLockedCapacity(
         BookingSlot $slot,
         BookingScheduleInterval $interval,
+        string $location,
         ?int $excludeRequestId = null,
     ): BookingSlot {
         // This is deliberately a locking read. A preceding idempotency SELECT
@@ -308,6 +394,11 @@ final class BookingCalendar
             ->lockForUpdate()
             ->get()
             ->count();
+
+        if ($interval->capacity === 1 && $location === 'workshop'
+            && $this->workshopOccupancy($slot->startsAt, $slot->endsAt, $excludeRequestId)->lockForUpdate()->first(['id'])) {
+            $booked = 1;
+        }
 
         return new BookingSlot(
             $slot->intervalId,

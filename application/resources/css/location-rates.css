@@ -1,3 +1,12 @@
+.et-labour { margin-block: clamp(40px,6vw,84px); }
+.et-labour > p { margin: 14px 0 32px; }
+.et-labour-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+.et-labour-grid article:last-child { grid-column:1/-1; }
+.et-labour-grid article { padding:clamp(16px,3vw,36px); display:flex; flex-direction:column; gap:24px; }
+.et-labour-grid table { width:100%; border-collapse:collapse; margin-top:auto; font-variant-numeric:tabular-nums; }
+.et-labour-grid :is(th,td) { padding:12px 0; text-align:right; border-bottom:1px solid #ddd9d2; }
+.et-labour-grid th:first-child { text-align:left; }
+@media(max-width:800px) { .et-labour-grid { grid-template-columns:minmax(0,1fr); } }
 .storefront .et-rates-title { margin-bottom: clamp(24px, 4vw, 48px); }
 .storefront .et-location-rates, .et-storage-rates {
     display: grid;

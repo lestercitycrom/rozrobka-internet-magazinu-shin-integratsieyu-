@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'labour' => 'Priser på dekkomlegging og balansering',
+    'included' => 'Balansering er inkludert ved dekkomlegging.',
+    'own' => 'Dekkomlegging og balansering av medbrakte dekk',
+    'shop' => 'Dekkomlegging og balansering ved kjøp av dekk hos oss',
+    'balance' => 'Kun balansering',
+    'confirm_set' => 'Vi bekrefter prisen for fire hjul og eventuelt tillegg for løft før arbeidet starter.',
+    'rim' => 'Felg', 'one' => '1 hjul', 'four' => '4 hjul', 'ask' => 'Avtales',
+    'shop_link' => 'Se vårt dekkutvalg',
     'title' => 'Priser på tjenester | EasyTire Tromsø',
     'description' => 'Se publiserte priser på EasyTire-tjenester. Endelig pris og tidspunkt bekreftes før avtale.',
     'kicker' => 'Priser',

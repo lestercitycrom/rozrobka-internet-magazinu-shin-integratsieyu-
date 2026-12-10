@@ -5,6 +5,7 @@ namespace App\Modules\Content\ReadModel;
 use App\Modules\Content\Enums\ServicePageLocale;
 use App\Modules\Content\Enums\ServicePagePublicationStatus;
 use App\Modules\Content\Models\ServicePage;
+use App\Modules\Content\OilServiceDetails;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
@@ -44,13 +45,39 @@ final class PublishedServicePageReadService
             body: $page->getAttribute("body_{$suffix}"),
             seoTitle: $page->getAttribute("seo_title_{$suffix}"),
             seoDescription: $page->getAttribute("seo_description_{$suffix}"), hero: $this->hero($page, $suffix),
+            oilDetails: $page->slug === OilServiceDetails::SLUG ? $this->oilDetails($page, $suffix) : null,
         );
     }
 
     private function hero(ServicePage $page, string $suffix): ?array
     {
+        if ($page->slug === OilServiceDetails::SLUG) {
+            $localized = $page->mediaAssignments->firstWhere('role', OilServiceDetails::heroRole($suffix))?->asset;
+            if (OilServiceDetails::canDisplay($localized)) {
+                return ['url' => Storage::disk($localized->disk)->url($localized->path), 'alt' => $localized->getAttribute("alt_{$suffix}") ?: ''];
+            }
+        }
+
         $asset = $page->mediaAssignments->firstWhere('role', 'hero')?->asset;
 
+        if ($page->slug === OilServiceDetails::SLUG && ! OilServiceDetails::canDisplay($asset)) {
+            return null;
+        }
+
         return $asset === null ? null : ['url' => Storage::disk($asset->disk)->url($asset->path), 'alt' => $asset->getAttribute("alt_{$suffix}") ?: $asset->alt_nb ?: ''];
+    }
+
+    private function oilDetails(ServicePage $page, string $locale): array
+    {
+        $details = OilServiceDetails::parse($page->getAttribute("body_{$locale}"));
+
+        foreach ($details['blocks'] as $key => $block) {
+            $asset = $page->mediaAssignments->firstWhere('role', OilServiceDetails::blockRole($locale, $key))?->asset;
+            $details['blocks'][$key]['image'] = OilServiceDetails::canDisplay($asset)
+                ? ['url' => Storage::disk($asset->disk)->url($asset->path), 'alt' => $asset->getAttribute("alt_{$locale}") ?: '']
+                : ['url' => asset('/brand/'.OilServiceDetails::fallbackPhoto($block['question'])), 'alt' => ''];
+        }
+
+        return $details;
     }
 }

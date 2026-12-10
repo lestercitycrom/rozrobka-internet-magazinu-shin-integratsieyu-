@@ -219,6 +219,7 @@ test('mobile seasonal stepper exposes one named current step and advances it', a
     await expect(current).toContainText(/Steg 1 av 5/);
     await expect(current.locator('.et-stepper__label')).toBeVisible();
 
+    await page.locator('#booking-address').fill('Syntheticvegen 1');
     await page.getByTestId('seasonal-step-location').locator('[data-booking-next]').click();
     await expect(current).toHaveCount(1);
     await expect(current).toContainText(/Steg 2 av 5/);

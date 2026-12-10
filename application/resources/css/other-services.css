@@ -1,0 +1,14 @@
+.et-container.et-other { display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:clamp(28px,6vw,96px);padding-block:clamp(36px,5vw,84px);align-items:start;overflow-wrap:anywhere }
+.et-other .et-h1 {font-size:clamp(34px,4vw,64px);margin-block:16px}
+.et-other .et-lead {margin-bottom:24px}
+.et-other form {display:grid;gap:22px;background:white;padding:clamp(18px,3vw,44px);border:1px solid #ded8d0;min-width:0}
+.et-other label {display:grid;gap:7px;font-weight:600;min-width:0}
+.et-other :is(input:not([type=checkbox]),select,textarea) {width:100%;min-width:0;max-width:100%;padding:10px 12px;border:1px solid #948f89;min-height:48px;background:white;color:#181818;font:inherit;font-weight:400}
+.et-other textarea {min-height:96px}
+.et-other label.et-other-check {display:flex;align-items:flex-start;padding-block:6px;gap:12px;cursor:pointer}
+.et-other input[type=checkbox] {width:20px;height:20px;flex:none;accent-color:#cf0808}
+.et-other-price {background:#f5f2ed;padding:18px}
+.et-other-price p {display:flex;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.et-other [hidden] {display:none!important}
+.et-other small {font-weight:400;font-size:.95rem}
+@media(max-width:800px){.et-container.et-other {grid-template-columns:minmax(0,1fr)}}

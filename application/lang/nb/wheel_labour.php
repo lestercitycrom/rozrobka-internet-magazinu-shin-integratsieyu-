@@ -1,0 +1,53 @@
+<?php
+
+return [
+    'workshop' => 'På verkstedet',
+    'switch' => 'Velg en annen tjeneste',
+    'variants' => [
+        'mounting_balancing' => 'Montering og balansering',
+        'balancing_only' => 'Balansering',
+        'puncture_repair' => 'Dekkreparasjon',
+    ],
+    'defaults' => [
+        'mounting_balancing' => [
+            'description' => 'Demontering av dekk fra felg, montering av dekk på felg og balansering av hjul.',
+            'note' => 'Prisene gjelder når du har med egne dekk eller hjul. Kjøper du dekk hos oss, får du rabatt på montering og balansering.',
+        ],
+        'balancing_only' => [
+            'description' => 'Balansering av hjul for å redusere vibrasjoner, sikre jevnere kjøring og redusere dekkslitasje.',
+            'note' => '',
+        ],
+        'puncture_repair' => [
+            'description' => 'Kontroll og reparasjon av punkterte dekk, dersom skaden kan repareres på en sikker måte.',
+            'note' => 'Om dekket kan repareres, avhenger av skadens type, størrelse og plassering. Dette vurderes på verkstedet.',
+        ],
+    ],
+    'catalog' => 'Se vårt dekkutvalg',
+    'diameter' => 'Velg hjulstørrelse',
+    'choose_size' => 'Velg størrelse',
+    'quantity' => 'Antall hjul',
+    'choose_quantity' => 'Velg antall',
+    'fixed_count' => 'Balansering gjelder fire hjul.',
+    'position' => 'Hvor er hjulene?',
+    'positions' => ['on_car' => 'Hjulene sitter på bilen', 'loose' => 'Hjulene er løse'],
+    'contact' => 'Kontakt og ønsket dato',
+    'optional' => 'valgfritt',
+    'note' => 'Kommentar',
+    'note_hint' => 'Har du spesielle ønsker? Beskriv gjerne dette her. For eksempel hvis du ønsker å flytte dekk fra ett felgsett til et annet.',
+    'photo' => 'Foto av skaden',
+    'photo_hint' => 'Valgfritt. JPG, PNG eller WebP, maks. 5 MB. Bildet kan bare åpnes av ansatte som behandler bestillingen.',
+    'photo_error' => 'Bildet kunne ikke lagres. Prøv igjen, eller send inn uten bilde.',
+    'quote_total' => 'Totalpris inkl. mva.',
+    'quote_fill' => 'Velg størrelse og eventuelt antall for å se prisen.',
+    'quote_manual' => 'Verkstedet bekrefter prisen. Du kan fortsatt sende inn bestillingen.',
+    'thanks' => 'Takk for bestillingen hos EasyTire!',
+    'thanks_on_car' => 'Vi sender deg en SMS med bekreftelse og nøyaktig tidspunkt for oppmøte på verkstedet.',
+    'thanks_loose' => 'Du kan levere hjulene om morgenen på valgt dato eller kvelden før, innenfor våre åpningstider. Vi kontakter deg så snart hjulene er klare for henting.',
+    'settings' => 'Bestillingsskjema for hjul og dekk',
+    'settings_hint' => 'Velg tilgjengelige hjulstørrelser per tjeneste og rediger tekstene på norsk og russisk. Prisene redigeres under offentlige priser.',
+    'settings_saved' => 'Innstillingene for bestillingsskjemaet er lagret.',
+    'settings_description' => 'Beskrivelse',
+    'settings_note' => 'Informasjonstekst',
+    'settings_sizes' => 'Tilgjengelige størrelser',
+    'download' => 'Last ned bilde av skaden',
+];

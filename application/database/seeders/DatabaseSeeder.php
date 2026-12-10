@@ -24,6 +24,8 @@ class DatabaseSeeder extends Seeder
             CustomerWordingCorrectionSeeder::class,
             CustomerHomepageReleaseSeeder::class,
             HotelLocationPriceSeeder::class,
+            WheelLabourPriceSeeder::class,
+            OtherServiceFormSeeder::class,
         ]);
     }
 }

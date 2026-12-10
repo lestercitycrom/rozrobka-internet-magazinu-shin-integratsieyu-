@@ -232,8 +232,8 @@ test('seeded homepage service destinations resolve to the existing NB and RU tar
 
     $this->get('/')
         ->assertOk()
-        ->assertSee('href="/tjenester#service-interior-cleaning"', false)
-        ->assertSee('href="/tjenester#service-polishing-paint"', false)
+        ->assertSee('href="'.route('storefront.easybps').'#interior"', false)
+        ->assertSee('href="'.route('storefront.easybps').'#polishing"', false)
         ->assertSee('href="'.route('storefront.services.show', 'bobil-og-varebil').'"', false);
     $this->get('/tjenester')
         ->assertOk()
@@ -244,8 +244,8 @@ test('seeded homepage service destinations resolve to the existing NB and RU tar
     config()->set('storefront.ru_preview_enabled', true);
     $this->get('/ru')
         ->assertOk()
-        ->assertSee('href="/ru/tjenester#service-interior-cleaning"', false)
-        ->assertSee('href="/ru/tjenester#service-polishing-paint"', false)
+        ->assertSee('href="'.route('storefront.preview.easybps').'#interior"', false)
+        ->assertSee('href="'.route('storefront.preview.easybps').'#polishing"', false)
         ->assertSee('href="'.route('storefront.preview.services.show', 'bobil-og-varebil').'"', false);
     $this->get('/ru/tjenester/bobil-og-varebil')->assertOk();
 });

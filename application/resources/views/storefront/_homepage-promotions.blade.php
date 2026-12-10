@@ -26,7 +26,7 @@
                         @foreach ($homepagePromotions as $promotion)
                             @php
                                 $title = $promotion->getAttribute('title_'.$homepageLocale);
-                                $storedShortBody = $promotion->getAttribute('short_body_'.$homepageLocale);
+                                $storedShortBody = $promotion->publicExcerpt($homepageLocale);
                                 $body = $promotion->getAttribute('body_'.$homepageLocale);
                                 $hasSeparateDetails = filled($storedShortBody);
                                 $ctaLabel = $promotion->getAttribute('cta_label_'.$homepageLocale);

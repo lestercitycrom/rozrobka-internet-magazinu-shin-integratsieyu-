@@ -67,13 +67,15 @@ test('Markdown is rendered safely without allowing editor HTML', function (): vo
         ->assertDontSee('href="javascript:', false);
 });
 
-test('tire repair uses the customer approved phone call action', function (): void {
+test('tire repair books directly and keeps the phone link as a secondary action', function (): void {
     $this->get('/dekkreparasjon-tromso')
         ->assertOk()
         ->assertSee('Ring oss')
         ->assertSee('href="tel:+4793958270"', false)
         ->assertSee('data-testid="service-hero-call"', false)
-        ->assertDontSee('data-testid="service-hero-request"', false);
+        ->assertSee('data-testid="service-hero-request"', false)
+        ->assertSee('data-testid="service-final-request"', false)
+        ->assertSee(route('storefront.wheel-requests.create', 'dekkreparasjon'));
 });
 
 test('seasonal landing offers the two customer approved fulfilment intents directly', function (): void {

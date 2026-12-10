@@ -54,6 +54,15 @@ final readonly class HomepageServiceCardActions
             };
 
             if ($card->cta_url === $legacyDirectoryHref) {
+                if ($service === null && $directorySlug !== 'utelasing-bil') {
+                    $anchor = $directorySlug === 'interiorrens' ? 'interior' : 'polishing';
+                    $href = route($this->routePrefix.'easybps').'#'.$anchor;
+
+                    return [
+                        'information' => ['href' => $href, 'label' => __('pro.home.service_link')],
+                        'booking' => ['href' => route($this->routePrefix.'easybps').'?book='.$anchor, 'label' => __('pro.home.service_book_now')],
+                    ];
+                }
                 $information = $service !== null
                     ? $this->description($service)
                     : ($directorySlug === 'utelasing-bil'
@@ -79,7 +88,7 @@ final readonly class HomepageServiceCardActions
     /** @return array{href: string, label: string} */
     public function booking(string $slug, ?string $fulfilment = null): array
     {
-        if (in_array($slug, ['dekkreparasjon', 'utelasing-bil'], true)) {
+        if ($slug === 'utelasing-bil' && !ServicePage::where('slug',$slug)->whereNotNull('other_form')->exists()) {
             return $this->call();
         }
 

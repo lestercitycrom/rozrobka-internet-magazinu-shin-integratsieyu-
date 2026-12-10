@@ -32,13 +32,22 @@ test('specialized service forms expose and retain the requested fields', async (
     const prefix = localePrefix(testInfo.project.name);
 
     await page.goto(`${prefix}/tjenester/omlegging-balansering/foresporsel`);
-    const mounting = page.getByTestId('generic-service-request');
-    await expect(mounting.locator('[name="service_variant"]')).toBeVisible();
+    const mounting = page.getByTestId('wheel-booking');
+    await expect(mounting.locator('[name="service_variant"]')).toHaveValue('mounting_balancing');
     await expect(mounting.locator('[name="wheel_count"]')).toBeVisible();
-    await mounting.locator('[name="service_variant"]').selectOption('balancing_only');
-    await mounting.locator('[name="wheel_count"]').selectOption('2');
+    await mounting.locator('[name="diameter"]').selectOption('14');
+    await mounting.locator('[name="wheel_count"]').selectOption('4');
+    await expect(mounting.locator('[data-wheel-amount]')).toHaveText(/1\s565 kr/);
+    await mounting.locator('[data-wheel-variant="balancing_only"]').click();
     await expect(mounting.locator('[name="service_variant"]')).toHaveValue('balancing_only');
-    await expect(mounting.locator('[name="wheel_count"]')).toHaveValue('2');
+    await expect(mounting.locator('[name="wheel_count"]')).toBeDisabled();
+    await expect(mounting.locator('[name="diameter"]')).toHaveValue('14');
+    await expect(mounting.locator('[data-wheel-fixed-count]')).toBeVisible();
+    await expect(mounting.locator('[data-wheel-amount]')).not.toContainText(' kr');
+    await mounting.locator('[data-wheel-variant="puncture_repair"]').click();
+    await expect(mounting.locator('[name="damage_photo"]')).toBeVisible();
+    await expect(mounting.locator('[name="wheel_count"]')).toBeDisabled();
+    await expect(mounting.locator('[data-wheel-amount]')).not.toContainText(' kr');
 
     await page.goto(`${prefix}/tjenester/oljeskift/foresporsel`);
     const oil = page.getByTestId('generic-service-request');

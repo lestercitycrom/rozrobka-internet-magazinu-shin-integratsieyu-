@@ -13,6 +13,7 @@ class PublicServicePriceSeeder extends Seeder
             PublicServicePrice::query()->firstOrCreate(['code' => $price['code']], $price);
         }
         $this->call(HotelLocationPriceSeeder::class);
+        $this->call(SeasonalExtrasSeeder::class);
     }
 
     /** @return array<int, array<string, mixed>> */

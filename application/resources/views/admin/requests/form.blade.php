@@ -75,7 +75,9 @@
             ])
         @endif
 
-        @if($detailsLocked)
+        @if($request->easybps_details)
+            @include('easybps.details')
+        @elseif($detailsLocked)
             <div class="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950" role="status">
                 <strong>{{ __('service_requests.booked_details_locked_title') }}</strong>
                 <p class="mt-1">{{ __('service_requests.booked_details_locked_intro') }}</p>
@@ -132,7 +134,7 @@
                         <label class="block text-sm font-bold" for="request-email">{{ __('service_requests.form.email_optional') }}<input class="{{ $field }}" id="request-email" name="email" value="{{ old('email', $request->email) }}" maxlength="255" type="email" autocomplete="email" @error('email') aria-invalid="true" aria-describedby="request-email-error" @enderror>@error('email')<span class="et-admin-field-error" id="request-email-error">{{ $message }}</span>@enderror</label>
                         <label class="block text-sm font-bold" for="request-address">{{ __('service_requests.address') }}<input class="{{ $field }}" id="request-address" name="address" value="{{ old('address', $request->address) }}" maxlength="255" autocomplete="street-address" @error('address') aria-invalid="true" aria-describedby="request-address-error" @enderror>@error('address')<span class="et-admin-field-error" id="request-address-error">{{ $message }}</span>@enderror</label>
                         <label class="block text-sm font-bold" for="request-district">{{ __('service_requests.district') }}<input class="{{ $field }}" id="request-district" name="district" value="{{ old('district', $request->district) }}" maxlength="120" @error('district') aria-invalid="true" aria-describedby="request-district-error" @enderror>@error('district')<span class="et-admin-field-error" id="request-district-error">{{ $message }}</span>@enderror</label>
-                        <label class="block text-sm font-bold sm:col-span-2" for="request-note">{{ __('service_requests.note') }}<textarea class="{{ $field }} min-h-28 py-3" id="request-note" name="note" maxlength="2000" @error('note') aria-invalid="true" aria-describedby="request-note-error" @enderror>{{ old('note', $request->note) }}</textarea>@error('note')<span class="et-admin-field-error" id="request-note-error">{{ $message }}</span>@enderror</label>
+                        <label class="block text-sm font-bold sm:col-span-2" for="request-note">{{ __('service_requests.note') }}<textarea class="{{ $field }} min-h-28 py-3" id="request-note" name="note" maxlength="{{ $request->other_quote !== null ? 12000 : 2000 }}" @error('note') aria-invalid="true" aria-describedby="request-note-error" @enderror>{{ old('note', $request->note) }}</textarea>@error('note')<span class="et-admin-field-error" id="request-note-error">{{ $message }}</span>@enderror</label>
                     </div>
                 </section>
 
@@ -141,6 +143,7 @@
                     <div class="mt-4 grid gap-5 sm:grid-cols-2">
                         <label class="block text-sm font-bold sm:col-span-2">{{ __('service_requests.service') }}
                             <select class="{{ $field }}" name="service_slug" required data-request-service @error('service_slug') aria-invalid="true" aria-describedby="request-service-error" @enderror>
+                                @if($request->easybps_details)<option value="easybps" selected>EasyBPS</option>@endif
                                 @foreach($serviceOptions as $service)
                                     <option
                                         value="{{ $service->slug }}"

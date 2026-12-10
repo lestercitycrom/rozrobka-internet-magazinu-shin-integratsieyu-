@@ -40,8 +40,8 @@ test('all thirteen published service destinations have a deterministic approved 
 
     expect($services)->toHaveCount(13)
         ->and(array_keys($inventory))->toBe($expectedSlugs)
-        ->and(collect($inventory)->where('kind', 'repository'))->toHaveCount(9)
-        ->and(collect($inventory)->where('kind', 'fallback'))->toHaveCount(4)
+        ->and(collect($inventory)->where('kind', 'repository'))->toHaveCount(10)
+        ->and(collect($inventory)->where('kind', 'fallback'))->toHaveCount(3)
         ->and(collect($inventory)->pluck('source')->filter()->count())->toBe(13);
 });
 
@@ -51,7 +51,9 @@ test('service index preserves all destinations and localized parity with the med
     $services = app(PublishedServicePageReadService::class)->list(ServicePageLocale::NorwegianBokmal);
     $norwegian = $this->get('/tjenester')->assertOk();
 
-    expect(substr_count($norwegian->getContent(), 'data-testid="service-card"'))->toBe(13);
+    expect(substr_count($norwegian->getContent(), 'data-testid="service-card"'))->toBe(12);
+    $norwegian->assertSee('Våre tjenester i Tromsø')->assertSee('Se EasyBPS')
+        ->assertSee('aria-controls="group-wheels"', false)->assertSee('aria-controls="group-other"', false);
 
     foreach ($services as $service) {
         $destination = $service->canonicalPath
@@ -60,16 +62,18 @@ test('service index preserves all destinations and localized parity with the med
 
         $norwegian->assertSee('data-service-slug="'.$service->slug.'"', false)
             ->assertSee('href="'.$destination.'"', false)
-            ->assertSee($service->title);
+            ->assertSee(array_key_exists($service->slug, __('directory.names')) ? __('directory.names.'.$service->slug) : $service->title);
     }
 
     config()->set('storefront.ru_preview_enabled', true);
     $russianServices = app(PublishedServicePageReadService::class)->list(ServicePageLocale::Russian);
     $russian = $this->get('/ru/tjenester')->assertOk();
 
-    expect(substr_count($russian->getContent(), 'data-testid="service-card"'))->toBe(13);
+    expect(substr_count($russian->getContent(), 'data-testid="service-card"'))->toBe(12);
+    $russian->assertSee('/ru/easybps#interior', false);
 
     foreach ($russianServices as $service) {
-        $russian->assertSee($service->title);
+        $names = trans('directory.names', [], 'ru');
+        $russian->assertSee($names[$service->slug] ?? $service->title);
     }
 });

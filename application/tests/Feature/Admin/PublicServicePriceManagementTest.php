@@ -10,10 +10,11 @@ uses(RefreshDatabase::class);
 test('public price seed publishes the current price groups in Norwegian and Russian QA', function (): void {
     $this->seed(PublicServicePriceSeeder::class);
 
-    expect(PublicServicePrice::query()->published()->count())->toBe(11);
+    expect(PublicServicePrice::query()->published()->count())->toBe(16);
     $workshopUrl = route('storefront.requests.create', ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'workshop']);
     $mobileUrl = route('storefront.requests.create', ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'mobile']);
-    $hotelUrl = route('storefront.requests.create', ['slug' => 'dekkhotell']);
+    $hotelUrl = route('storefront.requests.create', ['slug' => 'dekkhotell', 'fulfilment' => 'workshop']);
+    $mobileHotelUrl = route('storefront.requests.create', ['slug' => 'dekkhotell', 'fulfilment' => 'mobile']);
 
     $this->get('/priser')
         ->assertOk()
@@ -22,7 +23,8 @@ test('public price seed publishes the current price groups in Norwegian and Russ
         ->assertSee('data-testid="public-price-row"', false)
         ->assertSee('href="'.e($workshopUrl).'"', false)
         ->assertSee('href="'.e($mobileUrl).'"', false)
-        ->assertSee('href="'.e($hotelUrl).'"', false);
+        ->assertSee('href="'.e($hotelUrl).'"', false)
+        ->assertSee('href="'.e($mobileHotelUrl).'"', false);
 
     config()->set('storefront.ru_preview_enabled', true);
     $this->get('/ru/priser')->assertOk()->assertSee('Замена колёс в мастерской')->assertSee('550 kr');

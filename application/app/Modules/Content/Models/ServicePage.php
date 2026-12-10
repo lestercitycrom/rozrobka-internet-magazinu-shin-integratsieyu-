@@ -19,9 +19,19 @@ class ServicePage extends Model
     {
         return [
             'sort_order' => 'integer',
+            'other_form' => 'array',
             'publication_status' => ServicePagePublicationStatus::class,
             'request_flow' => ServiceRequestFlow::class,
         ];
+    }
+
+    public function supportsOtherForm(): bool
+    {
+        return $this->request_flow === ServiceRequestFlow::Generic && ! in_array($this->slug, [
+            'mobilt-dekkskift', 'dekkverksted', 'dekkskift', 'dekkskift-tromso', 'dekkskift-verksted',
+            'hjulskift', 'sesongskift', 'tesla-og-elbil', 'bobil-og-varebil', 'dekkhotell',
+            'dekk-felg-og-hjulpakker', 'omlegging-balansering', 'dekkreparasjon', 'tpms-sensor', 'easybps',
+        ], true);
     }
 
     public function mediaAssignments(): MorphMany

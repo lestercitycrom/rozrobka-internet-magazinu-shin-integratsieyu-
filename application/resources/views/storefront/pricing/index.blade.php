@@ -19,7 +19,7 @@
             @if ($prices->isNotEmpty())
                 <h2 class="et-h2 et-rates-title">{{ __('public_pricing.seasonal') }}</h2>
                 <div class="et-public-prices et-location-rates" data-testid="public-price-list">
-                    @foreach ($prices->sortBy(fn ($rows, $key) => ['mobile' => 0, 'workshop' => 1, 'hotel' => 2][$key] ?? 3) as $categoryPrices)
+                    @foreach ($prices->toBase()->except('wheel-labour')->sortBy(fn ($rows, $key) => ['mobile' => 0, 'workshop' => 1, 'hotel' => 2][$key] ?? 3) as $categoryPrices)
                         @php
                             $category = $categoryPrices->first();
                             $categoryAction = match ((string) $category->category_code) {
@@ -55,6 +55,9 @@
                         </article>
                     @endforeach
                 </div>
+                @if ($prices->has('wheel-labour'))
+                    @include('storefront.pricing.labour', ['matrix' => app(\App\Modules\ServiceBooking\WheelLabourRates::class)->matrix($prices->get('wheel-labour'))])
+                @endif
             @else
                 <div class="et-empty-state" data-testid="public-prices-pending">
                     <div><div class="et-empty-state__icon" aria-hidden="true">i</div><h2 class="et-h3 et-empty-state__heading">{{ __('public_pricing.pending_title') }}</h2><p class="et-copy">{{ __('public_pricing.pending_text') }}</p></div>

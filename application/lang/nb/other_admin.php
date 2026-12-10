@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'title' => 'Bestillingsskjema og priser',
+    'create_hint' => 'Lagre den nye tjenestesiden først. For andre tjenester kan du deretter sette opp bestillingsskjema og priser.',
+    'archive' => 'Skjemaet følger publiseringen av tjenestesiden. Sett siden til skjult for å ta tjenesten ut av tilbudet uten å slette tidligere forespørsler.',
+    'name' => 'Navn i skjemaet',
+    'intro' => 'Beskrivelse',
+    'place' => 'Hvor tilbys tjenesten?',
+    'both' => 'Verksted og mobil service',
+    'mobile' => 'Bare mobil service',
+    'workshop' => 'Bare verksted',
+    'price' => 'Grunnpris i kr. La stå tomt for individuell vurdering.',
+    'filter' => 'Oljefilter, kr',
+    'litre' => 'Motorolje per liter, kr',
+    'includes_trip' => 'Utkjøring er inkludert. Ikke legg til felles gebyr ved mobil service.',
+    'fee' => 'Felles utkjøringsgebyr, kr',
+    'fee_hint' => 'Endringer her gjelder alle tilleggstjenester som bruker dette gebyret, også utenfor dette skjemaet.',
+    'questions' => 'Ekstra spørsmål',
+    'hint' => 'Kunden må svare på hvert spørsmål. Fyll inn begge språk. Tøm begge feltene for å fjerne et spørsmål.',
+    'pair' => 'Fyll ut begge språk for spørsmål :number.',
+    'stale' => 'Skjemaet eller utkjøringsgebyret er endret. Åpne skjemaet på nytt og kontroller verdiene før du lagrer.',
+    'save' => 'Lagre skjema og priser',
+    'saved' => 'Skjema og priser er lagret.',
+];

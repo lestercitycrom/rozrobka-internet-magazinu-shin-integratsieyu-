@@ -22,6 +22,8 @@ class StoreServiceRequest extends FormRequest
         $isMounting = $slug === 'omlegging-balansering';
         $isBattery = $slug === 'bilbatteri';
         $workshopOnly = in_array($slug, ['omlegging-balansering', 'tpms-sensor'], true);
+        $limit = $this->input('fulfilment') === 'workshop' ? 1 : 5;
+        $large = collect(is_array($this->input('vehicles')) ? $this->input('vehicles') : [])->contains(fn ($v) => in_array(data_get($v, 'vehicle_type'), ['large_vehicle', 'six_wheels'], true));
         $vehicleCount = is_array($this->input('vehicles')) ? count($this->input('vehicles')) : 0;
         $seasonalVehicleTypes = $isSeasonal && $this->input('fulfilment') === 'workshop'
             ? ['passenger']
@@ -44,11 +46,15 @@ class StoreServiceRequest extends FormRequest
             'booking_slot_key' => [Rule::requiredIf($bookingMode === 'exact' && $vehicleCount <= 2), 'nullable', 'string', 'max:80'],
             'vehicle_payload_conflict' => ['prohibited'],
             'internal_storage_payload' => ['prohibited'],
-            'car_count' => [Rule::requiredIf($isSeasonal), 'nullable', 'integer', 'between:1,'.ServiceRequestVehiclePayload::MAX_VEHICLES],
-            'vehicles' => [Rule::requiredIf($isSeasonal), Rule::prohibitedIf(! $isSeasonal), 'array', 'min:1', 'max:'.ServiceRequestVehiclePayload::MAX_VEHICLES],
-            'vehicles.*' => ['array:vehicle,registration_number,tire_size,vehicle_type,rim_band,storage_plan'],
+            'seasonal_time' => [Rule::requiredIf($isSeasonal), Rule::prohibitedIf(! $isSeasonal), 'string', 'max:80'],
+            'car_count' => [Rule::requiredIf($isSeasonal), 'nullable', 'integer', 'between:1,'.$limit],
+            'vehicles' => [Rule::requiredIf($isSeasonal), Rule::prohibitedIf(! $isSeasonal), 'array', 'min:1', 'max:'.$limit],
+            'vehicles.*' => ['array:vehicle,registration_number,tire_size,vehicle_type,rim_band,storage_plan,addons,known'],
+            'vehicles.*.addons' => ['sometimes', 'array', 'list', 'max:2'],
+            'vehicles.*.addons.*' => [Rule::in(['wipers', 'hubs'])],
+            'vehicles.*.known' => [Rule::requiredIf(! $large), 'nullable', Rule::in(['yes', 'no'])],
             'vehicles.*.vehicle' => ['required', 'string', 'max:120'],
-            'vehicles.*.registration_number' => ['nullable', 'string', 'max:32'],
+            'vehicles.*.registration_number' => ['required', 'distinct:ignore_case', 'string', 'max:32'],
             'vehicles.*.tire_size' => ['nullable', 'string', 'max:64'],
             'vehicles.*.vehicle_type' => ['required', Rule::in($seasonalVehicleTypes)],
             'vehicles.*.rim_band' => ['required', Rule::in(['unknown', 'r15', 'r16-r18', 'r19'])],
@@ -71,6 +77,18 @@ class StoreServiceRequest extends FormRequest
             'note' => [$requiresProblem ? 'required' : 'nullable', 'string', 'max:2000'],
             'consent' => ['accepted'],
             'website' => ['prohibited'],
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'seasonal_time' => __('booking_calendar.public.available_time'),
+            'vehicles.*.known' => __('seasonal.known'),
+            'vehicles.*.registration_number' => __('service_requests.form.registration_number'),
+            'vehicles.*.storage_plan' => __('seasonal.hotel'),
+            'vehicles.*.rim_band' => __('service_requests.form.rim_band'),
+            'vehicles.*.vehicle_type' => __('seasonal.wheels'),
         ];
     }
 
@@ -99,6 +117,9 @@ class StoreServiceRequest extends FormRequest
             foreach ($vehicles as $index => $vehicle) {
                 if (! is_array($vehicle)) {
                     continue;
+                }
+                if (($vehicle['known'] ?? null) === 'yes' && ($vehicle['rim_band'] ?? '') === 'unknown') {
+                    $validator->errors()->add("vehicles.{$index}.rim_band", __('seasonal.known'));
                 }
                 if (($vehicle['storage_plan'] ?? 'none') !== 'none' && blank($vehicle['registration_number'] ?? null)) {
                     $validator->errors()->add("vehicles.{$index}.registration_number", __('service_requests.validation.registration_required'));
@@ -170,8 +191,38 @@ class StoreServiceRequest extends FormRequest
             ]];
         }
 
+        $mobile = ($input['fulfilment'] ?? '') === 'mobile';
+        $time = is_string($input['seasonal_time'] ?? null) ? $input['seasonal_time'] : '';
+        $period = $mobile || ! str_starts_with($time, 'b1-');
+        if (!isset($input['booking_mode']) || in_array($input['booking_mode'], ['period','exact'], true)) {
+            $input['booking_mode'] = $period ? 'period' : 'exact';
+        }
+        $input['booking_slot_key'] = $period ? null : $time;
+        $input['preferred_window'] = null;
+        [$input['preferred_time_start'],$input['preferred_time_end']] = $period ? array_pad(explode('-', $time, 2), 2, null) : [null, null];
+        if (! $mobile) {
+            $input['address'] = $input['district'] = null;
+        }
+        $large = collect($vehicles)->contains(fn ($v) => in_array(data_get($v, 'vehicle_type'), ['large_vehicle', 'six_wheels'], true));
         $internalStoragePayload = false;
         foreach ($vehicles as &$vehicle) {
+            if (is_array($vehicle)) {
+                if ($this->usedLegacyVehiclePayload && filled($vehicle['rim_band'] ?? null)) {
+                    $vehicle['known'] = $vehicle['rim_band'] === 'unknown' ? 'no' : 'yes';
+                }
+                $vehicle['vehicle'] ??= $vehicle['registration_number'] ?? null;
+                if ($large || ($vehicle['known'] ?? null) === 'no') {
+                    $vehicle['rim_band'] = 'unknown';
+                    unset($vehicle['known']);
+                    if (! $large) {
+                        $vehicle['known'] = 'no';
+                    }
+                }
+                if (($vehicle['storage_plan'] ?? null) === 'new' && ($vehicle['stored'] ?? null) === '1') {
+                    $vehicle['storage_plan'] = 'renew';
+                }
+                unset($vehicle['stored']);
+            }
             if (is_array($vehicle) && array_key_exists('storage_number', $vehicle)) {
                 $internalStoragePayload = true;
                 unset($vehicle['storage_number']);

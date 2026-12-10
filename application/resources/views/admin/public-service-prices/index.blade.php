@@ -6,7 +6,10 @@
                 <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{{ __('public_service_prices.heading') }}</h1>
                 <p class="mt-3 max-w-2xl leading-7 text-easytire-muted">{{ __('public_service_prices.intro') }}</p>
             </div>
-            <a class="inline-flex min-h-11 items-center rounded-lg bg-easytire-brand px-4 text-sm font-bold text-white" href="{{ route('admin.public-service-prices.create') }}">{{ __('public_service_prices.new') }}</a>
+            <div class="flex flex-wrap gap-3">
+                <a class="inline-flex min-h-11 items-center font-bold underline underline-offset-4" href="{{ route('admin.wheel-labour-settings.edit') }}">{{ __('wheel_labour.settings') }}</a>
+                <a class="inline-flex min-h-11 items-center rounded-lg bg-easytire-brand px-4 text-sm font-bold text-white" href="{{ route('admin.public-service-prices.create') }}">{{ __('public_service_prices.new') }}</a>
+            </div>
         </header>
 
         @if (session('status'))<p class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-bold text-green-800" role="status">{{ session('status') }}</p>@endif

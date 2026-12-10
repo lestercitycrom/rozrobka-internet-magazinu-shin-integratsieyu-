@@ -49,7 +49,7 @@ test('Norwegian header and footer follow the exact customer navigation contract'
             'Dekkskift hjemme hos deg', 'Dekkskift på verksted', 'Dekkhotell', 'Montering og balansering',
             'Punkteringsreparasjon', 'TPMS', 'Dekkskift for Tesla og elbil', 'Bobil og varebil',
         ])->and(issue45Texts($html, "//div[contains(concat(' ', normalize-space(@class), ' '), ' et-nav__mega-grid ')]/section[2]//li/a"))->toBe([
-            'Oljeskift', 'Interiørrens', 'Polering og lakkorrigering', 'Batteritest og batteribytte',
+            'Oljeskift', 'Interiørrens', 'Polering og lakkorrigering', 'EasyBPS', 'Batteritest og batteribytte',
             'Bytte av lyspærer og vindusviskere', 'Utelåsing – åpning av bil',
         ])->and(issue45Texts($html, "//ul[@id='footer-services-links']/li/a"))->toBe([
             'Dekkskift hjemme hos deg', 'Dekkhotell', 'Dekkskift på verksted', 'Oljeskift', 'Bilpleie',
@@ -90,7 +90,7 @@ test('hidden Russian projection keeps navigation and footer parity', function ()
             'Замена колёс у вас', 'Замена колёс в мастерской', 'Хранение колёс', 'Монтаж и балансировка',
             'Ремонт прокола', 'TPMS', 'Замена колёс для Tesla и электромобилей', 'Автодома и фургоны',
         ])->and(issue45Texts($html, "//div[contains(concat(' ', normalize-space(@class), ' '), ' et-nav__mega-grid ')]/section[2]//li/a"))->toBe([
-            'Замена масла', 'Химчистка салона', 'Полировка и коррекция лакокрасочного покрытия',
+            'Замена масла', 'Химчистка салона', 'Полировка и коррекция лакокрасочного покрытия', 'EasyBPS',
             'Проверка и замена аккумулятора', 'Замена ламп и стеклоочистителей',
             'Открытие заблокированного автомобиля',
         ])->and(issue45Texts($html, "//ul[@id='footer-services-links']/li/a"))->toBe([

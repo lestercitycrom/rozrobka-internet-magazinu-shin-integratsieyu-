@@ -17,7 +17,7 @@
     $isSeasonal = in_array($persistedFlow, ['seasonal', 'generic'], true)
         ? $persistedFlow === 'seasonal'
         : in_array($serviceSlug, $seasonalSlugs, true);
-    $requestedFulfilment = old('fulfilment', request()->query('fulfilment', 'workshop'));
+    $requestedFulfilment = old('fulfilment', request()->query('fulfilment', $serviceSlug === 'mobilt-dekkskift' ? 'mobile' : 'workshop'));
     $requestedFulfilment = in_array($requestedFulfilment, ['workshop', 'mobile'], true) ? $requestedFulfilment : 'workshop';
     $requestedBookingMode = old('booking_mode', ($scheduleConfigured ?? false) ? 'exact' : 'period');
     $isMountingService = $serviceSlug === 'omlegging-balansering';
@@ -63,7 +63,7 @@
                 <div class="et-breadcrumbs"><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span><a href="{{ route($prefix.($service->canonicalPath ? 'seo-services.show' : 'services.show'), $service->canonicalPath ?: $service->slug) }}">{{ $service->title }}</a></span><span>{{ __('booking.title') }}</span></div>
                 <p class="et-eyebrow">{{ __('pro.booking.kicker') }}</p>
                 <h1 class="et-h1">{{ $isSeasonal ? __('pro.booking.seasonal_title') : $service->title }}</h1>
-                <p class="et-lead">{{ $isSeasonal ? __('pro.booking.seasonal_intro') : __('pro.booking.generic_intro') }}</p>
+                <p class="et-lead">{{ $isSeasonal ? __('seasonal.timing') : __('pro.booking.generic_intro') }}</p>
             </div>
         </div>
     </section>
@@ -131,131 +131,37 @@
                                             @error('district')<p class="et-form-error">{{ $message }}</p>@enderror
                                         </div>
                                     </div>
+                                    <p data-workshop-address>Ringvegen 200, 9018 Tromsø</p>
                                     <div class="et-step-actions"><span></span><button class="et-btn et-btn--primary" type="button" data-booking-next>{{ __('pro.booking.next') }}</button></div>
                                 </section>
 
                                 <section class="et-step-panel" data-booking-panel data-testid="seasonal-step-vehicle-storage">
                                     <h2 class="et-h3" tabindex="-1">{{ __('pro.booking.vehicle_title') }}</h2>
-                                    <p class="et-copy">{{ __('pro.booking.vehicle_text') }}</p>
-                                    <input type="hidden" name="car_count" value="{{ $seasonalVehicleCount }}" data-car-count>
-                                    <p class="et-help et-request-field-separated">{{ __('service_requests.form.vehicle_limit_hint', ['max' => \App\Modules\ServiceBooking\ServiceRequestVehiclePayload::MAX_VEHICLES]) }}</p>
-
-                                    <div data-seasonal-vehicles>
-                                        @for ($vehicleIndex = 0; $vehicleIndex < \App\Modules\ServiceBooking\ServiceRequestVehiclePayload::MAX_VEHICLES; $vehicleIndex++)
-                                            @php
-                                                $vehicle = $seasonalVehicles[$vehicleIndex] ?? [
-                                                    'vehicle' => '', 'registration_number' => '', 'tire_size' => '',
-                                                    'vehicle_type' => 'passenger', 'rim_band' => 'unknown', 'storage_plan' => 'none',
-                                                ];
-                                                $fieldPrefix = "vehicles.{$vehicleIndex}";
-                                                $domPrefix = "booking-vehicle-{$vehicleIndex}";
-                                            @endphp
-                                            <fieldset class="et-form-section et-seasonal-vehicle" data-seasonal-vehicle data-request-vehicle data-vehicle-index="{{ $vehicleIndex }}" @if($vehicleIndex >= $seasonalVehicleCount) hidden @endif>
-                                                <legend class="et-label et-seasonal-vehicle__legend">{{ __('service_requests.form.car_number', ['number' => $vehicleIndex + 1]) }}</legend>
-                                                @if($vehicleIndex > 0)
-                                                    <button class="et-seasonal-vehicle__remove et-action-link" type="button" data-remove-vehicle><span class="et-action-link__label">{{ __('service_requests.form.remove_vehicle') }}</span></button>
-                                                @endif
-                                                <div class="et-form-grid">
-                                                    <div class="et-field">
-                                                        <label class="et-label" for="{{ $domPrefix }}-model">{{ __('service_requests.form.vehicle') }} <span class="et-required">*</span></label>
-                                                        <input class="et-input easytire-input" id="{{ $domPrefix }}-model" name="vehicles[{{ $vehicleIndex }}][vehicle]" value="{{ $vehicle['vehicle'] ?? '' }}" data-vehicle-field="vehicle" @required($vehicleIndex < $seasonalVehicleCount) autocomplete="off" aria-invalid="{{ $errors->has($fieldPrefix.'.vehicle') ? 'true' : 'false' }}">
-                                                        <p class="et-help">{{ __('service_requests.form.vehicle_hint') }}</p>
-                                                        @error($fieldPrefix.'.vehicle')<p class="et-form-error">{{ $message }}</p>@enderror
-                                                    </div>
-                                                    <div class="et-field">
-                                                        <label class="et-label" for="{{ $domPrefix }}-registration">{{ __('service_requests.form.registration_number') }}</label>
-                                                        <input class="et-input easytire-input" id="{{ $domPrefix }}-registration" name="vehicles[{{ $vehicleIndex }}][registration_number]" value="{{ $vehicle['registration_number'] ?? '' }}" data-vehicle-field="registration_number" autocomplete="off" autocapitalize="characters" data-storage-registration aria-invalid="{{ $errors->has($fieldPrefix.'.registration_number') ? 'true' : 'false' }}">
-                                                        <p class="et-help">{{ __('service_requests.form.registration_number_hint') }}</p>
-                                                        @error($fieldPrefix.'.registration_number')<p class="et-form-error">{{ $message }}</p>@enderror
-                                                    </div>
-                                                    <div class="et-field">
-                                                        <label class="et-label" for="{{ $domPrefix }}-size">{{ __('service_requests.form.tire_size') }}</label>
-                                                        <input class="et-input easytire-input" id="{{ $domPrefix }}-size" name="vehicles[{{ $vehicleIndex }}][tire_size]" value="{{ $vehicle['tire_size'] ?? '' }}" data-vehicle-field="tire_size" autocomplete="off" placeholder="205/55 R16" aria-invalid="{{ $errors->has($fieldPrefix.'.tire_size') ? 'true' : 'false' }}">
-                                                        <p class="et-help">{{ __('service_requests.form.tire_size_hint') }}</p>
-                                                        @error($fieldPrefix.'.tire_size')<p class="et-form-error">{{ $message }}</p>@enderror
-                                                    </div>
-                                                    <div class="et-field">
-                                                        <label class="et-label" for="{{ $domPrefix }}-type">{{ __('service_requests.form.vehicle_type') }}</label>
-                                                        <select class="et-select easytire-input" id="{{ $domPrefix }}-type" name="vehicles[{{ $vehicleIndex }}][vehicle_type]" data-vehicle-field="vehicle_type" data-quote-field @required($vehicleIndex < $seasonalVehicleCount)>
-                                                            @foreach (['passenger', 'large_vehicle', 'six_wheels'] as $type)<option value="{{ $type }}" @selected(($vehicle['vehicle_type'] ?? 'passenger') === $type)>{{ __('service_requests.form.'.$type) }}</option>@endforeach
-                                                        </select>
-                                                        @error($fieldPrefix.'.vehicle_type')<p class="et-form-error">{{ $message }}</p>@enderror
-                                                    </div>
-                                                    <div class="et-field">
-                                                        <label class="et-label" for="{{ $domPrefix }}-rim">{{ __('service_requests.form.rim_band') }}</label>
-                                                        <select class="et-select easytire-input" id="{{ $domPrefix }}-rim" name="vehicles[{{ $vehicleIndex }}][rim_band]" data-vehicle-field="rim_band" data-quote-field @required($vehicleIndex < $seasonalVehicleCount)>
-                                                            @foreach (['unknown', 'r15', 'r16-r18', 'r19'] as $band)<option value="{{ $band }}" @selected(($vehicle['rim_band'] ?? 'unknown') === $band)>{{ __('service_requests.form.rim_'.$band) }}</option>@endforeach
-                                                        </select>
-                                                        @error($fieldPrefix.'.rim_band')<p class="et-form-error">{{ $message }}</p>@enderror
-                                                    </div>
-                                                    <div class="et-field et-field--full">
-                                                        <label class="et-label" for="{{ $domPrefix }}-storage">{{ __('service_requests.form.storage_plan') }}</label>
-                                                        <select class="et-select easytire-input" id="{{ $domPrefix }}-storage" name="vehicles[{{ $vehicleIndex }}][storage_plan]" data-vehicle-field="storage_plan" data-quote-field data-storage-plan @required($vehicleIndex < $seasonalVehicleCount)>
-                                                            @foreach (['none', 'new', 'renew', 'last'] as $plan)<option value="{{ $plan }}" @selected(($vehicle['storage_plan'] ?? 'none') === $plan)>{{ __('service_requests.form.storage_'.$plan) }}</option>@endforeach
-                                                        </select>
-                                                        <p class="et-help">{{ __('service_requests.form.storage_charge_note') }}</p>
-                                                        @error($fieldPrefix.'.storage_plan')<p class="et-form-error">{{ $message }}</p>@enderror
-                                                    </div>
-                                                </div>
-                                            </fieldset>
-                                        @endfor
-                                    </div>
-
-                                    <div class="et-step-actions et-seasonal-vehicle-actions">
-                                        <button class="et-btn et-btn--outline" type="button" data-add-vehicle>{{ __('service_requests.form.add_vehicle') }}</button>
-                                        <span data-vehicle-count-status aria-live="polite"></span>
-                                    </div>
-                                    <div class="et-alert et-alert--info et-request-notice" data-exact-vehicle-limit hidden><span class="et-alert__icon" aria-hidden="true">i</span><div>{{ __('service_requests.form.exact_vehicle_limit') }}</div></div>
-
-                                    <div class="et-alert et-alert--info et-request-notice" data-seasonal-quote data-exact-template="{{ str_replace('NOK', 'kr', __('service_requests.form.quote_exact')) }}" data-range-template="{{ str_replace('NOK', 'kr', __('service_requests.form.quote_range')) }}" data-unavailable-template="{{ __('service_requests.form.quote_unavailable') }}"><span class="et-alert__icon" aria-hidden="true">i</span><div data-seasonal-quote-text>{{ __('service_requests.form.quote_unavailable') }}</div></div>
+                                    @include('storefront.requests.seasonal-vehicles')
+                                    <div class="et-alert et-alert--info et-request-notice" data-seasonal-quote data-exact-template="{{ __('seasonal.total') }}: :min kr" data-range-template="{{ __('seasonal.estimate') }}: :min–:max kr" data-unavailable-template="{{ __('service_requests.form.quote_unavailable') }}"><span class="et-alert__icon" aria-hidden="true">i</span><div data-seasonal-quote-text>{{ __('service_requests.form.quote_unavailable') }}</div></div>
                                     <div class="et-step-actions"><button class="et-btn et-btn--outline" type="button" data-booking-back>{{ __('pro.booking.back') }}</button><button class="et-btn et-btn--primary" type="button" data-booking-next>{{ __('pro.booking.next') }}</button></div>
                                 </section>
 
                                 <section class="et-step-panel" data-booking-panel data-testid="seasonal-step-time">
                                     <h2 class="et-h3" tabindex="-1">{{ __('pro.booking.time_title') }}</h2>
-                                    <p class="et-copy">{{ __('pro.booking.time_text') }}</p>
+                                    <p class="et-copy">{{ __('seasonal.timing') }}</p>
                                     <div class="et-form-grid et-request-form-grid">
                                         <div class="et-field">
                                             <label class="et-label" for="booking-preferred-date">{{ __('booking.date') }}</label>
-                                            <input class="et-input easytire-input" id="booking-preferred-date" name="preferred_date" type="date" value="{{ old('preferred_date') }}" min="{{ now()->toDateString() }}" required aria-invalid="{{ $errors->has('preferred_date') ? 'true' : 'false' }}">
+                                            <input class="et-input easytire-input" id="booking-preferred-date" name="preferred_date" type="date" value="{{ old('preferred_date') }}" min="{{ now('Europe/Oslo')->toDateString() }}" required aria-invalid="{{ $errors->has('preferred_date') ? 'true' : 'false' }}">
                                             @error('preferred_date')<p class="et-form-error">{{ $message }}</p>@enderror
                                         </div>
-                                        <div class="et-field">
-                                            <label class="et-label" for="booking-mode">{{ __('service_requests.booking_mode') }}</label>
-                                            <select class="et-select easytire-input" id="booking-mode" name="booking_mode" required data-public-booking-mode>
-                                                <option value="exact" @disabled(!($scheduleConfigured ?? false)) @selected($requestedBookingMode === 'exact')>{{ __('service_requests.booking_mode_exact') }}</option>
-                                                <option value="period" @selected($requestedBookingMode === 'period')>{{ __('service_requests.booking_mode_period') }}</option>
+                                        <div class="et-field" data-seasonal-availability data-endpoint="{{ route($prefix.'booking.availability') }}"
+                                            data-empty="{{ __('seasonal.empty') }}" data-loading="{{ __('booking_calendar.public.loading') }}" data-error="{{ __('booking_calendar.public.load_error') }}">
+                                            <label class="et-label" for="booking-slot-key">{{ __('booking_calendar.public.available_time') }}</label>
+                                            <select required class="et-select easytire-input" id="booking-slot-key" name="seasonal_time" data-old-slot="{{ old('seasonal_time') }}" data-testid="booking-slot-select">
+                                                <option value="">{{ __('booking_calendar.public.choose_time') }}</option>
                                             </select>
-                                        </div>
-                                        <div class="et-field et-field--full" data-booking-availability
-                                             data-endpoint="{{ route($prefix.'booking.availability') }}"
-                                             data-initial-configured="{{ ($scheduleConfigured ?? false) ? 'true' : 'false' }}"
-                                             data-select-date="{{ __('booking_calendar.public.select_date') }}"
-                                             data-loading="{{ __('booking_calendar.public.loading') }}"
-                                             data-empty="{{ __('booking_calendar.public.empty') }}"
-                                             data-load-error="{{ __('booking_calendar.public.load_error') }}"
-                                             data-placeholder="{{ __('booking_calendar.public.choose_time') }}"
-                                             data-manual-help="{{ __('booking_calendar.public.manual_help') }}"
-                                             data-scheduled-help="{{ __('booking_calendar.public.scheduled_help') }}">
-                                            <div data-booking-slots @if($requestedBookingMode !== 'exact' || !($scheduleConfigured ?? false)) hidden @endif>
-                                                <label class="et-label" for="booking-slot-key">{{ __('booking_calendar.public.available_time') }}</label>
-                                                <select class="et-select easytire-input" id="booking-slot-key" name="booking_slot_key" data-booking-slot-select data-old-slot="{{ old('booking_slot_key') }}" data-testid="booking-slot-select" @if($scheduleConfigured ?? false) required @else disabled @endif aria-invalid="{{ $errors->has('booking_slot_key') ? 'true' : 'false' }}">
-                                                    <option value="">{{ __('booking_calendar.public.choose_time') }}</option>
-                                                </select>
-                                                <p class="et-help" data-booking-availability-status aria-live="polite">{{ __('booking_calendar.public.select_date') }}</p>
-                                                <p class="et-help">{{ __('booking_calendar.public.scheduled_help') }}</p>
-                                                @error('booking_slot_key')<p class="et-form-error">{{ $message }}</p>@enderror
-                                            </div>
-                                            <div data-booking-period @if($requestedBookingMode !== 'period') hidden @endif>
-                                                <div class="et-form-grid">
-                                                    <div class="et-field"><label class="et-label" for="booking-period-start">{{ __('service_requests.period_start') }}</label><input class="et-input easytire-input" id="booking-period-start" name="preferred_time_start" type="time" value="{{ old('preferred_time_start') }}" @required($requestedBookingMode === 'period') @disabled($requestedBookingMode !== 'period') aria-invalid="{{ $errors->has('preferred_time_start') ? 'true' : 'false' }}">@error('preferred_time_start')<p class="et-form-error">{{ $message }}</p>@enderror</div>
-                                                    <div class="et-field"><label class="et-label" for="booking-period-end">{{ __('service_requests.period_end') }}</label><input class="et-input easytire-input" id="booking-period-end" name="preferred_time_end" type="time" value="{{ old('preferred_time_end') }}" @required($requestedBookingMode === 'period') @disabled($requestedBookingMode !== 'period') aria-invalid="{{ $errors->has('preferred_time_end') ? 'true' : 'false' }}">@error('preferred_time_end')<p class="et-form-error">{{ $message }}</p>@enderror</div>
-                                                </div>
-                                                <p class="et-help">{{ __('service_requests.period_notice') }}</p>
-                                            </div>
+                                            <p role="status">{{ __('booking_calendar.public.select_date') }}</p>
+                                            @error('seasonal_time')<p class="et-form-error">{{ $message }}</p>@enderror
+                                            @error('booking_slot_key')<p class="et-form-error">{{ $message }}</p>@enderror
                                         </div>
                                     </div>
-                                    <div class="et-alert et-alert--info et-request-notice"><span class="et-alert__icon" aria-hidden="true">i</span><div>{{ __('booking.intro') }}</div></div>
                                     <div class="et-step-actions"><button class="et-btn et-btn--outline" type="button" data-booking-back>{{ __('pro.booking.back') }}</button><button class="et-btn et-btn--primary" type="button" data-booking-next>{{ __('pro.booking.next') }}</button></div>
                                 </section>
 
@@ -290,8 +196,8 @@
 
                                 <section class="et-step-panel" data-booking-panel data-testid="seasonal-step-review">
                                     <h2 class="et-h3" tabindex="-1">{{ __('pro.booking.review_title') }}</h2>
-                                    <p class="et-copy">{{ __('pro.booking.review_text') }}</p>
-                                    <div class="et-alert et-alert--info et-request-review-note"><span class="et-alert__icon" aria-hidden="true">i</span><div>{{ __('pro.booking.summary_price') }}. {{ __('pro.booking.summary_price_note') }}</div></div>
+                                    <p class="et-copy">{{ __('seasonal.timing') }}</p>
+                                    @include('storefront.requests.seasonal-review')
                                     <label class="et-check et-request-consent">
                                         <input required name="consent" type="checkbox" value="1" @checked(old('consent'))>
                                         <span>{{ __('booking.consent') }}</span>
@@ -304,14 +210,14 @@
 
                         <aside class="et-summary-card" aria-labelledby="booking-summary-title">
                             <p class="et-eyebrow et-eyebrow--light">{{ __('pro.booking.summary_title') }}</p>
-                            <h2 class="et-h3 et-request-summary-title" id="booking-summary-title">{{ $service->title }}</h2>
+                            <h2 class="et-h3 et-request-summary-title" id="booking-summary-title">{{ __('pro.booking.seasonal_title') }}</h2>
                             <dl class="et-summary-list">
                                 <div><dt>{{ __('pro.booking.summary_location') }}</dt><dd data-summary-field="fulfilment" data-empty-label="—">{{ $requestedFulfilment === 'mobile' ? __('booking.mobile') : __('booking.workshop') }}</dd></div>
-                                <div><dt>{{ __('pro.booking.summary_vehicle') }}</dt><dd data-summary-field="vehicles[0][vehicle]" data-empty-label="—">{{ $seasonalVehicles[0]['vehicle'] ?? '—' }}</dd></div>
+                                <div><dt>{{ __('pro.booking.summary_vehicle') }}</dt><dd data-summary-field="vehicles[0][registration_number]" data-empty-label="—">{{ $seasonalVehicles[0]['vehicle'] ?? '—' }}</dd></div>
                                 <div><dt>{{ __('pro.booking.summary_date') }}</dt><dd data-summary-field="preferred_date" data-empty-label="—">{{ old('preferred_date') ?: '—' }}</dd></div>
-                                <div><dt>{{ __('pro.booking.summary_contact') }}</dt><dd data-summary-field="email" data-empty-label="—">{{ old('email') ?: '—' }}</dd></div>
+                                <div><dt>{{ __('pro.booking.summary_contact') }}</dt><dd data-summary-field="phone" data-empty-label="—">{{ old('phone') ?: '—' }}</dd></div>
                             </dl>
-                            <div class="et-summary-price"><strong>{{ __('pro.booking.summary_price') }}</strong><small data-seasonal-summary-price>{{ __('service_requests.form.quote_unavailable') }}</small></div>
+                            <div class="et-summary-price"><strong data-seasonal-summary-price>{{ __('service_requests.form.quote_unavailable') }}</strong></div>
                         </aside>
                     </div>
                 </form>

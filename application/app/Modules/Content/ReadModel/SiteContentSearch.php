@@ -190,7 +190,7 @@ final class SiteContentSearch
                     $items->push($this->item(
                         type: 'homepage',
                         title: (string) $promotion->getAttribute("title_{$suffix}"),
-                        excerpt: (string) $promotion->getAttribute("short_body_{$suffix}"),
+                        excerpt: (string) $promotion->publicExcerpt($suffix),
                         url: $home.'#aktuelle-tilbud',
                         content: (string) $promotion->getAttribute("body_{$suffix}"),
                     ));

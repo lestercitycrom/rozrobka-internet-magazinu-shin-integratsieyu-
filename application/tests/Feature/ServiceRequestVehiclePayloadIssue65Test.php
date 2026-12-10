@@ -7,6 +7,7 @@ use App\Modules\Content\Models\ServicePage;
 use App\Modules\ServiceBooking\Models\BookingScheduleInterval;
 use App\Modules\ServiceBooking\Models\ServiceRequest;
 use App\Modules\ServiceBooking\SeasonalQuoteCalculator;
+use App\Modules\ServiceBooking\ServiceRequestCreator;
 use App\Modules\ServiceBooking\ServiceRequestVehiclePayload;
 use Carbon\CarbonImmutable;
 use Database\Seeders\PublicServicePriceSeeder;
@@ -83,12 +84,12 @@ test('public canonical period payload accepts supported vehicle counts', functio
     expect($stored->vehicles)->toHaveCount($count)
         ->and($stored->vehicle)->toBe('Issue 65 car 1')
         ->and($stored->vehicles[$count - 1]['vehicle'])->toBe('Issue 65 car '.$count);
-})->with([3, 5, 8]);
+})->with([3, 5]);
 
-test('public canonical period payload rejects a ninth vehicle atomically', function (): void {
+test('public canonical period payload rejects a sixth vehicle atomically', function (): void {
     $service = issue65Service('issue-65-public-nine', ServiceRequestFlow::Seasonal);
 
-    $this->post(route('storefront.requests.store', $service->slug), issue65PublicSeasonalPayload(9))
+    $this->post(route('storefront.requests.store', $service->slug), issue65PublicSeasonalPayload(6))
         ->assertSessionHasErrors(['car_count', 'vehicles']);
 
     expect(ServiceRequest::query()->count())->toBe(0)
@@ -139,7 +140,7 @@ test('an exact request with three vehicles is rejected before it can consume cap
         'location' => 'workshop',
         'start_time' => '15:00',
         'end_time' => '15:30',
-        'slot_minutes' => 30,
+        'slot_minutes' => 20,
         'capacity' => 1,
         'is_active' => true,
     ]);
@@ -150,8 +151,8 @@ test('an exact request with three vehicles is rejected before it can consume cap
         'preferred_date' => $date->format('Y-m-d'),
         'preferred_time_start' => null,
         'preferred_time_end' => null,
-        'booking_slot_key' => $slotKey,
-    ]))->assertSessionHasErrors('booking_mode');
+        'fulfilment' => 'workshop', 'seasonal_time' => $slotKey,
+    ]))->assertSessionHasErrors('vehicles');
 
     expect(ServiceRequest::query()->count())->toBe(0)
         ->and(DB::table('service_request_submissions')->count())->toBe(0);
@@ -162,7 +163,7 @@ test('an exact request with three vehicles is rejected before it can consume cap
         'preferred_date' => $date->format('Y-m-d'),
         'preferred_time_start' => null,
         'preferred_time_end' => null,
-        'booking_slot_key' => $slotKey,
+        'fulfilment' => 'workshop', 'seasonal_time' => $slotKey,
     ]))->assertSessionHasNoErrors()->assertRedirect();
 
     expect(ServiceRequest::query()->sole()->booking_slot_key)->toBe($slotKey);
@@ -218,8 +219,8 @@ test('operations can add only a seasonal vehicle storage number after a public e
         'weekday' => $date->isoWeekday(),
         'location' => 'workshop',
         'start_time' => '09:00',
-        'end_time' => '09:30',
-        'slot_minutes' => 30,
+        'end_time' => '09:20',
+        'slot_minutes' => 20,
         'capacity' => 1,
         'is_active' => true,
     ]);
@@ -232,11 +233,14 @@ test('operations can add only a seasonal vehicle storage number after a public e
         'preferred_date' => $date->format('Y-m-d'),
         'preferred_time_start' => null,
         'preferred_time_end' => null,
-        'booking_slot_key' => $slotKey,
-        'vehicles' => $vehicles,
+        'fulfilment' => 'workshop',
+        'seasonal_time' => $slotKey,
+        'vehicles' => [[...$vehicles[0], 'known' => 'yes', 'addons' => ['hubs']]],
     ]))->assertSessionHasNoErrors()->assertRedirect();
 
     $request = ServiceRequest::query()->sole();
+    // Simulate a historical two-car workshop record; these remain editable.
+    $request->update(['vehicles' => [$request->vehicles[0], $vehicles[1]]]);
     $this->actingAs($operations)->get(route('admin.service-requests.edit', $request))
         ->assertOk()
         ->assertSee('data-testid="booked-storage-number-0"', false)
@@ -410,7 +414,8 @@ test('booked general storage updates do not require resubmitting a stored regist
     ]);
     $slotKey = sprintf('b1-%d-%s-1000', $interval->id, $date->format('Ymd'));
 
-    $this->post(route('storefront.requests.store', $service->slug), [
+    // Simulate an exact legacy repair booking before repair switched to date-only requests.
+    $request = app(ServiceRequestCreator::class)->createPublic([
         'submission_token' => (string) Str::uuid(),
         'fulfilment' => 'workshop',
         'booking_mode' => 'exact',
@@ -422,9 +427,7 @@ test('booked general storage updates do not require resubmitting a stored regist
         'name' => 'General exact customer',
         'phone' => '90000000',
         'consent' => '1',
-    ])->assertSessionHasNoErrors()->assertRedirect();
-
-    $request = ServiceRequest::query()->sole();
+    ], $service->slug, hash('sha256', 'legacy-repair-test'), 'nb');
     $this->actingAs($operations)->get(route('admin.service-requests.edit', $request))
         ->assertOk()
         ->assertSee('data-testid="booked-storage-number-general"', false);
@@ -540,12 +543,14 @@ function issue65PublicSeasonalPayload(int $count, array $override = []): array
 {
     return array_replace([
         'submission_token' => (string) Str::uuid(),
-        'fulfilment' => 'workshop',
+        'fulfilment' => 'mobile',
         'booking_mode' => 'period',
         'preferred_date' => CarbonImmutable::now('Europe/Oslo')->addDays(2)->format('Y-m-d'),
         'preferred_time_start' => '10:00',
         'preferred_time_end' => '12:00',
-        'vehicles' => issue65Vehicles($count),
+        'vehicles' => array_map(fn ($v) => [...$v, 'known' => 'yes'], issue65Vehicles($count)),
+        'address' => 'Testvegen 1',
+        'seasonal_time' => '08:00-12:00',
         'name' => 'Issue 65 public customer',
         'phone' => '90000000',
         'consent' => '1',

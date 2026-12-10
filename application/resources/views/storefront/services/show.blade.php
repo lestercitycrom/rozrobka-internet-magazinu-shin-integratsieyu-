@@ -5,16 +5,14 @@
     $contact = app(\App\Modules\Content\ReadModel\StorefrontSettingsReadService::class)->contact();
     $phoneHref = $contact['phone_href'];
     $phoneDisplay = $contact['phone_display'];
-    $isPhoneOnlyService = $service->slug === 'dekkreparasjon';
+    $isPunctureRepair = $service->slug === 'dekkreparasjon';
     $hasSeasonalIntentChoice = $service->slug === 'mobilt-dekkskift';
     $requestRouteName = $prefix.'requests.create';
     $mobileRequestHref = route($requestRouteName, ['slug' => $service->slug, 'fulfilment' => 'mobile']);
     $workshopRequestHref = route($requestRouteName, ['slug' => $service->slug, 'fulfilment' => 'workshop']);
-    $primaryCtaHref = $isPhoneOnlyService
-        ? 'tel:'.$phoneHref
-        : route($requestRouteName, $service->slug);
-    $primaryCtaLabel = $isPhoneOnlyService ? __('services.call_cta') : __('services.request_cta');
-    $primaryCtaTestId = $isPhoneOnlyService ? 'service-hero-call' : 'service-hero-request';
+    $primaryCtaHref = route($requestRouteName, $service->slug);
+    $primaryCtaLabel = __('services.request_cta');
+    $isOilPilot = $service->oilDetails !== null;
     $bodySections = $service->body
         ? preg_split('/(?=^##\s+)/m', trim($service->body), -1, PREG_SPLIT_NO_EMPTY)
         : [];
@@ -33,44 +31,51 @@
     <article>
         <x-storefront.service-hero :title="$service->title" :kicker="__('pro.services.kicker')" :lead="$service->excerpt"
             :image-url="$heroUrl" :image-alt="$heroAlt" :crop="$serviceMedia['crop']" :media-kind="$serviceMedia['kind']"
-            :media-source="$serviceMedia['source']" :image-loading="$service->hero ? 'eager' : 'lazy'">
+            :media-source="$serviceMedia['source']" :image-loading="$service->hero || $isOilPilot ? 'eager' : 'lazy'"
+            :class="$isOilPilot ? 'et-oil-hero' : ''">
             <x-slot:breadcrumbs><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span><a href="{{ route($prefix.'services.index') }}">{{ __('pro.nav.services') }}</a></span><span>{{ $service->title }}</span></x-slot:breadcrumbs>
             <x-slot:actions>
                 @if ($hasSeasonalIntentChoice)
                     <a class="et-btn et-btn--primary" href="{{ $mobileRequestHref }}" data-testid="service-hero-mobile">{{ __('services.mobile_intent_cta') }}</a>
                     <a class="et-btn et-btn--ghost" href="{{ $workshopRequestHref }}" data-testid="service-hero-workshop">{{ __('services.workshop_intent_cta') }}</a>
                 @else
-                    <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="{{ $primaryCtaTestId }}">{{ $primaryCtaLabel }}</a>
-                    @unless ($isPhoneOnlyService)<a class="et-btn et-btn--ghost" href="tel:{{ $phoneHref }}">{{ __('services.call_cta') }} {{ $phoneDisplay }}</a>@endunless
+                    <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="service-hero-request">{{ $primaryCtaLabel }}</a>
+                    <a class="et-btn et-btn--ghost" href="tel:{{ $phoneHref }}" @if($isPunctureRepair) data-testid="service-hero-call" @endif>{{ __('services.call_cta') }} {{ $phoneDisplay }}</a>
                 @endif
             </x-slot:actions>
         </x-storefront.service-hero>
 
-        <div class="et-service-anchor">
-            <div class="et-container et-service-anchor__inner">
-                <nav aria-label="{{ $service->title }}">
-                    <a href="#service-details">{{ __('pro.services.detail_heading') }}</a>
-                    <a href="#service-request-final">{{ __('pro.services.request_kicker') }}</a>
-                </nav>
+        @unless ($isOilPilot)
+            <div class="et-service-anchor">
+                <div class="et-container et-service-anchor__inner">
+                    <nav aria-label="{{ $service->title }}">
+                        <a href="#service-details">{{ __('pro.services.detail_heading') }}</a>
+                        <a href="#service-request-final">{{ __('pro.services.request_kicker') }}</a>
+                    </nav>
+                </div>
             </div>
-        </div>
+        @endunless
 
         <section class="et-section et-section--white et-service-detail" id="service-details">
             <div class="et-container">
-                <div class="et-service-detail__top">
-                    <div class="et-service-detail__intro">
-                    <h2 class="et-h2">{{ __('pro.services.detail_heading') }}</h2>
-                    @if ($introBody)
-                        <div class="et-richtext et-service-detail__copy">{!! \Illuminate\Support\Str::markdown($introBody, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
-                    @elseif ($service->excerpt)
-                        <p class="et-lead">{{ $service->excerpt }}</p>
-                    @endif
+                @if ($isOilPilot)
+                    @include('storefront.services._oil-details', ['details' => $service->oilDetails])
+                @else
+                    <div class="et-service-detail__top">
+                        <div class="et-service-detail__intro">
+                            <h2 class="et-h2">{{ __('pro.services.detail_heading') }}</h2>
+                            @if ($introBody)
+                                <div class="et-richtext et-service-detail__copy">{!! \Illuminate\Support\Str::markdown($introBody, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
+                            @elseif ($service->excerpt)
+                                <p class="et-lead">{{ $service->excerpt }}</p>
+                            @endif
+                        </div>
                     </div>
-                </div>
+                @endif
 
-                @if ($remainingBody || ($servicePrices ?? collect())->isNotEmpty())
+                @if ((! $isOilPilot && $remainingBody) || ($servicePrices ?? collect())->isNotEmpty())
                     <div class="et-service-detail__continuation">
-                        @if ($remainingBody)
+                        @if (! $isOilPilot && $remainingBody)
                             <div class="et-richtext et-service-detail__copy">{!! \Illuminate\Support\Str::markdown($remainingBody, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                         @endif
                         @if (($servicePrices ?? collect())->isNotEmpty())
@@ -115,7 +120,7 @@
                             <a class="et-btn et-btn--primary" href="{{ $mobileRequestHref }}" data-testid="service-final-mobile">{{ __('services.mobile_intent_cta') }}</a>
                             <a class="et-btn et-btn--outline" href="{{ $workshopRequestHref }}" data-testid="service-final-workshop">{{ __('services.workshop_intent_cta') }}</a>
                         @else
-                            <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="{{ $isPhoneOnlyService ? 'service-final-call' : 'service-final-request' }}">{{ $primaryCtaLabel }}</a>
+                            <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="service-final-request">{{ $primaryCtaLabel }}</a>
                         @endif
                     </div>
                 </section>

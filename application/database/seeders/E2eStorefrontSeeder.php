@@ -45,12 +45,14 @@ class E2eStorefrontSeeder extends Seeder
             ContentPageSeeder::class,
             ServicePageSeeder::class,
             SeoServicePageSeeder::class,
+            OtherServiceFormSeeder::class,
             CustomerWordingCorrectionSeeder::class,
             HomepageContentSeeder::class,
             CustomerHomepageCollectionsSeeder::class,
             PublicServicePriceSeeder::class,
             CustomerHomepageCompositionSeeder::class,
             HotelLocationPriceSeeder::class,
+            WheelLabourPriceSeeder::class,
             ServiceAddonSeeder::class,
             E2eBookingCalendarSeeder::class,
         ]);
@@ -60,6 +62,13 @@ class E2eStorefrontSeeder extends Seeder
             ->whereIn('content_key', ['issue-46-offer-early-booking', 'issue-46-offer-hotel-collection'])
             ->whereNotNull('manifest_hash')
             ->update(['starts_on' => null, 'ends_on' => null]);
+
+        // The carousel fixture is editorial only; it must not enable a live
+        // seasonal discount or disappear because its historic deadline passed.
+        if (! HomepagePromotion::withTrashed()->where('content_key', 'e2e-carousel-early-booking')->exists()) {
+            HomepagePromotion::where('content_key', 'issue-46-offer-early-booking')
+                ->whereNotNull('manifest_hash')->update(['content_key' => 'e2e-carousel-early-booking']);
+        }
 
         $this->seedHomepageVideoFixture();
 
