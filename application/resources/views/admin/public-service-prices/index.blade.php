@@ -19,7 +19,7 @@
                         @forelse ($prices as $price)
                             <tr class="hover:bg-easytire-brand-soft/50" data-testid="public-service-price-row">
                                 <td class="p-4">{{ $price->sort_order }}</td>
-                                <td class="p-4"><strong>{{ $price->category_title_nb }}</strong><small class="mt-1 block text-easytire-muted">{{ $price->category_code }}</small></td>
+                                <td class="p-4"><strong>{{ $price->category_title_nb }}</strong>@if ($place = $price->storageLocation()) · {{ __('public_pricing.'.$place) }} @endif<small class="mt-1 block text-easytire-muted">{{ $price->category_code }}</small></td>
                                 <td class="p-4"><strong>{{ $price->title_nb }}</strong><small class="mt-1 block text-easytire-muted">{{ $price->code }}</small></td>
                                 <td class="p-4 font-bold">{{ number_format($price->price_minor / 100, 2, ',', ' ') }} NOK</td>
                                 <td class="p-4"><span class="et-admin-status et-admin-status--{{ $price->is_active ? 'success' : 'neutral' }}">{{ $price->is_active ? __('public_service_prices.active') : __('public_service_prices.inactive') }}</span></td>

@@ -125,8 +125,8 @@ test('last storage plan does not add a new storage period surcharge', function (
         'max_minor' => 65000,
         'currency' => 'NOK',
     ])->and($calculator->calculate('workshop', [[...$vehicle, 'storage_plan' => 'renew']]))->toBe([
-        'min_minor' => 160000,
-        'max_minor' => 160000,
+        'min_minor' => 155000,
+        'max_minor' => 155000,
         'currency' => 'NOK',
     ]);
 });

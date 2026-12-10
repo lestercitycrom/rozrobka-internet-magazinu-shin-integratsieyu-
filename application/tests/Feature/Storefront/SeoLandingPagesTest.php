@@ -136,7 +136,7 @@ test('store and pricing landing pages are available in Norwegian and gated Russi
     config()->set('storefront.ru_preview_enabled', true);
     $this->get('/ru/dekk-og-felger')->assertOk()->assertSee('Шины и диски для вашего автомобиля')->assertSee('noindex,nofollow', false);
     $this->get('/ru/dekkskift-tromso')->assertOk()->assertSee('Замена колёс в Тромсё')->assertSee(route('storefront.seo-services.show', 'dekkskift-tromso'), false);
-    $this->get('/ru/priser')->assertOk()->assertSee('Понятные цены без догадок')->assertSee('noindex,nofollow', false);
+    $this->get('/ru/priser')->assertOk()->assertSee('Цены на шинные услуги в Тромсё')->assertSee('noindex,nofollow', false);
 });
 
 test('a published CMS canonical path works without a code whitelist and shop alias is permanent', function (): void {

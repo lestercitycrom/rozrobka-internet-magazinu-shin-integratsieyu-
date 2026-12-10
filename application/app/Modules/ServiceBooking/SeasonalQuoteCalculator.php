@@ -32,13 +32,18 @@ final class SeasonalQuoteCalculator
         $maximum = 0;
 
         foreach ($vehicles as $vehicle) {
+            $large = $vehicle['vehicle_type'] !== 'passenger';
+            if ($large && (count($vehicles) > 1 || ServiceRequestVehiclePayload::chargesNewStoragePeriod($vehicle['storage_plan']))) {
+                // No agreed storage or mixed-fleet tariff. Leave the request open for assessment.
+                return null;
+            }
             $base = $this->baseRange($prices, $fulfilment, $vehicle['vehicle_type'], $vehicle['rim_band']);
             if ($base === null) {
                 return null;
             }
 
             $storage = ServiceRequestVehiclePayload::chargesNewStoragePeriod($vehicle['storage_plan'])
-                ? $this->storageRange($prices, $vehicle['rim_band'])
+                ? $this->rimRange($prices, $fulfilment === 'workshop' ? 'hotel-workshop-' : 'hotel-', $vehicle['rim_band'])
                 : [0, 0];
             if ($storage === null) {
                 return null;
@@ -69,12 +74,6 @@ final class SeasonalQuoteCalculator
     }
 
     /** @param array<string, int> $prices @return array{int, int}|null */
-    private function storageRange(array $prices, string $rimBand): ?array
-    {
-        return $this->rimRange($prices, 'hotel-', $rimBand);
-    }
-
-    /** @param array<string, int> $prices @return array{int, int}|null */
     private function rimRange(array $prices, string $prefix, string $rimBand): ?array
     {
         $suffixes = $rimBand === 'unknown' ? ['r15', 'r16-r18', 'r19'] : [$rimBand];
@@ -97,6 +96,7 @@ final class SeasonalQuoteCalculator
             'workshop-r15', 'workshop-r16-r18', 'workshop-r19',
             'mobile-r15', 'mobile-r16-r18', 'mobile-r19', 'mobile-large-vehicle', 'mobile-six-wheels',
             'hotel-r15', 'hotel-r16-r18', 'hotel-r19',
+            'hotel-workshop-r15', 'hotel-workshop-r16-r18', 'hotel-workshop-r19',
         ];
     }
 }

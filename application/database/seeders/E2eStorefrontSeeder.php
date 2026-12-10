@@ -10,6 +10,7 @@ use App\Modules\Catalog\Models\SupplierSku;
 use App\Modules\Commerce\Enums\ServiceAddonApplicability;
 use App\Modules\Commerce\Enums\ServiceAddonBillingMode;
 use App\Modules\Commerce\Models\ServiceAddon;
+use App\Modules\Content\Models\HomepagePromotion;
 use App\Modules\Content\Models\MediaAsset;
 use App\Modules\Content\Models\MediaAssignment;
 use App\Modules\Content\Models\StorefrontSettings;
@@ -49,9 +50,17 @@ class E2eStorefrontSeeder extends Seeder
             CustomerHomepageCollectionsSeeder::class,
             PublicServicePriceSeeder::class,
             CustomerHomepageCompositionSeeder::class,
+            HotelLocationPriceSeeder::class,
             ServiceAddonSeeder::class,
             E2eBookingCalendarSeeder::class,
         ]);
+        // The carousel suites require four cards independently of the day
+        // the test-only storefront runs.
+        HomepagePromotion::query()
+            ->whereIn('content_key', ['issue-46-offer-early-booking', 'issue-46-offer-hotel-collection'])
+            ->whereNotNull('manifest_hash')
+            ->update(['starts_on' => null, 'ends_on' => null]);
+
         $this->seedHomepageVideoFixture();
 
         if (config('ndi_api.sandbox.enabled')) {

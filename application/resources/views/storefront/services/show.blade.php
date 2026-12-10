@@ -31,33 +31,20 @@
 
 <x-layouts.storefront :title="$service->seoTitle ?? ('EasyTire | '.$service->title)" :description="$service->seoDescription" :canonical="$canonicalUrl ?? null" :image="$heroUrl ?: '/brand/easytire-logo.png'" :structured-data="[$serviceSchema]" active-section="services">
     <article>
-        <section class="et-service-hero">
-            <div class="et-service-hero__content">
-                <div class="et-breadcrumbs"><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span><a href="{{ route($prefix.'services.index') }}">{{ __('pro.nav.services') }}</a></span><span>{{ $service->title }}</span></div>
-                <p class="et-eyebrow et-eyebrow--light">{{ __('pro.services.kicker') }}</p>
-                <h1 class="et-h1">{{ $service->title }}</h1>
-                @if ($service->excerpt)<p class="et-lead et-lead--light">{{ $service->excerpt }}</p>@endif
-                <div class="et-page-actions et-page-actions--hero">
-                    @if ($hasSeasonalIntentChoice)
-                        <a class="et-btn et-btn--primary" href="{{ $mobileRequestHref }}" data-testid="service-hero-mobile">{{ __('services.mobile_intent_cta') }}</a>
-                        <a class="et-btn et-btn--ghost" href="{{ $workshopRequestHref }}" data-testid="service-hero-workshop">{{ __('services.workshop_intent_cta') }}</a>
-                    @else
-                        <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="{{ $primaryCtaTestId }}">{{ $primaryCtaLabel }}</a>
-                        @unless ($isPhoneOnlyService)<a class="et-btn et-btn--ghost" href="tel:{{ $phoneHref }}">{{ __('services.call_cta') }} {{ $phoneDisplay }}</a>@endunless
-                    @endif
-                </div>
-            </div>
-            <div class="et-service-hero__media et-service-hero__media--{{ $serviceMedia['crop'] }}" data-media-kind="{{ $serviceMedia['kind'] }}" data-media-source="{{ $serviceMedia['source'] }}">
-                @if ($heroUrl)
-                    <img data-testid="page-hero" src="{{ $heroUrl }}" alt="{{ $heroAlt }}" @if($service->hero) loading="eager" @else loading="lazy" @endif>
+        <x-storefront.service-hero :title="$service->title" :kicker="__('pro.services.kicker')" :lead="$service->excerpt"
+            :image-url="$heroUrl" :image-alt="$heroAlt" :crop="$serviceMedia['crop']" :media-kind="$serviceMedia['kind']"
+            :media-source="$serviceMedia['source']" :image-loading="$service->hero ? 'eager' : 'lazy'">
+            <x-slot:breadcrumbs><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span><a href="{{ route($prefix.'services.index') }}">{{ __('pro.nav.services') }}</a></span><span>{{ $service->title }}</span></x-slot:breadcrumbs>
+            <x-slot:actions>
+                @if ($hasSeasonalIntentChoice)
+                    <a class="et-btn et-btn--primary" href="{{ $mobileRequestHref }}" data-testid="service-hero-mobile">{{ __('services.mobile_intent_cta') }}</a>
+                    <a class="et-btn et-btn--ghost" href="{{ $workshopRequestHref }}" data-testid="service-hero-workshop">{{ __('services.workshop_intent_cta') }}</a>
                 @else
-                    <div class="et-service-hero__fallback" data-testid="page-hero-fallback">
-                        <img src="/brand/easytire-mark.svg" width="120" height="120" alt="">
-                        <span>{{ $service->title }}</span>
-                    </div>
+                    <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="{{ $primaryCtaTestId }}">{{ $primaryCtaLabel }}</a>
+                    @unless ($isPhoneOnlyService)<a class="et-btn et-btn--ghost" href="tel:{{ $phoneHref }}">{{ __('services.call_cta') }} {{ $phoneDisplay }}</a>@endunless
                 @endif
-            </div>
-        </section>
+            </x-slot:actions>
+        </x-storefront.service-hero>
 
         <div class="et-service-anchor">
             <div class="et-container et-service-anchor__inner">
@@ -100,6 +87,10 @@
                                         };
                                     @endphp
                                     <h3>{{ $category->localized('category_title', app()->getLocale()) }}</h3>
+                                    @if ($category->category_code === 'hotel')
+                                        @include('storefront.pricing.hotel', ['rates' => $categoryPrices])
+                                        @continue
+                                    @endif
                                     @foreach ($categoryPrices as $price)
                                         <div class="et-public-price-row">
                                             <div><strong>{{ $price->localized('title', app()->getLocale()) }}</strong>@if($description = $price->localized('description', app()->getLocale()))<p>{{ $description }}</p>@endif<a class="et-action-link et-action-link--small" href="{{ $categoryAction[0] }}"><span class="et-action-link__label">{{ $categoryAction[1] }}</span><x-icon name="arrow" :size="16" /></a></div>

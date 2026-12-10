@@ -541,7 +541,7 @@ const initBookingFlow = () => {
             const storagePlan = value('storage_plan', 'none');
             let baseCodes;
             if (vehicleType !== 'passenger') {
-                if (fulfilment !== 'mobile') return null;
+                if (fulfilment !== 'mobile' || activeVehicleBlocks().length > 1 || ['new', 'renew'].includes(storagePlan)) return null;
                 baseCodes = [vehicleType === 'large_vehicle' ? 'mobile-large-vehicle' : 'mobile-six-wheels'];
             } else {
                 const rims = rimBand === 'unknown' ? ['r15', 'r16-r18', 'r19'] : [rimBand];
@@ -549,7 +549,7 @@ const initBookingFlow = () => {
             }
             const storageCodes = !['new', 'renew'].includes(storagePlan)
                 ? []
-                : (rimBand === 'unknown' ? ['r15', 'r16-r18', 'r19'] : [rimBand]).map((rim) => `hotel-${rim}`);
+                : (rimBand === 'unknown' ? ['r15', 'r16-r18', 'r19'] : [rimBand]).map((rim) => (fulfilment === 'workshop' ? 'hotel-workshop-' : 'hotel-') + rim);
             const base = baseCodes.map((code) => Number(seasonalPrices[code])).filter(Number.isFinite);
             const storage = storageCodes.map((code) => Number(seasonalPrices[code])).filter(Number.isFinite);
             if (base.length !== baseCodes.length || storage.length !== storageCodes.length) return null;

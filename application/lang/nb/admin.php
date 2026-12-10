@@ -58,11 +58,14 @@ return array_replace_recursive([
     'homepage_promotions' => [
         'title' => 'Forsidetilbud', 'heading' => 'Forsidetilbud', 'intro' => 'Administrer publiserte tilbud, korttekst, fullstendige vilkår, handling og godkjent bilde.',
         'new' => 'Nytt tilbud', 'edit' => 'Rediger', 'order' => 'Rekkefølge', 'status' => 'Status', 'title_nb' => 'Norsk tittel',
+        'starts_on' => 'Vis fra og med', 'ends_on' => 'Vis til og med',
+        'schedule_hint' => 'Datoene er valgfrie og følger lokal tid i Norge (Europe/Oslo). Begge datoene er inkludert. La et felt stå tomt for ingen grense.',
+        'invalid_schedule' => 'Sluttdatoen kan ikke være før startdatoen.',
         'cta_url' => 'Lenke for handling', 'cta_url_hint' => 'Bruk en intern sti som /dekk eller en fullstendig https-lenke.',
         'media' => 'Bakgrunnsbilde', 'no_media' => 'Ingen bakgrunnsbilde', 'media_hint' => 'Valgfritt. Velg kun et aktivt bilde fra mediebiblioteket som dere har rett til å bruke.', 'media_selected' => 'Bakgrunnsbilde valgt', 'unavailable_media' => 'Bildet er ikke lenger aktivt',
         'field_title' => 'Tittel', 'short_body' => 'Kort beskrivelse', 'body' => 'Full beskrivelse og vilkår', 'cta_label' => 'Knappetekst', 'locale_nb' => 'Norsk innhold', 'locale_ru' => 'Russisk testoversettelse',
         'save' => 'Lagre tilbud', 'delete' => 'Slett tilbud', 'saved' => 'Tilbudet er lagret.', 'deleted' => 'Tilbudet er slettet.',
-        'empty' => 'Ingen forsidetilbud ennå.', 'empty_hint' => 'Et tilbud blir synlig på forsiden først når det er publisert.', 'actions' => 'Handlinger', 'table_label' => 'Forsidetilbud', 'invalid_url' => 'Lenken må være en intern sti eller en gyldig http/https-lenke.', 'invalid_media' => 'Velg et aktivt bildefil fra mediebiblioteket.',
+        'empty' => 'Ingen forsidetilbud ennå.', 'empty_hint' => 'Kun publiserte tilbud innenfor eventuelle visningsdatoer vises på forsiden.', 'actions' => 'Handlinger', 'table_label' => 'Forsidetilbud', 'invalid_url' => 'Lenken må være en intern sti eller en gyldig http/https-lenke.', 'invalid_media' => 'Velg et aktivt bildefil fra mediebiblioteket.',
     ],
     'homepage_service_cards' => [
         'title' => 'Forsidetjenester', 'heading' => 'Tjenestekort på forsiden', 'intro' => 'De to samlingene styres uavhengig. De to første publiserte kortene i hver rekkefølge blir store bildekort.',

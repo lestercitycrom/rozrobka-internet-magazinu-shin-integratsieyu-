@@ -29,7 +29,7 @@ test('generic russian preview uses russian alt then norwegian fallback', functio
     $this->get('/ru/kjopsvilkar')->assertOk()->assertSee('alt="Fallback"', false);
 });
 
-test('special about page keeps assigned media once in its content body with norwegian alt', function (): void {
+test('special about page renders assigned hero once with norwegian alt', function (): void {
     Storage::fake('public');
     $page = heroPage('om-oss');
     $asset = heroAsset('Om oss foto', 'Фото о нас');

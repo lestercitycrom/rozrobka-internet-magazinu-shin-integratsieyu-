@@ -31,6 +31,15 @@ class PublicServicePrice extends Model
             ->where('price_minor', '>', 0);
     }
 
+    public function storageLocation(): ?string
+    {
+        if ($this->category_code !== 'hotel') {
+            return null;
+        }
+
+        return str_starts_with($this->code, 'hotel-workshop-') ? 'workshop' : 'mobile';
+    }
+
     public function localized(string $field, string $locale): ?string
     {
         $value = $this->getAttribute($field.'_'.($locale === 'ru' ? 'ru' : 'nb'));

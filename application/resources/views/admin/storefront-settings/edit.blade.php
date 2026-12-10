@@ -90,6 +90,14 @@
 
             <section class="easytire-card space-y-6 rounded-2xl p-5 sm:p-8" aria-labelledby="storefront-store-heading">
                 <div><h2 id="storefront-store-heading" class="text-xl font-black">{{ __('storefront_settings.store') }}</h2><p class="mt-1 text-sm text-easytire-muted">{{ __('storefront_settings.store_hint') }}</p></div>
+                <label class="block max-w-xl text-sm font-bold" for="store_hero_media_asset_id">{{ __('storefront_settings.store_hero_media') }}
+                    <select id="store_hero_media_asset_id" name="store_hero_media_asset_id" class="easytire-input mt-2 min-h-11 w-full rounded-lg px-3">
+                        <option value="">{{ __('storefront_settings.default_section_media') }}</option>
+                        @foreach ($assets as $asset)
+                            <option value="{{ $asset->id }}" @selected((string) old('store_hero_media_asset_id', $settings->store_hero_media_asset_id) === (string) $asset->id)>{{ $asset->original_name }}{{ $asset->alt_nb ? ' — '.$asset->alt_nb : '' }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 <div class="grid gap-5 lg:grid-cols-2">
                     @foreach (['nb' => __('storefront_settings.locale_nb'), 'ru' => __('storefront_settings.locale_ru')] as $locale => $label)
                         <fieldset class="space-y-4 rounded-xl border border-easytire-border p-4">

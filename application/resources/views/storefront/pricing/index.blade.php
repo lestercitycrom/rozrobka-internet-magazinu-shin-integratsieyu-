@@ -17,8 +17,9 @@
     <section class="et-section et-section--compact">
         <div class="et-container">
             @if ($prices->isNotEmpty())
-                <div class="et-public-prices" data-testid="public-price-list">
-                    @foreach ($prices as $categoryPrices)
+                <h2 class="et-h2 et-rates-title">{{ __('public_pricing.seasonal') }}</h2>
+                <div class="et-public-prices et-location-rates" data-testid="public-price-list">
+                    @foreach ($prices->sortBy(fn ($rows, $key) => ['mobile' => 0, 'workshop' => 1, 'hotel' => 2][$key] ?? 3) as $categoryPrices)
                         @php
                             $category = $categoryPrices->first();
                             $categoryAction = match ((string) $category->category_code) {
@@ -33,6 +34,9 @@
                                 <p class="et-eyebrow">{{ __('public_pricing.category_kicker') }}</p>
                                 <h2 class="et-h3">{{ $category->localized('category_title', app()->getLocale()) }}</h2>
                             </header>
+                            @if ($category->category_code === 'hotel')
+                                @include('storefront.pricing.hotel', ['rates' => $categoryPrices])
+                            @else
                             <div class="et-public-price-group__rows">
                                 @foreach ($categoryPrices as $price)
                                     <div class="et-public-price-row" id="price-{{ \Illuminate\Support\Str::slug($price->code) }}" data-testid="public-price-row">
@@ -41,12 +45,13 @@
                                             @if ($description = $price->localized('description', app()->getLocale()))
                                                 <p>{{ $description }}</p>
                                             @endif
-                                            <a class="et-action-link et-action-link--small" href="{{ $categoryAction[0] }}"><span class="et-action-link__label">{{ $categoryAction[1] }}</span><x-icon name="arrow" :size="16" /></a>
                                         </div>
-                                        <strong class="et-public-price-row__amount"><x-storefront-money :minor="$price->price_minor" :currency="$price->currency" :decimals="0" /></strong>
+                                        <strong class="et-public-price-row__amount"><x-storefront-money :minor="$price->price_minor" :currency="$price->currency" :decimals="$price->price_minor % 100 ? 2 : 0" /></strong>
                                     </div>
                                 @endforeach
                             </div>
+                            <a class="et-action-link" href="{{ $categoryAction[0] }}">{{ $categoryAction[1] }} <x-icon name="arrow" :size="16" /></a>
+                            @endif
                         </article>
                     @endforeach
                 </div>
@@ -57,6 +62,11 @@
                 </div>
             @endif
             <div class="et-alert et-alert--info et-pricing-confirmation"><span class="et-alert__icon" aria-hidden="true">i</span><div>{{ __('public_pricing.confirmation') }}</div></div>
+            <section class="et-other-rates">
+                <h2 class="et-h2">{{ __('public_pricing.other') }}</h2>
+                <p>{{ __('public_pricing.more') }}</p>
+                <a class="et-btn et-btn--primary" href="{{ route($prefix.'services.index') }}">{{ __('public_pricing.all') }}</a>
+            </section>
         </div>
     </section>
 </x-layouts.storefront>

@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'manifest_hash',
     'sort_order',
     'publication_status',
+    'starts_on',
+    'ends_on',
     'title_nb',
     'short_body_nb',
     'body_nb',
@@ -40,6 +42,15 @@ final class HomepagePromotion extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('publication_status', ContentPageStatus::Published->value);
+    }
+
+    public function scopeVisibleOnHomepage(Builder $query): Builder
+    {
+        $today = now('Europe/Oslo')->toDateString();
+
+        return $query->published()
+            ->where(fn (Builder $dates): Builder => $dates->whereNull('starts_on')->orWhere('starts_on', '<=', $today))
+            ->where(fn (Builder $dates): Builder => $dates->whereNull('ends_on')->orWhere('ends_on', '>=', $today));
     }
 
     /**

@@ -141,7 +141,7 @@
             [
                 'label' => __('pro.nav.tyres_wheels_group'),
                 'children' => [
-                    ['href' => route($seasonalRequestRoute, ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'mobile']), 'label' => __('pro.nav.home_service')],
+                    ['href' => $seasonalHref, 'label' => __('pro.nav.home_service')],
                     ['href' => route($seasonalRequestRoute, ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'workshop']), 'label' => __('pro.nav.workshop_service')],
                     ['href' => $hotelHref, 'label' => __('pro.nav.hotel')],
                     ['href' => $serviceDestination('omlegging-balansering', 'service-mounting-balancing'), 'label' => __('pro.nav.mounting_balancing')],

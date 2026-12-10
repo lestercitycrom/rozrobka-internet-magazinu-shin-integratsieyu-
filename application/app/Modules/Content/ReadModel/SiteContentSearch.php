@@ -178,7 +178,7 @@ final class SiteContentSearch
 
         if (Schema::hasTable('homepage_promotions')) {
             HomepagePromotion::query()
-                ->published()
+                ->visibleOnHomepage()
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get()

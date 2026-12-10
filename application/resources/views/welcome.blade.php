@@ -49,33 +49,8 @@
 
         return filled($value) ? (string) $value : $fallback;
     };
-    $contactPages = [];
-    try {
-        if (\Illuminate\Support\Facades\Schema::hasTable('content_pages')) {
-            $contactPages = app(\App\Modules\Content\ReadModel\PublishedContentPageReadService::class)
-                ->publishedSlugs(['kontakt']);
-        }
-    } catch (\Throwable) {
-        $contactPages = [];
-    }
-    $contactUrl = isset($contactPages['kontakt'])
-        ? route($routePrefix.'content.show', 'kontakt')
-        : 'mailto:max.easytire@gmail.com';
-    $phoneDisplay = config('storefront.phone_display');
-    $phoneHref = config('storefront.phone_href');
-    $contactEmail = config('storefront.email');
-    $businessAddress = config('storefront.business_address');
-    $mapPinAddress = config('storefront.map_pin_address');
-    $mapUrl = config('storefront.map_url');
-    $mapEmbedUrl = \App\Support\GoogleMapsEmbedUrl::sanitize(config('storefront.map_embed_url'));
     $homepageLocale = app()->getLocale() === 'ru' ? 'ru' : 'nb';
-    $phoneDisplay = $storefrontValue('phone_display', (string) $phoneDisplay);
-    $phoneHref = $storefrontValue('phone_href', (string) $phoneHref);
-    $contactEmail = $storefrontValue('email', (string) $contactEmail);
-    $businessAddress = $storefrontValue('business_address', (string) $businessAddress);
-    $mapPinAddress = $storefrontValue('map_pin_address', (string) $mapPinAddress);
-    $mapUrl = $storefrontValue('map_url', (string) $mapUrl);
-    $mapEmbedUrl = \App\Support\GoogleMapsEmbedUrl::sanitize($storefrontValue('map_embed_url', (string) config('storefront.map_embed_url')));
+    $phoneHref = $storefrontValue('phone_href', (string) config('storefront.phone_href'));
     $heroPrimaryUrl = $storefrontValue('hero_primary_url', $bookingUrl);
     $heroImage = $storefrontSettings?->heroMedia
         ? \Illuminate\Support\Facades\Storage::disk($storefrontSettings->heroMedia->disk)->url($storefrontSettings->heroMedia->path)
@@ -97,16 +72,9 @@
         ? \Illuminate\Support\Facades\Storage::disk($hotelVideoAsset->disk)->url($hotelVideoAsset->path)
         : '/brand/easytire-workshop-loop.mp4';
     $hotelVideoPoster = $hotelVideoAsset ? $mobileImage : '/brand/easytire-workshop-poster.webp';
-    $storedSocialLinks = app(\App\Modules\Content\ReadModel\StorefrontSettingsReadService::class)->socialLinks();
-    $socialLinks = collect([
-        ['label' => __('pro.home.social_facebook'), 'url' => $storedSocialLinks['facebook_url']],
-        ['label' => __('pro.home.social_instagram'), 'url' => $storedSocialLinks['instagram_url']],
-        ['label' => __('pro.home.social_snapchat'), 'url' => $storedSocialLinks['snapchat_url'], 'show_pending' => true],
-    ])->filter(fn (array $social): bool => $social['url'] !== null || ($social['show_pending'] ?? false));
     $homepagePromotions = collect();
     $homepageReviews = collect();
     $homepageRatingSummaries = collect();
-    $homepageBusinessPartners = collect();
     $homepagePriceGroups = collect();
     $homepageServiceCollectionsInitialized = false;
     $homepageServiceCollections = collect([
@@ -115,22 +83,13 @@
     ]);
     try {
         if (\Illuminate\Support\Facades\Schema::hasTable('homepage_promotions')) {
-            $homepagePromotions = \App\Modules\Content\Models\HomepagePromotion::query()->published()->with('mediaAsset')->orderBy('sort_order')->orderBy('id')->get();
+            $homepagePromotions = \App\Modules\Content\Models\HomepagePromotion::query()->visibleOnHomepage()->with('mediaAsset')->orderBy('sort_order')->orderBy('id')->get();
         }
         if (\Illuminate\Support\Facades\Schema::hasTable('homepage_reviews')) {
             $homepageReviews = \App\Modules\Content\Models\HomepageReview::query()->published()->orderBy('sort_order')->orderBy('id')->get();
         }
         if (\Illuminate\Support\Facades\Schema::hasTable('homepage_rating_summaries')) {
             $homepageRatingSummaries = \App\Modules\Content\Models\HomepageRatingSummary::query()->published()->orderBy('sort_order')->orderBy('id')->get();
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('homepage_business_partners')) {
-            $homepageBusinessPartners = \App\Modules\Content\Models\HomepageBusinessPartner::query()
-                ->published()
-                ->whereHas('mediaAsset', fn ($query) => $query->where('is_active', true))
-                ->with('mediaAsset')
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->get();
         }
         if (\Illuminate\Support\Facades\Schema::hasTable('public_service_prices')) {
             $homepagePriceGroups = \App\Modules\Commerce\Models\PublicServicePrice::query()
@@ -156,7 +115,6 @@
         $homepagePromotions = collect();
         $homepageReviews = collect();
         $homepageRatingSummaries = collect();
-        $homepageBusinessPartners = collect();
         $homepagePriceGroups = collect();
         $homepageServiceCollectionsInitialized = false;
         $homepageServiceCollections = collect([
@@ -208,22 +166,7 @@
         };
     };
     $promotionUrl = static fn ($promotion): ?string => \App\Support\PublicEditorialUrl::localized($promotion->cta_url, $homepageLocale);
-    $serviceCardUrl = static function ($card) use ($routePrefix, $homepageLocale): ?string {
-        $override = \App\Support\PublicEditorialUrl::localized($card->cta_url, $homepageLocale);
-        if ($override !== null) {
-            return $override;
-        }
-
-        $service = $card->servicePage;
-        if ($service === null) {
-            return null;
-        }
-
-        return route(
-            $routePrefix.($service->canonical_path ? 'seo-services.show' : 'services.show'),
-            $service->canonical_path ?: $service->slug,
-        );
-    };
+    $serviceCardActions = new \App\Modules\Content\ReadModel\HomepageServiceCardActions($serviceCollection, $homepageLocale, $routePrefix, $phoneHref);
     $serviceCardMedia = static function ($card) use ($homepageLocale): ?array {
         $asset = $card->mediaAsset;
         if ($asset === null && $card->servicePage !== null) {
@@ -243,7 +186,7 @@
 @endphp
 
 <x-layouts.storefront :title="__('storefront.site_title')" :description="__('storefront.site_description')">
-    <section class="et-v3-hero" data-testid="home-hero">
+    <section class="et-v3-hero et-home-hero" data-testid="home-hero">
         <picture>
             <source media="(max-width: 767px)" srcset="{{ $heroMobileImage }}">
             <img class="et-v3-hero__photo" src="{{ $heroImage }}" width="1920" height="1080" alt="{{ $heroImageAlt }}" fetchpriority="high">
@@ -381,7 +324,13 @@
                                 @endif
                                 <h3>{{ $service->title }}</h3>
                                 @if ($service->excerpt)<p>{{ $service->excerpt }}</p>@endif
-                                <a class="et-action-link" href="{{ $serviceUrl($service) }}" aria-label="{{ __('pro.home.service_link') }}: {{ $service->title }}"><span class="et-action-link__label">{{ __('pro.home.service_link') }}</span><x-icon name="arrow" :size="16" /></a>
+                                @include('storefront._homepage-service-actions', [
+                                    'title' => $service->title,
+                                    'actions' => [
+                                        'information' => ['href' => $serviceUrl($service), 'label' => __('pro.home.service_link')],
+                                        'booking' => $serviceCardActions->booking($service->slug),
+                                    ],
+                                ])
                             </div>
                         </article>
                     @endforeach
@@ -476,59 +425,5 @@
         </section>
     @endif
 
-    <section class="et-v3-contact" aria-labelledby="home-contact-title">
-        <div class="et-container">
-            <div class="et-v3-contact__grid">
-              <div class="et-v3-contact__content">
-                <p class="et-eyebrow et-eyebrow--light">{{ $storefrontValue('contact_kicker_'.$homepageLocale, __('pro.home.contact_kicker')) }}</p>
-                <h2 class="et-h2" id="home-contact-title">{{ $storefrontValue('contact_title_'.$homepageLocale, __('pro.home.contact_title')) }}</h2>
-                <p class="et-lead et-lead--light">{{ $storefrontValue('contact_text_'.$homepageLocale, __('pro.home.contact_text')) }}</p>
-                <a class="et-v3-contact__line" href="tel:{{ $phoneHref }}"><x-icon name="phone" :size="22" /><span><small>{{ __('pro.content.phone') }}</small><strong>{{ $phoneDisplay }}</strong></span></a>
-                <a class="et-v3-contact__line" href="mailto:{{ $contactEmail }}"><span class="et-v3-contact__at">@</span><span><small>{{ __('pro.content.email') }}</small><strong>{{ $contactEmail }}</strong></span></a>
-                <a class="et-v3-contact__line" href="{{ $mapUrl }}" target="_blank" rel="noopener"><x-icon name="location" :size="22" /><span><small>{{ __('pro.content.address') }}</small><strong>{{ $businessAddress }}</strong><em>{{ $storefrontValue('contact_map_note_'.$homepageLocale, __('project.contact.map_pin_note', ['address' => $mapPinAddress])) }}</em></span></a>
-                @if ($socialLinks->isNotEmpty())
-                    <nav class="et-v3-socials" aria-label="{{ __('pro.home.social_label') }}" data-testid="homepage-social-links">
-                        @foreach ($socialLinks as $social)
-                            @if ($social['url'] !== null)
-                                <a class="et-action-link" href="{{ $social['url'] }}" target="_blank" rel="noopener"><span class="et-action-link__label">{{ $social['label'] }}</span><x-icon name="arrow" :size="16" /></a>
-                            @else
-                                <span class="et-v3-socials__pending" data-testid="social-link-pending"><span>{{ $social['label'] }}</span><small>{{ __('pro.home.social_link_pending') }}</small></span>
-                            @endif
-                        @endforeach
-                    </nav>
-                @endif
-              </div>
-              <x-storefront.map-card :embed-url="$mapEmbedUrl" :map-url="$mapUrl" :pin-address="$mapPinAddress" heading="h3" />
-            </div>
-
-            <article class="et-v3-contact__business" data-testid="business-contact-card">
-                <div class="et-v3-contact__business-copy">
-                    <p class="et-eyebrow et-eyebrow--light">{{ $storefrontValue('business_kicker_'.$homepageLocale, __('pro.home.business_kicker')) }}</p>
-                    <h3>{{ $storefrontValue('business_title_'.$homepageLocale, __('project.home.business_title')) }}</h3>
-                    <p>{{ $storefrontValue('business_text_'.$homepageLocale, __('project.home.business_text')) }}</p>
-                    <a class="et-btn et-btn--primary" href="{{ $contactUrl }}">{{ $storefrontValue('business_cta_'.$homepageLocale, __('project.home.business_link')) }} <x-icon name="arrow" :size="16" /></a>
-                </div>
-                @if ($homepageBusinessPartners->isNotEmpty())
-                    <div class="et-v3-partners et-v3-partners--contact" data-testid="homepage-business-partners">
-                        <h4>{{ $storefrontValue('business_partners_heading_'.$homepageLocale, __('pro.home.partners_label')) }}</h4>
-                        <div class="et-partner-logo-grid" data-testid="partner-logo-grid">
-                            @foreach ($homepageBusinessPartners as $partner)
-                                @php
-                                    $partnerAsset = $partner->mediaAsset;
-                                    $partnerUrl = $partner->publicWebsiteUrl();
-                                    $partnerLogoUrl = \Illuminate\Support\Facades\Storage::disk($partnerAsset->disk)->url($partnerAsset->path);
-                                    $partnerAlt = $partnerAsset->getAttribute('alt_'.$homepageLocale) ?: $partner->name;
-                                @endphp
-                                @if ($partnerUrl)
-                                    <a href="{{ $partnerUrl }}" target="_blank" rel="noopener" aria-label="{{ $partner->name }}"><img src="{{ $partnerLogoUrl }}" width="180" height="72" loading="lazy" alt="{{ $partnerAlt }}"></a>
-                                @else
-                                    <span aria-label="{{ $partner->name }}"><img src="{{ $partnerLogoUrl }}" width="180" height="72" loading="lazy" alt="{{ $partnerAlt }}"></span>
-                                @endif
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
-            </article>
-        </div>
-    </section>
+    <x-storefront.contact-section section-id="home-contact" :settings="$storefrontSettings" />
 </x-layouts.storefront>

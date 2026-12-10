@@ -29,6 +29,7 @@ final class UpdateStorefrontSettingsRequest extends FormRequest
             'hero_secondary_url' => ['nullable', 'string', 'max:2048', $this->safeLink()],
             'hero_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'home_store_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
+            'store_hero_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'story_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'hotel_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'mobile_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),

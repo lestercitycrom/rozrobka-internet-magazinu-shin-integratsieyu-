@@ -12,6 +12,27 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+test('storage prices use the visit location, honour unpublished rows and never guess commercial storage', function (): void {
+    $calculator = app(SeasonalQuoteCalculator::class);
+    $car = ['vehicle_type' => 'passenger', 'rim_band' => 'r16-r18', 'storage_plan' => 'new'];
+    expect($calculator->calculate('mobile', [$car])['min_minor'])->toBe(155000)
+        ->and($calculator->calculate('workshop', [$car])['min_minor'])->toBe(140000)
+        ->and($calculator->calculate('workshop', [[...$car, 'rim_band' => 'unknown']]))
+        ->toBe(['min_minor' => 125000, 'max_minor' => 155000, 'currency' => 'NOK'])
+        ->and($calculator->calculate('mobile', [[...$car, 'vehicle_type' => 'large_vehicle']]))->toBeNull();
+    $this->get('/priser')->assertOk()->assertSeeInOrder(['price-category-mobile', 'price-category-workshop', 'price-category-hotel', 'price-hotel-workshop-r16-r18', 'Priser på andre tjenester']);
+    \App\Modules\Commerce\Models\PublicServicePrice::where('code', 'hotel-workshop-r16-r18')->update(['is_active' => false]);
+    expect($calculator->calculate('workshop', [$car]))->toBeNull()
+        ->and($calculator->calculate('mobile', [$car])['min_minor'])->toBe(155000);
+});
+
+test('location rollout preserves a manually changed rate on rerun', function (): void {
+    $rate = \App\Modules\Commerce\Models\PublicServicePrice::where('code', 'hotel-workshop-r15')->firstOrFail();
+    $rate->update(['price_minor' => 71500]);
+    $this->seed(\Database\Seeders\HotelLocationPriceSeeder::class);
+    expect($rate->fresh()->price_minor)->toBe(71500);
+});
+
 beforeEach(function (): void {
     $this->seed(PublicServicePriceSeeder::class);
     ServicePage::create([

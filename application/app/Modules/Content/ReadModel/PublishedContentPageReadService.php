@@ -34,9 +34,24 @@ final class PublishedContentPageReadService
             return null;
         }
         $suffix = $locale->value;
-        $asset = $page->mediaAssignments->firstWhere('role', 'hero')?->asset;
-        $hero = $asset === null ? null : ['url' => Storage::disk($asset->disk)->url($asset->path), 'alt' => $asset->getAttribute("alt_{$suffix}") ?: $asset->alt_nb ?: ''];
+        $image = static function (string $role) use ($page, $suffix): ?array {
+            $asset = $page->mediaAssignments->firstWhere('role', $role)?->asset;
+            if ($asset === null || ! $asset->is_active || ! str_starts_with($asset->mime, 'image/')) {
+                return null;
+            }
 
-        return new ContentPageReadItem($page->slug, $page->getAttribute("title_{$suffix}"), $page->getAttribute("excerpt_{$suffix}"), $page->getAttribute("body_{$suffix}"), $page->getAttribute("meta_title_{$suffix}"), $page->getAttribute("meta_description_{$suffix}"), $hero);
+            return ['url' => Storage::disk($asset->disk)->url($asset->path), 'alt' => $asset->getAttribute("alt_{$suffix}") ?: $asset->alt_nb ?: ''];
+        };
+
+        return new ContentPageReadItem(
+            $page->slug,
+            $page->getAttribute("title_{$suffix}"),
+            $page->getAttribute("excerpt_{$suffix}"),
+            $page->getAttribute("body_{$suffix}"),
+            $page->getAttribute("meta_title_{$suffix}"),
+            $page->getAttribute("meta_description_{$suffix}"),
+            $image('hero'),
+            $page->slug === 'om-oss' ? $image('about_story') : null,
+        );
     }
 }

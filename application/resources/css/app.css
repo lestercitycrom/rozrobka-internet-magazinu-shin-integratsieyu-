@@ -19,7 +19,10 @@
 @import './site-search.css';
 @import './customer-design-balance.css';
 @import './homepage-final-polish.css';
+@import './homepage-service-actions.css';
+@import './location-rates.css';
 @import './cookie-preferences.css';
+@import './about-storefront.css';
 @import './admin-system.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

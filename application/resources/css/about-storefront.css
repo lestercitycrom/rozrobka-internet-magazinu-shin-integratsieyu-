@@ -1,0 +1,32 @@
+.et-about-story__layout {
+    align-items: start;
+    display: grid;
+    gap: clamp(1.5rem, 5vw, 4.5rem);
+    grid-template-areas: 'photo copy';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.et-about-story__copy {
+    grid-area: copy;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.et-about-story__photo {
+    aspect-ratio: 4 / 3;
+    grid-area: photo;
+    height: auto;
+    object-fit: cover;
+    width: 100%;
+}
+
+:is(#about-contact, #shop-finder) {
+    scroll-margin-top: calc(var(--et-header-h) + 1rem);
+}
+
+@media (max-width: 767px) {
+    .et-about-story__layout {
+        grid-template-areas: 'copy' 'photo';
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
