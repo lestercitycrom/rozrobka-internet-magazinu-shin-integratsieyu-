@@ -10,7 +10,11 @@ uses(RefreshDatabase::class);
 test('public price seed publishes the current price groups in Norwegian and Russian QA', function (): void {
     $this->seed(PublicServicePriceSeeder::class);
 
-    expect(PublicServicePrice::query()->published()->count())->toBe(16);
+    $storage = ['hotel-large-vehicle' => 90000, 'hotel-six-wheels' => 135000];
+    expect(PublicServicePrice::query()->published()->whereNotIn('code', array_keys($storage))->count())->toBe(16);
+    foreach ($storage as $code => $minor) {
+        expect((int) PublicServicePrice::query()->published()->where('code', $code)->value('price_minor'))->toBe($minor);
+    }
     $workshopUrl = route('storefront.requests.create', ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'workshop']);
     $mobileUrl = route('storefront.requests.create', ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'mobile']);
     $hotelUrl = route('storefront.requests.create', ['slug' => 'dekkhotell', 'fulfilment' => 'workshop']);

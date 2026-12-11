@@ -396,6 +396,8 @@ test('other service: mobile diagnosis shows a single trip charge and a 1500 kr t
 
 test('confirmed standalone wipers and lockout pricing are available in both languages', async ({ page }, testInfo) => {
     const prefix = localePrefix(testInfo.project.name);
+    // Exercise the actual Russian long heading at phone width, not just desktop preview.
+    if (prefix) await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(`${prefix}/tjenester/lyspaerer-viskerblad/foresporsel`);
     await expect(page.locator('h1')).toContainText(prefix ? 'щёток стеклоочистителей' : 'viskerblad');
     await expect(page.locator('[name=detail]')).toBeVisible();
