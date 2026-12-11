@@ -9,26 +9,34 @@ final class OtherRates
         return hash('sha256', json_encode([$form, $fee], JSON_THROW_ON_ERROR));
     }
 
-    // Amounts in whole NOK. An unknown oil volume must never become zero litres.
-    public static function quote(array $form, int $fee, string $place, ?float $litres = null): array
+    public static function formatMinor(int $minor): string
+    {
+        return number_format($minor / 100, $minor % 100 === 0 ? 0 : 2, ',', ' ');
+    }
+
+    // All arithmetic is in øre; round the whole oil line once, not each litre.
+    public static function quote(array $form, int $fee, string $place, ?int $millilitres = null): array
     {
         $oil = $form['type'] === 'oil';
         $lines = [];
         if ($form['price'] !== null) {
-            $lines[$oil ? 'work' : 'service'] = (int) $form['price'];
+            $lines[$oil ? 'work' : 'service'] = 100 * (int) $form['price'];
         }
         if ($oil) {
-            $lines['filter'] = (int) $form['filter'];
-            if ($litres > 0) {
-                $lines['motor'] = (int) round($litres * $form['litre']);
+            $lines['filter'] = 100 * (int) $form['filter'];
+            $rate = 100 * (int) $form['litre'];
+            if ($millilitres > 0) {
+                $lines['motor'] = intdiv($millilitres * $rate + 500, 1000);
             } else {
-                $lines['per_litre'] = (int) $form['litre'];
+                $lines['per_litre'] = $rate;
             }
         }
-        if ($place === 'mobile' && ! $form['includes_trip']) {
-            $lines['trip'] = $fee;
+        if ($place === 'mobile' && ! $form['includes_trip'] && $form['type'] !== 'unlock') {
+            $lines['trip'] = 100 * $fee;
         }
 
-        return ['lines' => $lines, 'total' => $form['price'] === null || isset($lines['per_litre']) ? null : array_sum($lines)];
+        $total = $form['price'] === null || isset($lines['per_litre']) ? null : array_sum($lines);
+
+        return ['lines_minor' => $lines, 'total_minor' => $total];
     }
 }

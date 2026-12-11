@@ -68,16 +68,58 @@ test('mounting uses the trusted set rate and preserves its quote after an unrela
     ], User::factory()->operations()->create());
     expect($updated->quote_min_minor)->toBe(156500)
         ->and($updated->wheel_labour_details['position'])->toBe('on_car');
+    expect(OutboxMessage::query()->where('aggregate_type', 'service_request')->sole()->payload_encrypted['quote_min_minor'])->toBe(156500);
 });
 
-test('unsettled balancing is fixed at four wheels with a manual quote, not zero', function (): void {
-    $token = $this->get('/tjenester/omlegging-balansering/foresporsel?variant=balancing_only')->assertOk()->viewData('submissionToken');
-    $body = wheelLabourPayload(WheelLabourBooking::BALANCING, ['submission_token' => $token, 'wheel_count' => 2, 'wheel_position' => 'loose']);
-    $receipt = $this->post('/tjenester/omlegging-balansering/foresporsel', $body)->assertSessionHasNoErrors()->assertRedirect()->getTargetUrl();
+test('one to four balancing wheels receive the same server quote in either position', function (string $position, int $count, int $expected): void {
+    $url = '/tjenester/omlegging-balansering/foresporsel';
+    $opened = $this->get($url.'?variant=balancing_only')->assertOk()->assertSee('200 kr per bestilling');
+    expect($opened->viewData('formState')['quotes'][WheelLabourBooking::BALANCING][16][$count])->toBe($expected);
+    $body = wheelLabourPayload(WheelLabourBooking::BALANCING, [
+        'submission_token' => $opened->viewData('submissionToken'), 'diameter' => 16, 'wheel_count' => $count,
+        'wheel_position' => $position, 'quote_min_minor' => 1,
+    ]);
+    $receipt = $this->post($url, $body)->assertSessionHasNoErrors()->assertRedirect()->getTargetUrl();
     $item = ServiceRequest::sole();
-    expect($item->wheel_count)->toBe(4)->and($item->quote_min_minor)->toBeNull()->and($item->quote_currency)->toBeNull();
-    $this->get($receipt)->assertOk()->assertSee('Du kan levere hjulene om morgenen på valgt dato');
+    expect($item->wheel_count)->toBe($count)
+        ->and($item->quote_min_minor)->toBe($expected)->and($item->quote_max_minor)->toBe($expected)
+        ->and($item->quote_currency)->toBe('NOK')->and($item->wheel_labour_details['position'])->toBe($position);
+    expect(OutboxMessage::query()->where('aggregate_type', 'service_request')->sole()->payload_encrypted['quote_min_minor'])->toBe($expected);
+    $this->get($receipt)->assertOk()->assertSee($position === 'loose'
+        ? 'Du kan levere hjulene om morgenen på valgt dato' : 'Vi sender deg en SMS');
     $this->withSession(['service_request_scope' => 'another-session'])->get($receipt)->assertNotFound();
+})->with(['on_car', 'loose'])->with([[1, 31000], [2, 42000], [3, 53000], [4, 64000]]);
+
+test('balancing requires a valid quantity and falls back to manual assessment for unpublished rates', function (): void {
+    $url = '/tjenester/omlegging-balansering/foresporsel';
+    PublicServicePrice::where('code', 'wheel-balance-set-17')->update(['is_active' => false]);
+    $token = $this->get($url.'?variant=balancing_only')->assertOk()->viewData('submissionToken');
+    $body = wheelLabourPayload(WheelLabourBooking::BALANCING, ['submission_token' => $token]);
+    $this->postJson($url, [...$body, 'wheel_count' => null])->assertUnprocessable()->assertJsonValidationErrors('wheel_count');
+    $this->postJson($url, [...$body, 'wheel_count' => 5])->assertUnprocessable()->assertJsonValidationErrors('wheel_count');
+    $this->post($url, [...$body, 'wheel_count' => 3])->assertSessionHasNoErrors()->assertRedirect();
+    $item = ServiceRequest::sole();
+    expect($item->wheel_count)->toBe(3)->and($item->quote_min_minor)->toBeNull()->and($item->quote_currency)->toBeNull();
+});
+
+test('operators can change a legacy balancing quantity without silently repricing historical bookings', function (): void {
+    $item = ServiceRequest::create([
+        'reference' => 'SR-LEGACY-WHEEL', 'locale' => 'nb', 'service_slug' => 'omlegging-balansering',
+        'service_variant' => WheelLabourBooking::BALANCING, 'fulfilment' => 'workshop',
+        'name' => 'Legacy', 'phone' => '90000000', 'status' => 'new',
+        'tire_size' => '205/55 R16', 'wheel_count' => 4, 'quote_min_minor' => 64500, 'quote_max_minor' => 64500, 'quote_currency' => 'NOK',
+    ]);
+    $operator = User::factory()->operations()->create();
+    $this->actingAs($operator)->get(route('admin.service-requests.edit', $item))->assertOk()->assertSee('data-wheel-count', false);
+    $change = fn (array $fields) => $this->put(route('admin.service-requests.update', $item), [
+        'expected_version' => $item->fresh()->operation_version, 'command_id' => (string) Str::uuid(),
+        'service_slug' => $item->service_slug, 'fulfilment' => 'workshop', 'booking_mode' => 'manual', ...$fields,
+    ]);
+    $change(['name' => 'Legacy updated'])->assertSessionHasNoErrors()->assertRedirect();
+    expect($item->fresh()->wheel_count)->toBe(4)->and($item->fresh()->quote_min_minor)->toBe(64500);
+    $change(['wheel_count' => 5])->assertSessionHasErrors('wheel_count');
+    $change(['wheel_count' => 1])->assertSessionHasNoErrors()->assertRedirect();
+    expect($item->fresh()->wheel_count)->toBe(1)->and($item->fresh()->quote_min_minor)->toBe(31000);
 });
 
 test('repair photos are optional, validated, private and idempotent with operator-only download', function (): void {

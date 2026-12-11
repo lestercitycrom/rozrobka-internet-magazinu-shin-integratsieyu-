@@ -113,7 +113,7 @@ final class WheelLabourRequestController
         $data = $request->validate([
             'service_variant' => ['required', 'string', Rule::in(array_keys($variants))],
             'diameter' => ['required', 'integer', Rule::in($sizeOptions)],
-            'wheel_count' => ['exclude_unless:service_variant,'.WheelLabourBooking::MOUNTING, 'required', 'integer', 'between:1,4'],
+            'wheel_count' => ['exclude_if:service_variant,'.WheelLabourBooking::REPAIR, 'required', 'integer', 'between:1,4'],
             'wheel_position' => ['required', 'string', Rule::in(WheelLabourBooking::POSITIONS)],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:24', new CustomerPhone],
@@ -129,6 +129,7 @@ final class WheelLabourRequestController
             'website' => ['prohibited'],
         ], attributes: [
             'diameter' => __('wheel_labour.diameter'),
+            'wheel_count' => __('wheel_labour.quantity'),
             'wheel_position' => __('wheel_labour.position'),
             'damage_photo' => __('wheel_labour.photo'),
             'registration_number' => __('service_requests.registration_number'),
@@ -229,11 +230,9 @@ final class WheelLabourRequestController
 
     private function wheelCount(string $variant, mixed $count): ?int
     {
-        return match ($variant) {
-            WheelLabourBooking::MOUNTING => (int) $count,
-            WheelLabourBooking::BALANCING => 4,
-            default => null,
-        };
+        return $variant !== WheelLabourBooking::REPAIR && is_scalar($count) && in_array((int) $count, range(1, 4), true)
+            ? (int) $count
+            : null;
     }
 
     private function prefix(): string

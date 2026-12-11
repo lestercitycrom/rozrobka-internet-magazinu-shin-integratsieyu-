@@ -20,6 +20,6 @@ return [
         'bilbatteri' => 'Аккумулятор и помощь с запуском',
         'bildiagnose' => 'Диагностика автомобиля',
         'utelasing-bil' => 'Открытие автомобиля',
-        'lyspaerer-viskerblad' => 'Замена ламп и дворников',
+        'lyspaerer-viskerblad' => 'Замена ламп, фар и дворников',
     ],
 ];

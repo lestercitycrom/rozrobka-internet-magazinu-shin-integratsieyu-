@@ -1,7 +1,25 @@
 import { expect, test } from '@playwright/test';
 import { expectNoGlobalOverflow } from './helpers';
 
-test('oil photos alternate and answers open on hover or via the keyboard', async ({ page, isMobile }, testInfo) => {
+test('oil page shares the home display type and keeps booking and telephone actions distinct', async ({page}) => {
+    const type = (selector: string) => page.locator(selector).first().evaluate(el => {
+        const s = getComputedStyle(el);
+        return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing];
+    });
+    await page.goto('/');
+    const title = await type('h1'), section = await type('.et-v3-logistics-card__content h3');
+    await page.goto('/oljeskift-tromso');
+    await expect.poll(() => type('h1')).toEqual(title);
+    await expect.poll(() => type('.et-oil-details__title')).toEqual(section);
+    for (const id of ['service-hero-request','service-final-request']) {
+        await expect(page.getByTestId(id)).toHaveText('Bestill nå');
+        await expect(page.getByTestId(id)).toHaveAttribute('href',/\/tjenester\/oljeskift\/foresporsel$/);
+    }
+    await expect(page.getByTestId('service-hero-call')).toHaveText('Ring oss');
+    await expect(page.getByTestId('service-hero-call')).toHaveAttribute('href',/^tel:/);
+});
+
+test('oil photos alternate; hover keeps the layout still and answers open on deliberate keyboard action', async ({ page, isMobile }, testInfo) => {
     test.skip(isMobile);
 
     await page.goto('/oljeskift-tromso');
@@ -17,8 +35,7 @@ test('oil photos alternate and answers open on hover or via the keyboard', async
     expect(await left(photo)).toBeGreaterThan(await left(summary));
     expect(await left(second.locator('img'))).toBeLessThan(await left(second.locator('summary')));
     await photo.hover();
-    await expect(answer).toBeVisible();
-    await expect(photo).toHaveCSS('filter', 'brightness(0.76)');
+    await expect(answer).toBeHidden();
     if (process.env.PLAYWRIGHT_CAPTURE_OIL === '1') {
         await page.screenshot({ path: testInfo.outputPath('oil-desktop-questions.png') });
     }
@@ -30,6 +47,10 @@ test('oil photos alternate and answers open on hover or via the keyboard', async
     await expect(answer).toBeVisible();
     await page.keyboard.press('Space');
     await expect(answer).toBeHidden();
+    const faqs = page.locator('.et-oil-faq');
+    await faqs.first().locator('summary').click();
+    await expect(faqs.first()).toHaveAttribute('open', '');
+    await expect(faqs.nth(1)).not.toHaveAttribute('open', '');
     await expect(page.getByTestId('service-final-request')).toHaveAttribute('href', /\/tjenester\/oljeskift\/foresporsel$/);
     await expectNoGlobalOverflow(page);
     if (process.env.PLAYWRIGHT_CAPTURE_OIL === '1') {

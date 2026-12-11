@@ -65,8 +65,9 @@
             <p class="font-black">{{ $serviceTitle }} · {{ __('service_requests.fulfilment_'.$request->fulfilment) }}</p>
             <p class="mt-1">{{ $request->booking_starts_at?->setTimezone(config('service_booking.timezone'))->format('Y-m-d H:i') ?: ($request->preferred_date?->format('Y-m-d').' · '.($request->preferred_window ?: __('service_requests.unconfirmed'))) }}</p>
             @if($request->quote_min_minor)
-                <p class="mt-2 text-sm"><span class="font-bold">{{ __('service_requests.calculated_quote') }}:</span> @if($request->easybps_details && $request->quote_max_minor === null){{ __('easybps.from') }} @endif{{ number_format($request->quote_min_minor / 100, 0, ',', ' ') }}@if($request->quote_max_minor !== null && $request->quote_max_minor !== $request->quote_min_minor)–{{ number_format($request->quote_max_minor / 100, 0, ',', ' ') }}@endif {{ $request->quote_currency }}</p>
+                <p class="mt-2 text-sm"><span class="font-bold">{{ __('service_requests.calculated_quote') }}:</span> @if($request->easybps_details && $request->quote_max_minor === null){{ __('easybps.from') }} @endif{{ \App\Modules\ServiceBooking\OtherRates::formatMinor($request->quote_min_minor) }}@if($request->quote_max_minor !== null && $request->quote_max_minor !== $request->quote_min_minor)–{{ \App\Modules\ServiceBooking\OtherRates::formatMinor($request->quote_max_minor) }}@endif {{ $request->quote_currency }}</p>
             @endif
+            @include('admin.requests.partials.oil-quote')
             @if($request->service_variant)
                 @php
                     $variantKey = ($request->wheel_labour_details ? 'wheel_labour.variants.' : 'project.request.').$request->service_variant;

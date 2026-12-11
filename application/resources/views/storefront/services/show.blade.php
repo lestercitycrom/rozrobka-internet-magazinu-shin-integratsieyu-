@@ -11,8 +11,8 @@
     $mobileRequestHref = route($requestRouteName, ['slug' => $service->slug, 'fulfilment' => 'mobile']);
     $workshopRequestHref = route($requestRouteName, ['slug' => $service->slug, 'fulfilment' => 'workshop']);
     $primaryCtaHref = route($requestRouteName, $service->slug);
-    $primaryCtaLabel = __('services.request_cta');
     $isOilPilot = $service->oilDetails !== null;
+    $primaryCtaLabel = $isOilPilot ? __('pro.home.service_book_now') : __('services.request_cta');
     $bodySections = $service->body
         ? preg_split('/(?=^##\s+)/m', trim($service->body), -1, PREG_SPLIT_NO_EMPTY)
         : [];
@@ -40,7 +40,7 @@
                     <a class="et-btn et-btn--ghost" href="{{ $workshopRequestHref }}" data-testid="service-hero-workshop">{{ __('services.workshop_intent_cta') }}</a>
                 @else
                     <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="service-hero-request">{{ $primaryCtaLabel }}</a>
-                    <a class="et-btn et-btn--ghost" href="tel:{{ $phoneHref }}" @if($isPunctureRepair) data-testid="service-hero-call" @endif>{{ __('services.call_cta') }} {{ $phoneDisplay }}</a>
+                    <a class="et-btn et-btn--ghost" href="tel:{{ $phoneHref }}" @if($isOilPilot) data-conversion="oil-call" @endif @if($isPunctureRepair || $isOilPilot) data-testid="service-hero-call" @endif>{{ $isOilPilot ? __('oil_service.call') : __('services.call_cta').' '.$phoneDisplay }}</a>
                 @endif
             </x-slot:actions>
         </x-storefront.service-hero>
@@ -112,8 +112,9 @@
                 <section class="et-service-final-action" id="service-request-final" aria-labelledby="service-final-action-title">
                     <div>
                         <p class="et-eyebrow">{{ __('pro.services.request_kicker') }}</p>
-                        <h2 class="et-h2" id="service-final-action-title">{{ __('pro.services.request_title') }}</h2>
-                        <p class="et-lead">{{ __('pro.services.request_text') }}</p>
+                        <h2 class="et-h2" id="service-final-action-title">{{ $isOilPilot ? __('oil_service.final_heading') : __('pro.services.request_title') }}</h2>
+                        <p class="et-lead">{{ $isOilPilot ? __('oil_service.final_price') : __('pro.services.request_text') }}</p>
+                        @if ($isOilPilot)<p class="et-oil-fallback-note">{{ __('oil_service.final_fallback') }}</p>@endif
                     </div>
                     <div class="et-page-actions">
                         @if ($hasSeasonalIntentChoice)

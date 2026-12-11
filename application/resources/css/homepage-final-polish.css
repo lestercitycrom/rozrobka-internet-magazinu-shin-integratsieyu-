@@ -14,6 +14,8 @@ body.storefront[data-storefront-design='modern'] {
 
 .storefront[data-storefront-design='modern'] :is(
     .et-v3-hero .et-v3-display,
+    .et-oil-hero .et-h1,
+    .et-oil-details .et-oil-details__title,
     .et-v3-logistics .et-h2,
     .et-v3-logistics-card__content h3,
     .et-v3-notices .et-h2,
@@ -48,7 +50,7 @@ body.storefront[data-storefront-design='modern'] {
     max-width: 46rem;
 }
 
-.storefront[data-storefront-design='modern'] .et-v3-hero .et-v3-display {
+.storefront[data-storefront-design='modern'] :is(.et-v3-hero .et-v3-display, .et-oil-hero .et-h1) {
     max-width: 17.25ch;
     font-size: clamp(4.6rem, 6.25vw, 5.625rem);
     line-height: .86;
@@ -78,7 +80,7 @@ body.storefront[data-storefront-design='modern'] {
     padding: clamp(1.5rem, 3vw, 2.25rem);
 }
 
-.storefront[data-storefront-design='modern'] .et-v3-logistics-card__content h3 {
+.storefront[data-storefront-design='modern'] :is(.et-v3-logistics-card__content h3, .et-oil-details .et-oil-details__title) {
     margin-top: .55rem;
     font-size: clamp(2.25rem, 3.2vw, 3.35rem);
     line-height: .96;
@@ -391,7 +393,7 @@ body.storefront[data-storefront-design='modern'] {
 }
 
 @media (max-width: 767px) {
-    .storefront[data-storefront-design='modern'] .et-v3-hero .et-v3-display {
+    .storefront[data-storefront-design='modern'] :is(.et-v3-hero .et-v3-display, .et-oil-hero .et-h1) {
         max-width: 10ch;
         font-size: clamp(2.8rem, 14vw, 4rem);
         line-height: .88;
@@ -401,7 +403,7 @@ body.storefront[data-storefront-design='modern'] {
         grid-template-rows: auto auto auto auto;
     }
 
-    .storefront[data-storefront-design='modern'] .et-v3-logistics-card__content h3 {
+    .storefront[data-storefront-design='modern'] :is(.et-v3-logistics-card__content h3, .et-oil-details .et-oil-details__title) {
         min-height: 0;
         font-size: clamp(2.2rem, 11vw, 3rem);
     }
@@ -442,7 +444,7 @@ body.storefront[data-storefront-design='modern'] {
 }
 
 @media (max-width: 380px) {
-    .storefront[data-storefront-design='modern'] .et-v3-hero .et-v3-display {
+    .storefront[data-storefront-design='modern'] :is(.et-v3-hero .et-v3-display, .et-oil-hero .et-h1) {
         font-size: 2.65rem;
     }
 

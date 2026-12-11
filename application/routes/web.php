@@ -21,6 +21,7 @@ use App\Modules\Content\Models\ServicePage;
 use App\Modules\Content\ReadModel\PublishedServicePageReadService;
 use App\Modules\Content\ReadModel\StorefrontSettingsReadService;
 use App\Modules\ServiceBooking\WheelLabourBooking;
+use App\Modules\ServiceBooking\OilCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +50,9 @@ Route::get('/sitemap.xml', function (CatalogReadService $catalog) {
 });
 
 Route::middleware('public.locale')->group(function (): void {
+    Route::get('/booking/oil-catalog/{make}/{model?}', fn (int $make, ?int $model = null) =>
+        response()->json($model === null ? OilCatalog::models($make) : OilCatalog::modifications($make, $model))
+    )->where(['make' => '[0-9]{1,10}', 'model' => '[0-9]{1,10}'])->middleware('throttle:120,1')->name('storefront.oil-catalog');
     Route::get('/', function (PublishedServicePageReadService $services, StorefrontSettingsReadService $settings) {
         return view('welcome', ['services' => $services->list(ServicePageLocale::NorwegianBokmal), 'settings' => $settings->current()]);
     })->name('storefront.home');

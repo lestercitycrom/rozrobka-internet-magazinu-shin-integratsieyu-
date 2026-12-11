@@ -20,6 +20,6 @@ return [
         'bilbatteri' => 'Bilbatteri og starthjelp',
         'bildiagnose' => 'Bildiagnose',
         'utelasing-bil' => 'Utelåsing – åpning av bil',
-        'lyspaerer-viskerblad' => 'Bytte av lyspærer og viskerblad',
+        'lyspaerer-viskerblad' => 'Bytte av lyspærer, lykter og viskerblad',
     ],
 ];

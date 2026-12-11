@@ -2,6 +2,10 @@
 
 return [
     'heading' => 'Om tjenesten',
+    'call' => 'Ring oss',
+    'final_heading' => 'Velg ønsket dato og bestill oljeskift til bilen din.',
+    'final_price' => 'Du ser den nøyaktige prisen i bestillingsskjemaet.',
+    'final_fallback' => 'Mangler vi oljemengden for din motor, avtaler vi prisen med deg.',
     'heading_accent' => 'oljeskift',
     'editor' => 'Innhold på oljeskiftsiden',
     'media_library' => 'Last opp bilder i mediebiblioteket',

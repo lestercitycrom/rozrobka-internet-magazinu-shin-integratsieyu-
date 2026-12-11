@@ -215,6 +215,50 @@ test('wheel labour requests use workshop date only and TPMS remains workshop-onl
     await expectNoGlobalOverflow(page);
 });
 
+test('confirmed wheel rates update for quantity and do not change with wheel position', async ({ page }, testInfo) => {
+    const prefix = localePrefix(testInfo.project.name);
+    await page.goto(`${prefix}/tjenester/omlegging-balansering/foresporsel`);
+    const form = page.getByTestId('wheel-booking');
+    const amount = form.locator('[data-wheel-amount]');
+    const fee = form.locator('[data-wheel-balancing-fee]');
+    const count = form.locator('[name=wheel_count]');
+    const diameter = form.locator('[name=diameter]');
+
+    await diameter.selectOption('21');
+    await count.selectOption('1');
+    await expect(amount).toHaveText('534 kr');
+    await count.selectOption('4');
+    await expect(amount).toHaveText(/2\s135 kr/);
+    await expect(fee).toBeHidden();
+
+    await form.locator('[data-wheel-variant=balancing_only]').click();
+    await expect(fee).toBeVisible();
+    await expect(count).toHaveAttribute('required', '');
+    await diameter.selectOption('16');
+    for (const position of ['loose', 'on_car']) {
+        await form.locator(`[name=wheel_position][value=${position}]`).check();
+        for (const [quantity, price] of ['310', '420', '530', '640'].entries()) {
+            await count.selectOption(String(quantity + 1));
+            await expect(amount).toHaveText(`${price} kr`);
+        }
+    }
+    await diameter.selectOption('19');
+    await count.selectOption('1');
+    await expect(amount).toHaveText('347,50 kr');
+    await expectNoGlobalOverflow(page);
+
+    await form.locator('[data-wheel-variant=puncture_repair]').click();
+    await expect(count).toBeDisabled();
+    await expect(fee).toBeHidden();
+    await expect(form.locator('[data-wheel-total]')).toBeHidden();
+
+    await page.goto(`${prefix}/priser`);
+    await expect(page.locator('#price-hotel-large-vehicle')).toContainText('900 kr');
+    await expect(page.locator('#price-hotel-six-wheels')).toContainText('1 350 kr');
+    await expect(page.locator('#montering')).toContainText('347,50 kr');
+    await expectNoGlobalOverflow(page);
+});
+
 test('generic service request remains available outside the seasonal flow', async ({ page }, testInfo) => {
     const prefix = localePrefix(testInfo.project.name);
     await page.goto(`${prefix}/tjenester/dekk-felg-og-hjulpakker/foresporsel`);
@@ -287,7 +331,55 @@ test('other service: oil switches to workshop without a garage and accepts an un
     await expect(page.locator('[data-other-place=mobile]')).toBeHidden();
     await expect(page.locator('[data-other-place=workshop]')).toContainText('450 kr');
     await page.locator('[name="filters[]"][value=air]').check();
+    await page.locator('[data-oil-make]').selectOption('manual');
     await submitOther(page);
+});
+
+test('other service: oil selector prices the chosen variant and resets dependent estimates', async ({page}, testInfo) => {
+    await page.goto(`${localePrefix(testInfo.project.name)}/tjenester/oljeskift/foresporsel`);
+    const make = page.locator('[data-oil-make]');
+    const model = field(page, 'oil_model');
+    const variant = field(page, 'oil_vehicle');
+    const work = page.locator('[data-other-place=workshop]');
+    await field(page, 'fulfilment').selectOption('workshop');
+    await make.selectOption('900001');
+    await model.selectOption('900002');
+    await expect(variant.locator('option[value=qa-fill]')).toContainText('QA-16');
+    await expect(variant.locator('option[value=qa-unknown]')).toContainText('QA-20');
+    await variant.selectOption('qa-fill');
+    await expect(work).toContainText('4,255 l');
+    await expect(work.locator('[data-quote-total]')).toHaveText(/3 114,75 kr/);
+    await field(page, 'fulfilment').selectOption('mobile');
+    await expect(page.locator('[data-other-place=mobile] [data-quote-total]')).toHaveText(/3 614,75 kr/);
+    await variant.selectOption('qa-unknown');
+    await expect(page.locator('[data-other-place=mobile] [data-manual-total]')).toBeVisible();
+    await expect(page.locator('[data-other-place=mobile] [data-quote-total]')).toBeHidden();
+    await make.selectOption('manual');
+    await expect(variant).toBeDisabled();
+    await make.selectOption('900001');
+    await expect(model).toHaveValue('');
+    await expect(variant).toHaveValue('');
+    await model.selectOption('900002');
+    await variant.selectOption('qa-fill');
+    await field(page, 'fulfilment').selectOption('workshop');
+    await submitOther(page);
+});
+
+test('other service: oil manual fallback stays available without JavaScript', async ({ browser, baseURL }, testInfo) => {
+    const context = await browser.newContext({baseURL, javaScriptEnabled: false});
+    try {
+        const page = await context.newPage();
+        await page.goto(`${localePrefix(testInfo.project.name)}/tjenester/oljeskift/foresporsel`);
+        await expect(page.locator('[data-oil-selects]')).toBeHidden();
+        await expect(page.locator('[data-oil-fallback]')).toBeEnabled();
+        const form = page.locator('[data-other-form]');
+        const values = await form.evaluate(el => Object.fromEntries(new FormData(el as HTMLFormElement)));
+        expect(values.oil_make).toBe('manual');
+        expect(values).not.toHaveProperty('oil_vehicle');
+        await expect(page.locator('[data-manual-total]').first()).toBeVisible();
+    } finally {
+        await context.close();
+    }
 });
 
 test('other service: mobile diagnosis shows a single trip charge and a 1500 kr total', async ({page},testInfo) => {
@@ -300,6 +392,24 @@ test('other service: mobile diagnosis shows a single trip charge and a 1500 kr t
     await field(page,'address').fill('Syntheticvegen 1');
     await field(page,'detail').fill('QA diagnosis');
     await submitOther(page);
+});
+
+test('confirmed standalone wipers and lockout pricing are available in both languages', async ({ page }, testInfo) => {
+    const prefix = localePrefix(testInfo.project.name);
+    await page.goto(`${prefix}/tjenester/lyspaerer-viskerblad/foresporsel`);
+    await expect(page.locator('h1')).toContainText(prefix ? 'щёток стеклоочистителей' : 'viskerblad');
+    await expect(page.locator('[name=detail]')).toBeVisible();
+    await expectNoGlobalOverflow(page);
+
+    await page.goto(`${prefix}/tjenester/utelasing-bil/foresporsel`);
+    const place = field(page, 'fulfilment');
+    await expect(place).toHaveValue('mobile');
+    await expect(place.locator('option')).toHaveCount(1);
+    const pricing = page.locator('[data-other-place=mobile]');
+    await expect(pricing).toContainText('2 500 kr');
+    await expect(pricing).toContainText(prefix ? 'Выезд уже включён в стоимость.' : 'Utrykning er inkludert i prisen.');
+    await expect(pricing).not.toContainText(/\b500 kr.*3 000 kr/);
+    await expectNoGlobalOverflow(page);
 });
 
 test('other service: battery requires a task, plate and preferred date', async ({page},testInfo) => {

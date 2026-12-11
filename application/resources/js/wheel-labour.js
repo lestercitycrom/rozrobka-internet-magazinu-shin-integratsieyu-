@@ -5,20 +5,20 @@ for (const form of document.querySelectorAll('[data-wheel-booking]')) {
     const count = form.elements.namedItem('wheel_count');
     const photo = form.elements.namedItem('damage_photo');
     const switches = [...form.querySelectorAll('[data-wheel-variant]')];
-    const formatter = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 });
+    const whole = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 0 });
+    const fractional = new Intl.NumberFormat(document.documentElement.lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const quoteTotal = form.querySelector('[data-wheel-total]');
     const quoteAmount = form.querySelector('[data-wheel-amount]');
 
     function updateQuote() {
-        const mounting = variant.value === 'mounting_balancing';
-        const balancing = variant.value === 'balancing_only';
-        const minor = quotes[variant.value]?.[diameter.value]?.[balancing ? '4' : count.value] ?? null;
+        const repair = variant.value === 'puncture_repair';
+        const minor = quotes[variant.value]?.[diameter.value]?.[count.value] ?? null;
 
         quoteTotal.hidden = minor === null;
-        const needsSelection = (mounting || balancing) && (!diameter.value || (mounting && !count.value));
+        const needsSelection = !repair && (!diameter.value || !count.value);
         quoteAmount.textContent = minor === null
             ? (needsSelection ? labels.fill : labels.manual)
-            : `${formatter.format(minor / 100)} kr`;
+            : `${(minor % 100 ? fractional : whole).format(minor / 100)} kr`;
     }
 
     function selectVariant(key) {
@@ -35,11 +35,11 @@ for (const form of document.querySelectorAll('[data-wheel-booking]')) {
         note.textContent = next.note;
         note.hidden = !next.note;
         form.querySelector('[data-wheel-catalog]').hidden = !mounting;
-        form.querySelector('[data-wheel-count-field]').hidden = !mounting;
-        form.querySelector('[data-wheel-fixed-count]').hidden = key !== 'balancing_only';
-        count.disabled = !mounting;
-        count.required = mounting;
-        count.value = '';
+        form.querySelector('[data-wheel-count-field]').hidden = repair;
+        form.querySelector('[data-wheel-balancing-fee]').hidden = key !== 'balancing_only';
+        count.disabled = repair;
+        count.required = !repair;
+        if (repair) count.value = '';
         form.querySelector('[data-wheel-photo-field]').hidden = !repair;
         photo.disabled = !repair;
         photo.value = '';

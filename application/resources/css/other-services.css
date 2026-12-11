@@ -11,4 +11,7 @@
 .et-other-price p {display:flex;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
 .et-other [hidden] {display:none!important}
 .et-other small {font-weight:400;font-size:.95rem}
+.et-oil-vehicle { min-inline-size:0; padding:16px; border:1px solid #ded8d0 }
+.et-oil-vehicle legend { padding-inline:6px; font-weight:700 }
+.et-oil-vehicle [data-oil-selects] { display:grid; gap:14px; margin-top:14px }
 @media(max-width:800px){.et-container.et-other {grid-template-columns:minmax(0,1fr)}}

@@ -49,7 +49,7 @@ final class WheelLabourBooking
 
     public static function diameterFromStoredSize(mixed $size): ?int
     {
-        return is_string($size) && preg_match('/^R(1[4-9]|2[01])$/D', $size, $matches)
+        return is_string($size) && preg_match('/^(?:\d{3}\/\d{2}\s*)?R(1[4-9]|2[01])$/Di', trim($size), $matches)
             ? (int) $matches[1]
             : null;
     }

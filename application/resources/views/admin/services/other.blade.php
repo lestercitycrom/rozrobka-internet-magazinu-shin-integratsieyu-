@@ -37,8 +37,13 @@
                         <input class="{{ $field }}" name="{{ $key }}" type="number" min="0" max="999999" value="{{ old($key,$form[$key]) }}" @required($key!=='price')>
                     </label>
                 @endforeach
-                <input type="hidden" name="includes_trip" value="0">
-                <label class="md:col-span-2"><input type="checkbox" name="includes_trip" value="1" @checked(old('includes_trip',$form['includes_trip']))> {{ __('other_admin.includes_trip') }}</label>
+                @if($form['type']==='unlock')
+                    <input type="hidden" name="includes_trip" value="1">
+                    <p class="md:col-span-2">{{ __('other.unlock_trip_included') }}</p>
+                @else
+                    <input type="hidden" name="includes_trip" value="0">
+                    <label class="md:col-span-2"><input type="checkbox" name="includes_trip" value="1" @checked(old('includes_trip',$form['includes_trip']))> {{ __('other_admin.includes_trip') }}</label>
+                @endif
             </div>
             <section class="rounded-xl border border-amber-500 p-4">
                 <label class="font-bold">{{ __('other_admin.fee') }}

@@ -80,7 +80,7 @@ test('honeypot rejects a service request', function () {
     $this->post('/tjenester/test/foresporsel', ['service_slug' => 'test', 'fulfilment' => 'workshop', 'name' => 'Buyer', 'email' => 'buyer@example.test', 'phone' => '1', 'consent' => '1', 'website' => 'bot'])->assertSessionHasErrors('website');
 });
 
-test('wheel booking requires structured choices and always records four wheels for balancing', function (): void {
+test('wheel booking requires structured choices and records the requested number of wheels for balancing', function (): void {
     ServicePage::create(['slug' => 'omlegging-balansering', 'sort_order' => 1, 'publication_status' => ServicePagePublicationStatus::Published, 'title_nb' => 'Omlegging', 'title_ru' => 'Шиномонтаж']);
 
     $token = $this->get('/tjenester/omlegging-balansering/foresporsel')
@@ -98,7 +98,7 @@ test('wheel booking requires structured choices and always records four wheels f
     ])->assertSessionHasNoErrors()->assertRedirect();
 
     $stored = ServiceRequest::query()->latest('id')->firstOrFail();
-    expect($stored->service_variant)->toBe('balancing_only')->and($stored->wheel_count)->toBe(4);
+    expect($stored->service_variant)->toBe('balancing_only')->and($stored->wheel_count)->toBe(2);
 });
 
 test('supported additional service requests store customer selected add-ons and diagnostic requests require a problem description', function (): void {

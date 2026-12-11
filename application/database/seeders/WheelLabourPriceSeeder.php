@@ -10,7 +10,7 @@ final class WheelLabourPriceSeeder extends Seeder
     public function run(): void
     {
         // Keep the quoted set amounts, including the supplier's rounding.
-        // Conflicting single R21 and balancing prices remain unpublished.
+        // The balancing set includes the once-per-order fee; it anchors quotes for one to four wheels.
         $groups = [
             'own-one' => ['Medbrakte dekk · 1', 'Свои шины · 1', [391, 409, 422, 439, 450, 467, 505, 534]],
             'own-set' => ['Medbrakte dekk · 4', 'Свои шины · 4', [1565, 1635, 1688, 1756, 1800, 1868, 2020, 2135]],
@@ -27,7 +27,7 @@ final class WheelLabourPriceSeeder extends Seeder
                     'category_title_nb' => $nb, 'category_title_ru' => $ru,
                     'title_nb' => $size.'″', 'title_ru' => $size.'″',
                     'price_minor' => 100 * $amount, 'currency' => 'NOK',
-                    'is_active' => $key !== 'balance-set' && ! ($key === 'own-one' && $size === 21),
+                    'is_active' => true,
                     'sort_order' => ++$order,
                 ]);
             }

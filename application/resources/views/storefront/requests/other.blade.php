@@ -34,6 +34,9 @@ $value=fn($key)=>is_string(old($key))?old($key):'';
 <label>{{ $q[$lang] }}<input name="answers[{{ $i }}]" maxlength="400" required value="{{ $value('answers.'.$i) }}"></label>
 @endforeach
 <label>{{ __('other.plate') }}<input required name="registration_number" maxlength="32" value="{{ $value('registration_number') }}"></label>
+@if($type==='oil')
+@include('storefront.requests.partials.oil-vehicle')
+@endif
 <label>{{ __('booking.fulfilment') }}<select name="fulfilment">@foreach($places as $p)<option value="{{ $p }}" @selected($place===$p)>{{ __('other.'.$p) }}</option>@endforeach</select></label>
 @if(in_array('mobile',$places))
 @if($type==='oil')
@@ -57,8 +60,10 @@ $value=fn($key)=>is_string(old($key))?old($key):'';
 @foreach($quotes as $p=>$quote)
 <section class="et-other-price" data-other-place="{{ $p }}">
 <strong>{{ __('other.price') }} · {{ __('other.'.$p) }}</strong>
-@foreach($quote['lines'] as $k=>$amount)<p>{{ __('other.'.$k) }} <b>{{ number_format($amount,0,',',' ') }} kr</b></p>@endforeach
-@if($quote['total']===null)<p>{{ __('other.manual') }}</p>@else<p>{{ __('other.total') }} <b>{{ number_format($quote['total'],0,',',' ') }} kr</b></p>@endif
+@if($type==='unlock' && $quote['total_minor']!==null)<p>{{ __('other.unlock_trip_included') }}</p>@endif
+@foreach($quote['lines_minor'] as $k=>$amount)<p data-quote-line="{{ $k }}" data-minor="{{ $amount }}"><span>{{ __('other.'.$k) }}</span> <b>{{ \App\Modules\ServiceBooking\OtherRates::formatMinor($amount) }} kr</b></p>@endforeach
+@if($quote['total_minor']===null)<p data-manual-total>{{ __('other.manual') }}</p>@endif
+<p data-quote-total @if($quote['total_minor']===null) hidden @endif>{{ __('other.total') }} <b>{{ $quote['total_minor'] === null ? '' : \App\Modules\ServiceBooking\OtherRates::formatMinor($quote['total_minor']).' kr' }}</b></p>
 </section>
 @endforeach
 </div>

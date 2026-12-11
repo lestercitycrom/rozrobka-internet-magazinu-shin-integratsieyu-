@@ -78,7 +78,7 @@ final class OtherServiceAdminController
                 'type' => $type, 'place' => $data['place'], 'price' => $data['price'] === null ? null : (int) $data['price'],
                 'filter' => (int) ($data['filter'] ?? $form['filter'] ?? 0),
                 'litre' => (int) ($data['litre'] ?? $form['litre'] ?? 0),
-                'includes_trip' => (bool) $data['includes_trip'], 'questions' => $questions,
+                'includes_trip' => $type === 'unlock' || (bool) $data['includes_trip'], 'questions' => $questions,
                 'name_nb' => $data['name_nb'], 'name_ru' => $data['name_ru'],
                 'intro_nb' => $data['intro_nb'], 'intro_ru' => $data['intro_ru'],
             ];

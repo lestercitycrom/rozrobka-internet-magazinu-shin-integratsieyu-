@@ -72,6 +72,15 @@ class E2eStorefrontSeeder extends Seeder
 
         $this->seedHomepageVideoFixture();
 
+        // Synthetic rows only; these never run in production or contact an oil provider.
+        foreach ([['qa-fill', 'QA-16', 4255], ['qa-unknown', 'QA-20', null]] as [$id, $engine, $volume]) {
+            DB::table('oil_catalog_vehicles')->updateOrInsert(['id' => $id], [
+                'make_id' => 900001, 'make_name' => 'QA Motors', 'model_id' => 900002, 'model_name' => 'Example',
+                'type_name' => '1.6', 'year_start' => 2004, 'year_end' => 2007, 'engine_code' => $engine,
+                'power_kw' => 94, 'fuel' => 'Diesel', 'service_fill_ml' => $volume,
+            ]);
+        }
+
         if (config('ndi_api.sandbox.enabled')) {
             app(NdiSandboxCatalogManager::class)->refresh();
         }

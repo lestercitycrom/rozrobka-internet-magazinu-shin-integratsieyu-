@@ -1,5 +1,8 @@
+import { initOilVehicle } from './oil-vehicle';
+
 const form = document.querySelector('[data-other-form]');
 if (form) {
+    initOilVehicle(form);
     document.querySelector('[data-other-switch]').addEventListener('change', e => location.assign(e.target.value));
     const place = form.elements.fulfilment;
     const garage = form.elements.garage;

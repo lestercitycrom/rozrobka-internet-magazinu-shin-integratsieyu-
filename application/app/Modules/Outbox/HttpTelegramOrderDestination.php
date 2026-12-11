@@ -4,6 +4,7 @@ namespace App\Modules\Outbox;
 
 use App\Modules\Outbox\Contracts\TelegramOrderDestination;
 use App\Modules\ServiceBooking\ServiceRequestVehiclePayload;
+use App\Modules\ServiceBooking\OilCatalog;
 use Illuminate\Http\Client\Factory as HttpFactory;
 
 final class HttpTelegramOrderDestination implements TelegramOrderDestination
@@ -31,6 +32,9 @@ final class HttpTelegramOrderDestination implements TelegramOrderDestination
             $maximum = is_int($payload['quote_max_minor'] ?? null) ? $payload['quote_max_minor'] : $minimum;
             $quote = $minimum === null ? 'ikke beregnet' : ($minimum === $maximum ? number_format($minimum / 100, 2, '.', '') : number_format($minimum / 100, 2, '.', '').'–'.number_format($maximum / 100, 2, '.', '')).' NOK';
             $text = sprintf("EasyTire: ny tjenesteforespørsel %s\nTjeneste: %s\nSted: %s\nØnsket dato: %s\nBiler: %d\nDekkhotell: %s\nBeregnet pris: %s\nLeveringsnøkkel: %s", $reference, $service, $fulfilment, $date, $cars, $storage, $quote, $idempotencyKey);
+            if (isset($payload['other_quote']['rate_per_litre_minor'])) {
+                $text .= "\n".OilCatalog::summary($payload['other_quote'], 'nb');
+            }
         } else {
             $amount = is_int($payload['amount_minor'] ?? null) ? $payload['amount_minor'] : 0;
             $currency = preg_match('/^[A-Z]{3}$/', (string) ($payload['currency'] ?? '')) === 1 ? $payload['currency'] : '';

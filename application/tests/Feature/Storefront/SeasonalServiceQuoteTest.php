@@ -24,7 +24,7 @@ test('storage prices use the visit location, honour unpublished rows and never g
         ->and($calculator->calculate('workshop', [$car])['min_minor'])->toBe(140000)
         ->and($calculator->calculate('workshop', [[...$car, 'rim_band' => 'unknown']]))
         ->toBe(['min_minor' => 125000, 'max_minor' => 155000, 'currency' => 'NOK'])
-        ->and($calculator->calculate('mobile', [[...$car, 'vehicle_type' => 'large_vehicle']]))->toBeNull();
+        ->and($calculator->calculate('mobile', [[...$car, 'vehicle_type' => 'large_vehicle']])['min_minor'])->toBe(180000);
     $this->get('/priser')->assertOk()->assertSeeInOrder(['price-category-mobile', 'price-category-workshop', 'price-category-hotel', 'price-hotel-workshop-r16-r18', 'Priser på andre tjenester']);
     PublicServicePrice::where('code', 'hotel-workshop-r16-r18')->update(['is_active' => false]);
     expect($calculator->calculate('workshop', [$car]))->toBeNull()
@@ -214,9 +214,17 @@ test('seasonal mobile stores individual extras and renewal, charges evening on l
         ->and($request->vehicles[1]['addons'])->toBe(['wipers', 'hubs']);
 });
 
-test('large storage needs its own published rate and mixed groups stay manual', function (): void {
+test('large storage is a separate published seasonal tariff and mixed groups stay manual', function (): void {
     $car = ['vehicle_type' => 'six_wheels', 'rim_band' => 'unknown', 'storage_plan' => 'new'];
     $calc = app(SeasonalQuoteCalculator::class);
+    expect($calc->calculate('mobile', [[...$car, 'storage_plan' => 'none']])['min_minor'])->toBe(120000)
+        ->and($calc->calculate('mobile', [$car])['min_minor'])->toBe(255000)
+        ->and($calc->calculate('mobile', [[...$car, 'storage_plan' => 'renew']])['min_minor'])->toBe(255000)
+        ->and($calc->calculate('mobile', [[...$car, 'storage_plan' => 'last']])['min_minor'])->toBe(120000)
+        ->and($calc->calculate('workshop', [$car]))->toBeNull();
+    $this->get('/priser')->assertOk()->assertSee('price-hotel-large-vehicle', false)->assertSee('price-hotel-six-wheels', false)
+        ->assertSee('1 350 kr');
+    PublicServicePrice::where('code', 'hotel-six-wheels')->update(['is_active' => false]);
     expect($calc->calculate('mobile', [$car]))->toBeNull();
     PublicServicePrice::where('code', 'hotel-six-wheels')->update(['price_minor' => 110000, 'is_active' => true]);
     expect($calc->calculate('mobile', [$car])['min_minor'])->toBe(230000)

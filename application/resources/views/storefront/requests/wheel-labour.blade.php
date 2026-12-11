@@ -43,6 +43,7 @@
 
                         <div class="et-wheel-booking__note">
                             <p class="et-copy" data-wheel-note @if(blank($activeSettings['note'])) hidden @endif>{{ $activeSettings['note'] }}</p>
+                            <p class="et-copy" data-wheel-balancing-fee @if($active !== WheelLabourBooking::BALANCING) hidden @endif>{{ __('wheel_labour.balancing_fee') }}</p>
                             <a href="{{ route($prefix.'tires.index') }}" class="et-action-link" data-wheel-catalog @if($active !== WheelLabourBooking::MOUNTING) hidden @endif>
                                 <span class="et-action-link__label">{{ __('wheel_labour.catalog') }}</span><x-icon name="arrow" :size="16" />
                             </a>
@@ -57,11 +58,10 @@
                                         <option value="{{ $diameter }}" @selected((int) old('diameter') === $diameter)>{{ $diameter }}″</option>
                                     @endforeach
                                 </select>
-                                <p class="et-help" data-wheel-fixed-count @if($active !== WheelLabourBooking::BALANCING) hidden @endif>{{ __('wheel_labour.fixed_count') }}</p>
                             </div>
-                            <div class="et-field" data-wheel-count-field @if($active !== WheelLabourBooking::MOUNTING) hidden @endif>
+                            <div class="et-field" data-wheel-count-field @if($active === WheelLabourBooking::REPAIR) hidden @endif>
                                 <label class="et-label" for="wheel-count">{{ __('wheel_labour.quantity') }} <span class="et-required">*</span></label>
-                                <select id="wheel-count" class="et-select easytire-input" name="wheel_count" @required($active === WheelLabourBooking::MOUNTING) @disabled($active !== WheelLabourBooking::MOUNTING)>
+                                <select id="wheel-count" class="et-select easytire-input" name="wheel_count" @required($active !== WheelLabourBooking::REPAIR) @disabled($active === WheelLabourBooking::REPAIR) @error('wheel_count') aria-invalid="true" @enderror>
                                     <option value="">{{ __('wheel_labour.choose_quantity') }}</option>
                                     @foreach (range(1, 4) as $count)
                                         <option value="{{ $count }}" @selected((int) old('wheel_count') === $count)>{{ $count }}</option>

@@ -151,13 +151,19 @@ final class ServiceRequestCreator
                 $operational = $this->withoutSlot($operational);
             }
 
-            if ($locked->wheel_labour_details !== null) {
+            if ($locked->wheel_labour_details !== null
+                || in_array($locked->service_slug, WheelLabourBooking::SLUGS, true)
+                || in_array($operational['service_slug'], WheelLabourBooking::SLUGS, true)) {
                 $wheelQuoteKeys = ['service_slug', 'service_variant', 'tire_size', 'wheel_count'];
                 $priceInputsChanged = collect(Arr::only($operational, $wheelQuoteKeys))->contains(
                     fn (mixed $value, string $key): bool => (string) $locked->getAttribute($key) !== (string) $value,
                 );
                 if ($priceInputsChanged) {
-                    $operational = [...$operational, ...$this->wheelQuoteData($operational)];
+                    $operational = [...$operational, ...(
+                        in_array($operational['service_slug'], WheelLabourBooking::SLUGS, true)
+                            ? $this->wheelQuoteData($operational)
+                            : $this->quoteData($operational)
+                    )];
                 }
             } elseif ($locked->other_quote !== null) {
                 // Preserve the submitted estimate. A change of service/location needs a fresh quote.
@@ -257,14 +263,15 @@ final class ServiceRequestCreator
 
             $item = ServiceRequest::create([
                 ...$operational,
-                ...($wheelLabourDetails === null
-                    ? $this->quoteData($operational, $tariffs)
-                    : [...$this->wheelQuoteData($operational, $wheelRateMatrix), 'wheel_labour_details' => $wheelLabourDetails]),
+                ...(in_array($slug, WheelLabourBooking::SLUGS, true)
+                    ? $this->wheelQuoteData($operational, $wheelRateMatrix)
+                    : $this->quoteData($operational, $tariffs)),
+                'wheel_labour_details' => $wheelLabourDetails,
                 'reference' => $this->reference(),
                 ...(!isset($data['_other_quote']) ? [] : [
                     'other_quote'=>$data['_other_quote'],
-                    'quote_min_minor'=>$data['_other_quote']['total']===null?null:100*$data['_other_quote']['total'],
-                    'quote_max_minor'=>$data['_other_quote']['total']===null?null:100*$data['_other_quote']['total'],
+                    'quote_min_minor'=>$data['_other_quote']['total_minor'],
+                    'quote_max_minor'=>$data['_other_quote']['total_minor'],
                     'quote_currency'=>'NOK',
                 ]),
                 'submission_token' => $token,
@@ -734,6 +741,7 @@ final class ServiceRequestCreator
             'quote_min_minor' => $item->quote_min_minor,
             'quote_max_minor' => $item->quote_max_minor,
             'currency' => $item->quote_currency,
+            ...(($item->other_quote['type'] ?? null) === 'oil' ? ['other_quote' => $item->other_quote] : []),
         ];
     }
 }
