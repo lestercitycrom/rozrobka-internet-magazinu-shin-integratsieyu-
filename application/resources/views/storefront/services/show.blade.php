@@ -12,6 +12,8 @@
     $workshopRequestHref = route($requestRouteName, ['slug' => $service->slug, 'fulfilment' => 'workshop']);
     $primaryCtaHref = route($requestRouteName, $service->slug);
     $isOilPilot = $service->oilDetails !== null;
+    $lightHero = config('storefront.design_profile') !== 'classic';
+    $heroSecondaryButton = $lightHero ? 'et-btn--outline' : 'et-btn--ghost';
     $primaryCtaLabel = $isOilPilot ? __('pro.home.service_book_now') : __('services.request_cta');
     $bodySections = $service->body
         ? preg_split('/(?=^##\s+)/m', trim($service->body), -1, PREG_SPLIT_NO_EMPTY)
@@ -28,19 +30,19 @@
 @endphp
 
 <x-layouts.storefront :title="$service->seoTitle ?? ('EasyTire | '.$service->title)" :description="$service->seoDescription" :canonical="$canonicalUrl ?? null" :image="$heroUrl ?: '/brand/easytire-logo.png'" :structured-data="[$serviceSchema]" active-section="services">
-    <article>
+    <article class="et-service-page">
         <x-storefront.service-hero :title="$service->title" :kicker="__('pro.services.kicker')" :lead="$service->excerpt"
             :image-url="$heroUrl" :image-alt="$heroAlt" :crop="$serviceMedia['crop']" :media-kind="$serviceMedia['kind']"
-            :media-source="$serviceMedia['source']" :image-loading="$service->hero || $isOilPilot ? 'eager' : 'lazy'"
+            :media-source="$serviceMedia['source']" image-loading="eager" :light-panel="$lightHero"
             :class="$isOilPilot ? 'et-oil-hero' : ''">
             <x-slot:breadcrumbs><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span><a href="{{ route($prefix.'services.index') }}">{{ __('pro.nav.services') }}</a></span><span>{{ $service->title }}</span></x-slot:breadcrumbs>
             <x-slot:actions>
                 @if ($hasSeasonalIntentChoice)
                     <a class="et-btn et-btn--primary" href="{{ $mobileRequestHref }}" data-testid="service-hero-mobile">{{ __('services.mobile_intent_cta') }}</a>
-                    <a class="et-btn et-btn--ghost" href="{{ $workshopRequestHref }}" data-testid="service-hero-workshop">{{ __('services.workshop_intent_cta') }}</a>
+                    <a class="et-btn {{ $heroSecondaryButton }}" href="{{ $workshopRequestHref }}" data-testid="service-hero-workshop">{{ __('services.workshop_intent_cta') }}</a>
                 @else
                     <a class="et-btn et-btn--primary" href="{{ $primaryCtaHref }}" data-testid="service-hero-request">{{ $primaryCtaLabel }}</a>
-                    <a class="et-btn et-btn--ghost" href="tel:{{ $phoneHref }}" @if($isOilPilot) data-conversion="oil-call" @endif @if($isPunctureRepair || $isOilPilot) data-testid="service-hero-call" @endif>{{ $isOilPilot ? __('oil_service.call') : __('services.call_cta').' '.$phoneDisplay }}</a>
+                    <a class="et-btn {{ $heroSecondaryButton }}" href="tel:{{ $phoneHref }}" @if($isOilPilot) data-conversion="oil-call" @endif @if($isPunctureRepair || $isOilPilot) data-testid="service-hero-call" @endif>{{ $isOilPilot ? __('oil_service.call') : __('services.call_cta').' '.$phoneDisplay }}</a>
                 @endif
             </x-slot:actions>
         </x-storefront.service-hero>

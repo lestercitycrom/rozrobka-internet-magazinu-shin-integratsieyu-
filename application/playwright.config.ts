@@ -12,7 +12,11 @@ const phpBinary = process.env.PLAYWRIGHT_PHP_BINARY ?? 'php';
 const phpTempDirectory = (process.env.PLAYWRIGHT_PHP_TEMP_DIR ?? `${process.cwd()}/storage/framework/playwright-tmp`).replace(/\\/g, '/');
 const phpTempDirectoryForPhp = phpTempDirectory.replace(/'/g, "\\'");
 const phpCommand = `"${phpBinary}" -d "sys_temp_dir=${phpTempDirectory}" -d "upload_tmp_dir=${phpTempDirectory}"`;
-const buyerSpecs = /(?:^|[\\/])(buyer\.smoke|checkout\.smoke|cart-composition|catalog-live|catalog-mobile-layout|customer-navigation|design-foundation|ui-polish|header-navigation|home-hero-process|homepage-feedback|homepage-content-collections|homepage-composition|interaction-shell|product-detail|service-composition|service-requests|map-overflow|project-content|storefront-style|oil-service-pilot)\.spec\.ts$/;
+const fakePayments = process.env.E2E_FAKE_PAYMENTS === '1';
+if (fakePayments && (new URL(baseURL).hostname !== '127.0.0.1' || e2eDatabase.replace(/\\/g, '/') !== phpTempDirectory + '/qa.sqlite')) {
+    throw new Error('Offline payments require loopback and a dedicated qa.sqlite in the private test directory.');
+}
+const buyerSpecs = /(?:^|[\\/])(buyer\.smoke|checkout\.smoke|cart-composition|public-journeys|booking-presentation|catalog-live|catalog-mobile-layout|customer-navigation|design-foundation|ui-polish|header-navigation|home-hero-process|homepage-feedback|homepage-content-collections|homepage-composition|interaction-shell|product-detail|service-composition|service-requests|map-overflow|project-content|storefront-style|oil-service-pilot)\.spec\.ts$/;
 
 export default defineConfig({
     testDir: './tests/E2E',
@@ -22,6 +26,8 @@ export default defineConfig({
     reporter: process.env.CI ? [['github'], ['list']] : 'list',
     use: {
         baseURL,
+        // Opt in to testing an installed Chrome/Opera binary in an isolated Playwright profile.
+        ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? {launchOptions: {executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH}} : {}),
         trace: 'on-first-retry',
         screenshot: 'only-on-failure',
         video: 'retain-on-failure',
@@ -41,7 +47,7 @@ export default defineConfig({
             name: 'buyer-mobile-320',
             use: { ...devices['iPhone 13'], browserName: 'chromium', viewport: { width: 320, height: 844 } },
             // Keep admin.service-requests in its dedicated dependency-ordered admin matrices.
-            testMatch: /(?:^|[\\/])(catalog-live|catalog-mobile-layout|customer-navigation|design-foundation|header-navigation|homepage-content-collections|homepage-composition|interaction-shell|map-overflow|product-detail|project-content|service-requests|storefront-style)\.spec\.ts$/,
+            testMatch: /(?:^|[\\/])(public-journeys|booking-presentation|catalog-live|catalog-mobile-layout|customer-navigation|design-foundation|header-navigation|homepage-content-collections|homepage-composition|interaction-shell|map-overflow|product-detail|project-content|service-requests|storefront-style)\.spec\.ts$/,
         },
         {
             name: 'buyer-ru-preview',
@@ -59,6 +65,16 @@ export default defineConfig({
             testMatch: /cart-mobile\.spec\.ts/,
         },
         {
+            name: 'admin-payment-boundaries',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: /admin\.payment-boundaries\.spec\.ts$/,
+        },
+        {
+            name: 'admin-editing-flows',
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 960 } },
+            testMatch: /admin\.(service-settings|editor-content|easybps-media|catalog-settings)\.spec\.ts$/,
+        },
+        {
             name: 'admin-desktop',
             use: { ...devices['Desktop Chrome'] },
             testMatch: /admin\.smoke\.spec\.ts/,
@@ -68,6 +84,12 @@ export default defineConfig({
             dependencies: ['admin-desktop'],
             use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } },
             testMatch: /admin\.(service-requests|clients|operations-day)\.spec\.ts/,
+        },
+        {
+            name: 'admin-workflows',
+            dependencies: ['admin-desktop'],
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: /admin\.workflows\.spec\.ts/,
         },
         {
             name: 'admin-service-requests-mobile-390',
@@ -125,7 +147,7 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: `${phpCommand} -r "is_dir('${phpTempDirectoryForPhp}') || mkdir('${phpTempDirectoryForPhp}', 0777, true); file_exists('${e2eDatabaseForPhp}') || touch('${e2eDatabaseForPhp}');" && ${phpCommand} artisan migrate:fresh --force && ${phpCommand} artisan e2e:seed-admin && ${phpCommand} artisan db:seed --class=E2eStorefrontSeeder && ${phpCommand} artisan storage:link && ${phpCommand} -S 127.0.0.1:${serverPort} -t public tests/E2E/server.php`,
+        command: `${phpCommand} -r "is_dir('${phpTempDirectoryForPhp}') || mkdir('${phpTempDirectoryForPhp}', 0777, true); file_exists('${e2eDatabaseForPhp}') || touch('${e2eDatabaseForPhp}');" && ${phpCommand} artisan migrate:fresh --force && ${phpCommand} artisan e2e:seed-admin && ${phpCommand} artisan db:seed --class=E2eStorefrontSeeder && ${fakePayments ? phpCommand + ' tests/E2E/prepare-payment-fixtures.php && ' : ''}${phpCommand} artisan storage:link && ${phpCommand} -S 127.0.0.1:${serverPort} -t public tests/E2E/server.php`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
@@ -140,12 +162,20 @@ export default defineConfig({
             CACHE_STORE: 'array',
             DB_CONNECTION: 'sqlite',
             DB_DATABASE: e2eDatabase,
+            DB_URL: '',
+            MAIL_MAILER: 'array',
+            PAYMENTS_ENABLED: 'false',
+            OUTBOX_NOTION_ENABLED: 'false',
+            OUTBOX_TELEGRAM_ENABLED: 'false',
+            NDI_ORDER_ENABLED: 'false',
             QUEUE_CONNECTION: 'sync',
             SESSION_DRIVER: 'file',
             E2E_ADMIN_EMAIL: adminEmail,
             E2E_ADMIN_PASSWORD: adminPassword,
             E2E_OPERATIONS_EMAIL: operationsEmail,
             E2E_OPERATIONS_PASSWORD: operationsPassword,
+            E2E_EDITOR_EMAIL: process.env.E2E_EDITOR_EMAIL ?? 'e2e-editor@example.test',
+            E2E_EDITOR_PASSWORD: process.env.E2E_EDITOR_PASSWORD ?? 'e2e-editor-password',
             NDI_SANDBOX_CATALOG_ENABLED: 'true',
             STOREFRONT_RU_PREVIEW_ENABLED: 'true',
         },

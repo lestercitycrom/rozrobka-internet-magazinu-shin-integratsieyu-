@@ -4,29 +4,112 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expectNoGlobalOverflow } from './helpers';
 
-const expectedServices = [
-    'mobilt-dekkskift',
-    'dekkverksted',
-    'tesla-og-elbil',
-    'bobil-og-varebil',
-    'dekkhotell',
-    'dekk-felg-og-hjulpakker',
-    'omlegging-balansering',
-    'dekkreparasjon',
-    'tpms-sensor',
-    'oljeskift',
-    'bilbatteri',
-    'bildiagnose',
-    'lyspaerer-viskerblad',
-] as const;
+const directoryGroups = {
+    wheels: ['mobilt-dekkskift', 'dekkverksted', 'dekkhotell', 'dekk-felg-og-hjulpakker', 'omlegging-balansering', 'dekkreparasjon', 'tpms-sensor'],
+    other: ['oljeskift', 'bilbatteri', 'bildiagnose', 'utelasing-bil', 'lyspaerer-viskerblad'],
+};
 
 const captureEvidence = process.env.PLAYWRIGHT_CAPTURE_ISSUE_31 === '1';
 const evidenceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../evidence/issue-31');
+
+test('service hero photos share a consistent text rhythm without a dark mask or portrait-driven height', async ({ page, isMobile }) => {
+    await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    const heights: number[] = [];
+    const spacing: number[][] = [];
+    for (const path of ['/dekkhotell-tromso', '/dekkskift-tromso']) {
+        await page.goto(path);
+        await settle(page);
+        const hero = page.locator('.et-service-hero');
+        const measurements = await hero.evaluate(el => {
+            const copy = el.querySelector<HTMLElement>('.et-service-hero__content')!;
+            const media = el.querySelector<HTMLElement>('.et-service-hero__media')!;
+            const image = media.querySelector<HTMLImageElement>(':scope > img')!;
+            const children = Array.from(copy.children, node => node.getBoundingClientRect());
+            return {
+                height: el.getBoundingClientRect().height,
+                mediaTop: media.getBoundingClientRect().top,
+                copyTop: copy.getBoundingClientRect().top,
+                gaps: children.slice(1).map((child, i) => Math.round(child.top - children[i].bottom)),
+                mask: getComputedStyle(media, '::after').content,
+                filter: getComputedStyle(image).filter,
+                imageFitsFrame: image.clientHeight === media.clientHeight && image.clientWidth === media.clientWidth,
+                decoded: image.naturalWidth > 0,
+            };
+        });
+        expect(measurements.decoded && measurements.imageFitsFrame).toBe(true);
+        expect(measurements.mask).toBe('none');
+        expect(measurements.filter).toBe('none');
+        expect(measurements.gaps.every(gap => gap >= 8 && gap <= 24)).toBe(true);
+        heights.push(measurements.height);
+        spacing.push(measurements.gaps);
+        if (isMobile) expect(measurements.mediaTop).toBeLessThan(measurements.copyTop);
+        await expectNoGlobalOverflow(page);
+    }
+    expect(spacing[0]).toEqual(spacing[1]);
+    if (!isMobile) expect(Math.abs(heights[0] - heights[1])).toBeLessThan(60);
+});
+
+test('service hash links clear both sticky bars, and short generic summaries lead directly to booking', async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize(isMobile ? { width: 320, height: 844 } : { width: 1440, height: 900 });
+    const path = '/tpms-sensor-tromso';
+    const checkLanding = async () => {
+        await expect(page.locator('#service-final-action-title')).toBeInViewport();
+        await expect.poll(() => page.locator('#service-request-final').evaluate(el =>
+            Math.round(el.getBoundingClientRect().top - document.querySelector('.et-service-anchor')!.getBoundingClientRect().bottom)
+        )).toBeGreaterThanOrEqual(8);
+    };
+    await page.goto(path + '#service-request-final');
+    await settle(page);
+    await checkLanding();
+    await page.goto(path);
+    await page.locator('.et-service-anchor a[href="#service-request-final"]').click();
+    await checkLanding();
+    await page.goto('/tjenester/bobil-og-varebil');
+    const gaps = await page.evaluate(() => {
+        const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        return [
+            box('.et-service-detail__intro .et-h2').top - box('.et-service-anchor').bottom,
+            box('#service-request-final').top - box('.et-service-detail__copy').bottom,
+        ];
+    });
+    expect(gaps.every(gap => gap > 0 && gap <= 45)).toBe(true);
+    if (isMobile) {
+        await page.goto('/ru/bytte-lyspaerer-viskerblad-tromso');
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expectNoGlobalOverflow(page);
+    }
+});
 
 async function settle(page: Page): Promise<void> {
     await page.waitForLoadState('domcontentloaded');
     await page.evaluate(() => document.fonts.ready);
 }
+
+test('late layout changes repair an obscured service fragment without reversing manual scrolling', async ({page}) => {
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.setViewportSize({width:1440,height:700});
+    await page.goto('/tpms-sensor-tromso#service-request-final');
+    await settle(page);
+    await page.locator('#service-request-final').evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
+    await expect.poll(() => page.locator('.et-service-anchor').evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(130);
+    const gap = () => page.locator('#service-request-final').evaluate(e =>
+        e.getBoundingClientRect().top - document.querySelector('.et-service-anchor')!.getBoundingClientRect().bottom);
+    await page.evaluate(() => {
+        const nav = document.querySelector('.et-service-anchor')!, block = document.querySelector('#service-request-final')!;
+        window.scrollBy({top:block.getBoundingClientRect().top-nav.getBoundingClientRect().bottom+24,behavior:'instant'});
+        window.dispatchEvent(new Event('pageshow'));
+    });
+    await expect.poll(gap).toBeGreaterThanOrEqual(8);
+    await expect.poll(gap).toBeLessThanOrEqual(24);
+    await page.evaluate(() => {
+        window.dispatchEvent(new WheelEvent('wheel'));
+        window.scrollBy({top:45,behavior:'instant'});
+        window.dispatchEvent(new Event('pageshow'));
+    });
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect(await gap()).toBeLessThan(0);
+});
 
 async function capture(page: Page, file: string): Promise<void> {
     if (!captureEvidence) return;
@@ -92,7 +175,7 @@ async function documentBox(target: Locator): Promise<{ x: number; y: number; wid
     });
 }
 
-test('the thirteen-service index is image-led, deterministic, accessible and compact at every required viewport', async ({ page }, testInfo) => {
+test('both service groups keep ordered offers, approved media and full mobile card content', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'buyer-desktop');
     test.setTimeout(180_000);
 
@@ -104,19 +187,24 @@ test('the thirteen-service index is image-led, deterministic, accessible and com
     ];
     const records: Record<string, unknown>[] = [];
 
-    for (const viewport of viewports) {
+    const cases = viewports.flatMap(viewport => Object.entries(directoryGroups).map(([group, expectedServices]) => ({ viewport, group, expectedServices })));
+    for (const { viewport, group, expectedServices } of cases) {
         await page.setViewportSize(viewport);
-        await page.goto('/tjenester');
+        await page.goto('/tjenester#group-' + group);
         await settle(page);
 
-        const catalog = page.getByTestId('services-catalog');
-        const cards = page.getByTestId('service-card');
+        const catalog = page.locator('#group-' + group);
+        const cards = catalog.getByTestId('service-card');
         await expect(catalog).toBeVisible();
-        await expect(cards).toHaveCount(13);
+        await expect(cards).toHaveCount(expectedServices.length);
+        await expect(page.locator('.et-directory-extra [data-service-slug]')).toHaveCount(2);
+        for (const slug of ['tesla-og-elbil', 'bobil-og-varebil']) {
+            await expect(page.locator('.et-directory-extra [data-service-slug="' + slug + '"]')).toHaveAttribute('href', /.+/);
+        }
         await expectNoGlobalOverflow(page);
 
         const inventory = await cards.evaluateAll((elements) => elements.map((element) => {
-            const link = element.querySelector<HTMLAnchorElement>('.et-service-card__content h2 > a');
+            const link = element.querySelector<HTMLAnchorElement>('.et-service-card__content h3 > a');
             const rect = element.getBoundingClientRect();
             const media = element.querySelector<HTMLElement>('.et-service-card__media');
             const content = element.querySelector<HTMLElement>('.et-service-card__content');
@@ -144,9 +232,12 @@ test('the thirteen-service index is image-led, deterministic, accessible and com
         }));
 
         expect(inventory.map((item) => item.slug)).toEqual(expectedServices);
-        expect(new Set(inventory.map((item) => item.href)).size).toBe(13);
-        expect(inventory.filter((item) => item.kind === 'repository')).toHaveLength(9);
-        expect(inventory.filter((item) => item.kind === 'fallback')).toHaveLength(4);
+        expect(inventory.every((item) => Boolean(item.href))).toBe(true);
+        expect(new Set(inventory.map((item) => item.href)).size).toBe(expectedServices.length);
+        const fallbacks = group === 'wheels' ? ['dekk-felg-og-hjulpakker', 'tpms-sensor'] : ['utelasing-bil', 'lyspaerer-viskerblad'];
+        expect(inventory.filter((item) => item.kind === 'repository')).toHaveLength(expectedServices.length - fallbacks.length);
+        expect(inventory.filter((item) => item.kind === 'fallback').map(item => item.slug)).toEqual(fallbacks);
+        await expect(catalog.locator('.et-directory-art svg')).toHaveCount(fallbacks.length);
         expect(inventory.every((item) => Boolean(item.source))).toBeTruthy();
 
         if (viewport.width <= 390) {
@@ -162,15 +253,15 @@ test('the thirteen-service index is image-led, deterministic, accessible and com
         }
 
         const firstCard = cards.first();
-        const firstLink = firstCard.locator('.et-service-card__content h2 > a');
+        const firstLink = firstCard.getByRole('heading', { level: 3 }).getByRole('link');
         const before = await firstCard.boundingBox();
         await firstLink.hover();
         const after = await firstCard.boundingBox();
         expect(after?.width).toBe(before?.width);
         expect(after?.height).toBe(before?.height);
 
-        records.push({ viewport, inventory });
-        await capture(page, `after-services-index-${viewport.width}x${viewport.height}.jpg`);
+        records.push({ viewport, group, inventory });
+        await capture(page, `after-services-${group}-${viewport.width}x${viewport.height}.jpg`);
     }
 
     if (captureEvidence) {
@@ -183,22 +274,24 @@ test('service offers expose exactly one focus treatment through real keyboard tr
     test.setTimeout(120_000);
 
     const records: Record<string, unknown>[] = [];
-    const cases = [
-        { viewport: { width: 1440, height: 900 }, type: 'featured', selector: '.et-service-offer--feature' },
-        { viewport: { width: 1440, height: 900 }, type: 'regular', selector: '.et-service-offer:not(.et-service-offer--feature)' },
-        { viewport: { width: 390, height: 844 }, type: 'featured', selector: '.et-service-offer--feature' },
-        { viewport: { width: 390, height: 844 }, type: 'regular', selector: '.et-service-offer:not(.et-service-offer--feature)' },
-    ];
+    const cases = [{ width: 1440, height: 900 }, { width: 390, height: 844 }]
+        .flatMap(viewport => Object.keys(directoryGroups).map(type => ({ viewport, type })));
 
     for (const focusCase of cases) {
         await page.setViewportSize(focusCase.viewport);
         await page.goto('/tjenester');
         await settle(page);
 
-        const card = page.locator(focusCase.selector).first();
-        const link = card.locator('.et-service-card__content h2 > a');
+        const choice = page.locator('.et-directory-choice[aria-controls="group-' + focusCase.type + '"]');
+        const keyboardTabs = await tabTo(page, choice);
+        await page.keyboard.press('Enter');
+        await expect(choice).toHaveAttribute('aria-expanded', 'true');
+        const panel = page.locator('#group-' + focusCase.type);
+        await expect(panel).toBeFocused();
+        const card = panel.getByTestId('service-card').first();
+        const link = card.getByRole('heading', { level: 3 }).getByRole('link');
         const before = await documentBox(card);
-        const keyboardTabs = await tabTo(page, link);
+        await page.keyboard.press('Tab');
         await expect(link).toBeFocused();
         await expectNoGlobalOverflow(page);
 
@@ -314,10 +407,10 @@ test('service detail and request transitions keep one CTA hierarchy, balanced re
     }
 
     const requestCases = [
-        { path: '/tjenester/bilbatteri/foresporsel', locale: 'nb', width: 1440, height: 900 },
-        { path: '/ru/tjenester/bilbatteri/foresporsel', locale: 'ru', width: 1440, height: 900 },
-        { path: '/tjenester/bilbatteri/foresporsel', locale: 'nb', width: 390, height: 844 },
-        { path: '/ru/tjenester/bilbatteri/foresporsel', locale: 'ru', width: 320, height: 800 },
+        { path: '/tjenester/dekk-felg-og-hjulpakker/foresporsel', locale: 'nb', width: 1440, height: 900 },
+        { path: '/ru/tjenester/dekk-felg-og-hjulpakker/foresporsel', locale: 'ru', width: 1440, height: 900 },
+        { path: '/tjenester/dekk-felg-og-hjulpakker/foresporsel', locale: 'nb', width: 390, height: 844 },
+        { path: '/ru/tjenester/dekk-felg-og-hjulpakker/foresporsel', locale: 'ru', width: 320, height: 800 },
     ];
 
     for (const requestCase of requestCases) {
@@ -329,7 +422,7 @@ test('service detail and request transitions keep one CTA hierarchy, balanced re
         const form = page.getByTestId('generic-service-request');
         const card = page.locator('.et-request-form-card');
         await expect(context).toBeVisible();
-        await expect(context).toContainText(requestCase.locale === 'ru' ? /аккумулятор/i : /Bilbatteri/i);
+        await expect(context).toContainText(requestCase.locale === 'ru' ? /диск|шин|кол[её]с/i : /Dekk|felg|hjulpakker/i);
         await expect(context).toHaveAttribute('data-media-source', /.+/);
         await expect(form).toBeVisible();
         await expect(card).toBeVisible();
@@ -353,7 +446,10 @@ test('service detail and request transitions keep one CTA hierarchy, balanced re
         });
         await expect(page.getByTestId('request-errors')).toBeVisible();
         await expect(form.locator('[name="vehicle"]')).toHaveValue(requestCase.locale === 'ru' ? 'Тестовый автомобиль' : 'Testbil');
-        await expect(form.locator('[name="registration_number"]')).toBeFocused();
+        // Plate is optional on a generic wheels enquiry (but not the dedicated battery/oil forms).
+        const invalid = form.locator('[aria-invalid="true"]').first();
+        await expect(invalid).toHaveAttribute('name', 'name');
+        await expect(invalid).toBeFocused();
         await expectNoGlobalOverflow(page);
         await capture(page, `after-request-${requestCase.locale}-${requestCase.width}x${requestCase.height}-error.jpg`);
     }

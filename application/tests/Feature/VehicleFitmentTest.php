@@ -57,7 +57,8 @@ test('fitment page honestly falls back to manual catalog selection', function ()
         ->assertSee('aria-describedby="registration-help"', false)
         ->assertSee('class="et-btn et-btn--primary et-fitment-submit"', false)
         ->assertSee('type="submit"', false);
-    $this->post('/biloppslag', ['registration' => 'AB12345'])->assertOk()->assertSee('Velg dekk manuelt');
+    $this->post('/biloppslag', ['registration' => 'AB12345'])->assertOk()
+        ->assertSee(__('fitment.lookup_not_found', [], 'nb'))->assertSee('Velg dekk manuelt');
 });
 
 test('russian preview localizes fitment and retains its preview SEO guardrails', function (): void {

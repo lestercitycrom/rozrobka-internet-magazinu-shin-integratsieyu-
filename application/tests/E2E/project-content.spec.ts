@@ -25,7 +25,9 @@ test('approved homepage structure, current prices and compact business contact r
     await expect(page.getByTestId('public-price-list')).toBeVisible();
     await expect(page.locator('#price-category-mobile').getByTestId('public-price-row')).toHaveCount(5);
     await expect(page.locator('#price-category-workshop').getByTestId('public-price-row')).toHaveCount(3);
-    await expect(page.locator('#price-category-hotel').getByTestId('public-price-row')).toHaveCount(6);
+    await expect(page.locator('#price-category-hotel').getByTestId('public-price-row')).toHaveCount(8);
+    await expect(page.locator('#price-hotel-large-vehicle')).toContainText(/900 kr/);
+    await expect(page.locator('#price-hotel-six-wheels')).toContainText(/1\s350 kr/);
     await expect(page.locator('#montering')).toBeVisible();
     await expect(page.getByTestId('public-price-list')).toContainText(russian ? 'Замена колёс в мастерской' : 'Dekkskift på verksted');
     await expectNoGlobalOverflow(page);
@@ -43,11 +45,12 @@ test('wheel service switching keeps applicable fields and never carries over an 
     await expect(mounting.locator('[data-wheel-amount]')).toHaveText(/1\s565 kr/);
     await mounting.locator('[data-wheel-variant="balancing_only"]').click();
     await expect(mounting.locator('[name="service_variant"]')).toHaveValue('balancing_only');
-    await expect(mounting.locator('[name="wheel_count"]')).toBeDisabled();
+    await expect(mounting.locator('[name="wheel_count"]')).toBeEnabled();
     await expect(mounting.locator('[name="diameter"]')).toHaveValue('14');
-    await expect(mounting.locator('[data-wheel-fixed-count]')).toBeVisible();
-    await expect(mounting.locator('[data-wheel-total]')).toBeHidden();
-    await expect(mounting.locator('[data-wheel-amount]')).not.toContainText(/\d/);
+    await expect(mounting.locator('[data-wheel-balancing-fee]')).toBeVisible();
+    await expect(mounting.locator('[data-wheel-amount]')).toHaveText('560 kr');
+    await mounting.locator('[name="wheel_count"]').selectOption('1');
+    await expect(mounting.locator('[data-wheel-amount]')).toHaveText('290 kr');
     await mounting.locator('[data-wheel-variant="puncture_repair"]').click();
     await expect(mounting.locator('[name="damage_photo"]')).toBeVisible();
     await expect(mounting.locator('[name="wheel_count"]')).toBeDisabled();

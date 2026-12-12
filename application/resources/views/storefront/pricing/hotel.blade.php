@@ -3,7 +3,7 @@
         @php($bands = $rates->filter(fn ($rate) => $rate->storageLocation() === $place))
         @continue($bands->isEmpty())
         <div>
-            <h3 class="et-h3">{{ __('public_pricing.'.$place) }}</h3>
+            <h4 class="et-h3">{{ __('public_pricing.'.$place) }}</h4>
             @foreach ($bands as $rate)
                 <div class="et-public-price-row" id="price-{{ $rate->code }}" data-testid="public-price-row">
                     <div>
@@ -15,9 +15,9 @@
                     <strong class="et-public-price-row__amount"><x-storefront-money :minor="$rate->price_minor" :currency="$rate->currency" :decimals="$rate->price_minor % 100 ? 2 : 0" /></strong>
                 </div>
             @endforeach
-            <a class="et-action-link" href="{{ route($prefix.'requests.create', ['slug' => 'dekkhotell', 'fulfilment' => $place]) }}">
-                {{ __('services.request_cta') }} <x-icon name="arrow" :size="16" />
-            </a>
+            <footer class="et-rate-action"><a class="et-action-link" href="{{ route($prefix.'requests.create', ['slug' => 'dekkhotell', 'fulfilment' => $place]) }}">
+                <span class="et-action-link__label">{{ __('services.request_cta') }}</span> <x-icon name="arrow" :size="16" />
+            </a></footer>
         </div>
     @endforeach
 </div>

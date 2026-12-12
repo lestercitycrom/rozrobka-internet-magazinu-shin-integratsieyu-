@@ -61,6 +61,34 @@ test('cancelled and failed transitions require notes and invalid transitions are
         ->toThrow(InvalidOrderTransition::class);
 });
 
+test('a local status edit cannot claim a provider refund; fully refunded and legacy manual orders remain supported', function (): void {
+    $owner = User::factory()->owner()->create();
+    $order = adminOrder(['status' => OrderStatus::Paid, 'payment_status' => PaymentStatus::Paid]);
+    $attempt = $order->paymentAttempt()->create([
+        'provider' => 'dintero', 'idempotency_key' => (string) Str::uuid(), 'status' => PaymentStatus::Paid,
+        'amount_minor' => $order->total_minor, 'currency' => 'NOK', 'started_at' => now(),
+    ]);
+    foreach ([PaymentStatus::Paid, PaymentStatus::PartiallyRefunded] as $status) {
+        $order->update(['payment_status' => $status]);
+        $attempt->update(['status' => $status]);
+        $this->actingAs($owner)->get(route('admin.orders.show', $order))
+            ->assertOk()->assertDontSee('<option value="refunded"', false);
+        $this->post(route('admin.orders.transition', $order), ['status' => 'refunded', 'note' => 'A note is not a refund'])
+            ->assertSessionHasErrors(['status' => __('order_ui.refund_via_payment')]);
+        expect($order->refresh()->status)->toBe(OrderStatus::Paid)->and($order->statusHistory()->count())->toBe(0);
+    }
+
+    $attempt->update(['status' => PaymentStatus::Refunded]);
+    $order->update(['payment_status' => PaymentStatus::Refunded]);
+    $this->post(route('admin.orders.transition', $order), ['status' => 'refunded', 'note' => 'Provider already confirmed']);
+    expect($order->refresh()->status)->toBe(OrderStatus::Refunded)->and($order->statusHistory()->count())->toBe(1);
+
+    $manual = adminOrder(['status' => OrderStatus::Paid, 'payment_status' => PaymentStatus::Paid]);
+    $this->post(route('admin.orders.transition', $manual), ['status' => 'refunded', 'note' => 'Legacy offline refund recorded']);
+    expect($manual->refresh()->status)->toBe(OrderStatus::Refunded)
+        ->and($manual->paymentAttempt)->toBeNull()->and($manual->statusHistory()->count())->toBe(1);
+});
+
 function adminOrder(array $overrides = []): Order
 {
     return Order::create([...['id' => (string) Str::ulid(), 'public_reference' => 'ET-'.Str::upper(Str::random(8)), 'idempotency_key' => (string) Str::uuid(), 'locale' => 'nb', 'status' => OrderStatus::PendingReview, 'payment_status' => PaymentStatus::NotStarted, 'ndi_status' => NdiOrderStatus::NotSubmitted, 'currency' => 'NOK', 'subtotal_minor' => 100, 'total_minor' => 100, 'fulfilment_method' => FulfilmentMethod::Pickup, 'customer_name' => 'Customer', 'customer_email' => 'customer@example.test', 'customer_phone' => '123', 'terms_accepted_at' => now(), 'privacy_accepted_at' => now(), 'pricing_snapshot_at' => now(), 'submitted_at' => now()], ...$overrides]);

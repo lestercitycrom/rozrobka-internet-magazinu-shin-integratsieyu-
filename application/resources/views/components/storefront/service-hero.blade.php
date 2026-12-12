@@ -1,15 +1,15 @@
 @props([
     'title', 'kicker', 'lead' => null, 'imageUrl' => null, 'imageAlt' => '',
     'crop' => 'default', 'mediaKind' => 'fallback', 'mediaSource' => 'brand',
-    'imageLoading' => 'eager',
+    'imageLoading' => 'eager', 'lightPanel' => false,
 ])
 
-<section {{ $attributes->class('et-service-hero') }}>
+<section {{ $attributes->class(['et-service-hero', 'et-service-hero--paper' => $lightPanel]) }}>
     <div class="et-service-hero__content">
         <div class="et-breadcrumbs">{{ $breadcrumbs }}</div>
-        <p class="et-eyebrow et-eyebrow--light">{{ $kicker }}</p>
+        <p @class(['et-eyebrow', 'et-eyebrow--light' => ! $lightPanel])>{{ $kicker }}</p>
         <h1 class="et-h1">{{ $title }}</h1>
-        @if (filled($lead))<p class="et-lead et-lead--light">{{ $lead }}</p>@endif
+        @if (filled($lead))<p @class(['et-lead', 'et-lead--light' => ! $lightPanel])>{{ $lead }}</p>@endif
         @isset($actions)<div class="et-page-actions et-page-actions--hero">{{ $actions }}</div>@endisset
     </div>
     <div class="et-service-hero__media et-service-hero__media--{{ $crop }}" data-media-kind="{{ $mediaKind }}" data-media-source="{{ $mediaSource }}">

@@ -1,0 +1,76 @@
+/* Service details only: the shop finder and About keep their own hero treatment. */
+.storefront .et-service-hero--paper {
+    --et-focus-color: var(--et-focus-color-light);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 21rem;
+    background: var(--et-color-surface);
+    color: var(--et-color-ink);
+}
+
+.et-service-hero--paper .et-service-hero__content {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .75rem;
+    padding-block: clamp(1.75rem, 3.5vw, 3rem);
+    padding-inline: max(calc(var(--et-container-gutter) / 2), calc((100% * 2 - var(--et-container-width)) / 2)) clamp(1.5rem, 3vw, 3rem);
+}
+
+.et-service-hero--paper .et-service-hero__content > * { margin-block: 0; min-width: 0; overflow-wrap: anywhere; }
+.et-service-hero--paper .et-breadcrumbs { color: var(--et-color-text-secondary); }
+.et-service-hero--paper .et-eyebrow { color: var(--et-color-brand-strong); }
+.et-service-hero--paper .et-service-hero__content > .et-page-actions { margin-top: .5rem; }
+
+/* Portrait storage photos and landscape workshop shots share the same frame;
+   an image's intrinsic height must never size the grid row or move the text. */
+.et-service-hero--paper .et-service-hero__media > img {
+    position: absolute;
+    inset: 0;
+}
+
+.et-service-hero--paper .et-service-hero__media::after { content: none; }
+
+.et-service-hero--paper .et-service-hero__fallback {
+    position: absolute;
+    inset: 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    padding: 1rem;
+    background: var(--et-color-surface-subtle);
+    color: var(--et-color-ink);
+}
+.et-service-hero--paper .et-service-hero__fallback img { width: 3rem; height: 3rem; filter: none; }
+.et-service-hero--paper .et-service-hero__fallback span { max-width: min(100%, 20ch); overflow-wrap: anywhere; }
+
+.et-service-page {
+    --et-service-nav-height: 3.625rem;
+    --et-service-anchor-offset: calc(var(--et-header-h) + var(--et-service-nav-height) + 1rem);
+}
+
+.et-service-page .et-service-anchor__inner { min-height: var(--et-service-nav-height); }
+.et-service-anchor + .et-service-detail,
+.et-service-anchor + .et-service-detail .et-service-final-action {
+    scroll-margin-block-start: var(--et-service-anchor-offset);
+}
+
+/* Compact the generic summary → booking transition without changing oil's
+   photo/text sections, the services directory, or other editorial pages. */
+.storefront[data-storefront-design='modern'] .et-service-anchor + .et-service-detail {
+    padding-block: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.et-service-anchor + .et-service-detail .et-service-detail__intro > .et-h2 { margin-top: 0; }
+.et-service-anchor + .et-service-detail .et-service-detail__copy { margin-top: .75rem; }
+.et-service-anchor + .et-service-detail .et-service-final-action { margin-top: clamp(1.5rem, 3vw, 2.5rem); }
+
+@media (max-width: 900px) {
+    .storefront .et-service-hero--paper { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .et-service-hero--paper .et-service-hero__content {
+        padding: 1.5rem calc(var(--et-container-gutter) / 2);
+    }
+    .et-service-hero--paper .et-service-hero__media {
+        order: -1;
+        height: clamp(9rem, 35vw, 14rem);
+    }
+    .et-service-hero--paper .et-service-hero__media:has(.et-service-hero__fallback) { height: 6rem; }
+    .et-service-hero--paper .et-service-hero__fallback span { display: none; }
+}

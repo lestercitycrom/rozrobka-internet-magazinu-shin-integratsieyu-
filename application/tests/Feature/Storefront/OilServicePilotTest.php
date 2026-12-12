@@ -91,6 +91,20 @@ test('the service editor saves oil images and text independently without replaci
         ->assertDontSee('Nytt spørsmål');
 });
 
+test('photo descriptions are ordinary content and only individual FAQ answers are disclosures', function (): void {
+    config()->set('storefront.ru_preview_enabled', true);
+    foreach (['/oljeskift-tromso', '/ru/oljeskift-tromso'] as $path) {
+        $document = new DOMDocument;
+        $document->loadHTML($this->get($path)->assertOk()->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $pair = '//*[@data-oil-pair]';
+        expect($xpath->query($pair.'/div/h3')->length)->toBe($xpath->query($pair)->length)
+            ->and($xpath->query($pair.'/div/div[contains(@class,"et-oil-pair__answer")]')->length)->toBeGreaterThan(0)
+            ->and($xpath->query($pair.'//details[not(@class="et-oil-faq") or @open]')->length)->toBe(0);
+        expect($xpath->query($pair.'//details/summary')->length)->toBe(4);
+    }
+});
+
 test('oil image assignments reject videos and private or disabled media', function (): void {
     $admin = User::factory()->editor()->create();
     $page = ServicePage::query()->where('slug', 'oljeskift')->firstOrFail();

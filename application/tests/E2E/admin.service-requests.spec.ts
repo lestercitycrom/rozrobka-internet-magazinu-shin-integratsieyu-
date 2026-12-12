@@ -68,13 +68,15 @@ test('operations completes the real Russian intake public follow-up and safe his
     await expect(page.locator('[data-request-drawer] [name="admin_note"]')).toHaveValue('Клиенту перезвонили.');
 
     await page.goto('/ru/tjenester/oljeskift/foresporsel');
-    await page.locator('#booking-fulfilment').selectOption('workshop');
-    await page.locator('#booking-preferred-window').fill('После 16:00');
-    await page.locator('#booking-name').fill(publicName);
-    await page.locator('#booking-email').fill('');
-    await page.locator('#booking-phone').fill('91234567');
-    await page.locator('input[name="consent"]').check();
-    await page.getByTestId('generic-submit').click();
+    const oilForm = page.locator('[data-other-form]');
+    await oilForm.locator('[name="fulfilment"]').selectOption('workshop');
+    await oilForm.locator('[data-oil-make]').selectOption('manual');
+    await oilForm.locator('[name="registration_number"]').fill('QA12345');
+    await oilForm.locator('[name="preferred_date"]').fill('2037-06-15');
+    await oilForm.locator('[name="name"]').fill(publicName);
+    await oilForm.locator('[name="phone"]').fill('91234567');
+    await oilForm.locator('input[name="consent"]').check();
+    await oilForm.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/ru\/foresporsel\/SR-[^/]+\/takk$/);
 
     await page.goto('/admin/service-requests');
@@ -354,6 +356,8 @@ test('request workspace preserves context protects dirty input and works as a mo
     await expect(page.getByTestId('request-version-conflict')).toBeVisible();
     await noteForm.locator('input[name="resolve_conflict"]').check();
     await noteForm.getByRole('button', { name: 'Lagre intern merknad' }).click();
+    await expect(page.getByTestId('request-version-conflict')).toHaveCount(0);
+    await expect(drawer.getByRole('link', { name: 'Lukk', exact: true }).last()).toBeFocused();
     await expect(note).toHaveValue(`Stale input retained ${currentSurface}`);
 
     await page.keyboard.press('Escape');

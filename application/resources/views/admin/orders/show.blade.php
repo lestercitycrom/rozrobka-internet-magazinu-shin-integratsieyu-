@@ -1,4 +1,5 @@
 @php($money = fn (int $minor): string => number_format($minor / 100, 2, ',', ' ').' '.$order->currency)
+@php($canVoid = $order->paymentAttempt && $order->payment_status === \App\Modules\Orders\Enums\PaymentStatus::Authorized && in_array($order->ndi_status, [\App\Modules\Orders\Enums\NdiOrderStatus::NotSubmitted, \App\Modules\Orders\Enums\NdiOrderStatus::Rejected], true))
 
 <x-layouts.admin :title="$order->public_reference">
     <div class="max-w-6xl space-y-8">
@@ -11,8 +12,16 @@
             <p class="mt-3 text-easytire-muted">{{ __('order_ui.order_workflow_warning') }}</p>
         </header>
 
-        @if ($errors->has('payment'))
-            <div class="border border-red-300 bg-red-50 p-4 text-sm font-bold text-red-900" role="alert">{{ $errors->first('payment') }}</div>
+        @if (session('status'))
+            <p class="border border-green-200 bg-green-50 p-4 text-sm font-bold text-green-800" role="status">{{ session('status') }}</p>
+        @endif
+        @if ($errors->any())
+            <div class="border border-red-300 bg-red-50 p-4 text-sm font-bold text-red-900" role="alert">
+                {{ $errors->first() }}
+                @if ($errors->has('status') && $canVoid)
+                    <a class="underline" href="#order-void">{{ __('order_ui.void') }}</a>
+                @endif
+            </div>
         @endif
 
         @if ($payment = $order->paymentAttempt)
@@ -68,9 +77,10 @@
                     </form>
                 @endif
 
-                @if ($order->payment_status === \App\Modules\Orders\Enums\PaymentStatus::Authorized && in_array($order->ndi_status, [\App\Modules\Orders\Enums\NdiOrderStatus::NotSubmitted, \App\Modules\Orders\Enums\NdiOrderStatus::Rejected], true))
-                    <form class="mt-5 border-t border-easytire-border pt-5" method="post" action="{{ route('admin.orders.payment.void', $order) }}">
+                @if ($canVoid)
+                    <form id="order-void" class="mt-5 border-t border-easytire-border pt-5" method="post" action="{{ route('admin.orders.payment.void', $order) }}">
                         @csrf
+                        <p class="mb-3 text-sm">{{ __('order_ui.void_help') }}</p>
                         <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
                             <label class="text-sm font-bold">{{ __('order_ui.goods_ready_note') }}<input class="easytire-input mt-2 min-h-11 w-full px-3" name="note" required maxlength="1000"></label>
                             <button class="min-h-11 border border-easytire-border bg-white px-5 text-sm font-black hover:border-easytire-brand sm:self-end" type="submit">{{ __('order_ui.void') }}</button>
@@ -191,8 +201,8 @@
                 <p class="mt-1 text-sm text-easytire-muted">{{ __('order_ui.transition_help') }}</p>
                 <form class="mt-5 grid gap-4 sm:grid-cols-[1fr_2fr_auto]" method="post" action="{{ route('admin.orders.transition', $order) }}">
                     @csrf
-                    <label class="text-sm font-bold">{{ __('orders.status') }}<select name="status" class="easytire-input mt-2 min-h-11 w-full px-3">@foreach ($allowed as $status)<option value="{{ $status->value }}">{{ __('order_statuses.'.$status->value) }}</option>@endforeach</select></label>
-                    <label class="text-sm font-bold">{{ __('orders.note') }}<input name="note" required class="easytire-input mt-2 min-h-11 w-full px-3"></label>
+                    <label class="text-sm font-bold">{{ __('orders.status') }}<select name="status" class="easytire-input mt-2 min-h-11 w-full px-3">@foreach ($allowed as $status)<option value="{{ $status->value }}" @selected(session('transition_input.status') === $status->value)>{{ __('order_statuses.'.$status->value) }}</option>@endforeach</select></label>
+                    <label class="text-sm font-bold">{{ __('orders.note') }}<input name="note" required maxlength="1000" value="{{ session('transition_input.note') }}" class="easytire-input mt-2 min-h-11 w-full px-3"></label>
                     <button class="min-h-11 bg-easytire-brand px-5 text-sm font-bold text-white sm:self-end" type="submit">{{ __('orders.update') }}</button>
                 </form>
             </section>

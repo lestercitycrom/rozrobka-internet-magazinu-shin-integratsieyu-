@@ -21,44 +21,38 @@ class SeedE2eAdmin extends Command
             return self::FAILURE;
         }
 
-        $email = mb_strtolower(trim((string) ($this->option('email') ?? config('e2e.admin_email'))));
-        $password = (string) ($this->option('password') ?? config('e2e.admin_password'));
-
-        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
-            $this->components->error('Provide an E2E-only --email and --password.');
-
-            return self::INVALID;
+        $accounts = [
+            [UserRole::Owner, 'E2E Administrator', $this->option('email') ?? config('e2e.admin_email'), $this->option('password') ?? config('e2e.admin_password')],
+            [UserRole::Operations, 'E2E Operations', config('e2e.operations_email'), config('e2e.operations_password')],
+        ];
+        if (filled(config('e2e.editor_email')) || filled(config('e2e.editor_password'))) {
+            $accounts[] = [UserRole::Editor, 'E2E Editor', config('e2e.editor_email'), config('e2e.editor_password')];
         }
 
-        $user = User::query()->firstOrNew(['email' => $email]);
-        $user->forceFill([
-            'name' => 'E2E Administrator',
-            'password' => Hash::make($password),
-            'role' => UserRole::Owner,
-            'locale' => 'nb',
-            'is_active' => true,
-            'email_verified_at' => now(),
-        ])->save();
+        $validated = [];
+        foreach ($accounts as [$role, $name, $address, $password]) {
+            $email = mb_strtolower(trim((string) $address));
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL) || (string) $password === '' || isset($validated[$email])) {
+                $this->components->error('Provide a distinct E2E-only email and password for each configured account.');
 
-        $operationsEmail = mb_strtolower(trim((string) config('e2e.operations_email')));
-        $operationsPassword = (string) config('e2e.operations_password');
-        if (! filter_var($operationsEmail, FILTER_VALIDATE_EMAIL) || $operationsPassword === '') {
-            $this->components->error('Provide E2E_OPERATIONS_EMAIL and E2E_OPERATIONS_PASSWORD.');
+                return self::INVALID;
+            }
 
-            return self::INVALID;
+            $validated[$email] = [$name, $role, $password];
         }
 
-        $operations = User::query()->firstOrNew(['email' => $operationsEmail]);
-        $operations->forceFill([
-            'name' => 'E2E Operations',
-            'password' => Hash::make($operationsPassword),
-            'role' => UserRole::Operations,
-            'locale' => 'nb',
-            'is_active' => true,
-            'email_verified_at' => now(),
-        ])->save();
+        foreach ($validated as $email => [$name, $role, $password]) {
+            User::query()->firstOrNew(['email' => $email])->forceFill([
+                'name' => $name,
+                'password' => Hash::make($password),
+                'role' => $role,
+                'locale' => 'nb',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ])->save();
+        }
 
-        $this->components->info('E2E owner and operations accounts are ready.');
+        $this->components->info('E2E admin accounts are ready.');
 
         return self::SUCCESS;
     }

@@ -61,6 +61,10 @@
                     <h2 class="et-h2">{{ __('fitment.registration_heading_before_break') }}<wbr>{{ __('fitment.registration_heading_after_break') }}</h2>
                     <p class="et-copy">{{ __('fitment.registration_help') }}</p>
 
+                    @if (! $hasFitment && request()->isMethod('post'))
+                        <p class="et-alert et-alert--info et-fitment-alert" role="status">{{ __('fitment.lookup_not_found') }}</p>
+                    @endif
+
                     @if ($errors->any())
                         <div class="et-alert et-alert--error et-fitment-alert" role="alert"><span class="et-alert__icon" aria-hidden="true">!</span><div>{{ $errors->first() }}</div></div>
                     @endif

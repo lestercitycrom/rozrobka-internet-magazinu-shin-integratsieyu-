@@ -12,6 +12,21 @@ function init(root) {
     const field = name => form.elements.namedItem(name);
     const service = field('service'), car = field('category'), pkg = field('package');
     const error = find('[data-error]'), success = find('[data-success]');
+    function markErrors(errors = {}) {
+        for (const input of form.querySelectorAll('[aria-describedby="bp-error"]')) {
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+        }
+        for (const name of Object.keys(errors ?? {})) {
+            const input = field(name.startsWith('photos') ? 'photos[]' : name);
+            for (const control of input instanceof RadioNodeList ? input : [input]) {
+                if (control && control.type !== 'hidden' && !control.disabled) {
+                    control.setAttribute('aria-invalid', 'true');
+                    control.setAttribute('aria-describedby', error.id);
+                }
+            }
+        }
+    }
     const categories = { interior: 'car', polishing: 'car' };
     const price = (amount, key) => amount == null ? ui.quote :
         (from.includes(key) ? ui.from + ' ' : '') + amount.toLocaleString('nb-NO') + ' kr';
@@ -96,6 +111,7 @@ function init(root) {
             service.value = button.closest('[data-panel]')?.dataset.panel || '';
             field('coating').value = '';
             options(data.book);
+            markErrors();
             error.textContent = '';
             dialog.showModal();
             dialog.scrollTop = 0;
@@ -111,6 +127,12 @@ function init(root) {
         options(pkg.value);
     });
     form.addEventListener('change', summary);
+    form.addEventListener('input', event => {
+        if (event.target.getAttribute('aria-describedby') === error.id) {
+            event.target.removeAttribute('aria-invalid');
+            event.target.removeAttribute('aria-describedby');
+        }
+    });
     const requested = new URLSearchParams(location.search).get('book');
     if (Object.hasOwn(groups, requested)) {
         service.value = requested;
@@ -123,17 +145,20 @@ function init(root) {
         const submit = form.querySelector('[type=submit]');
         if (submit.disabled) return;
         submit.disabled = true;
+        markErrors();
         error.textContent = '';
         try {
             const body = new FormData(form);
             const photos = field('photos[]');
             if (!photos.files.length) body.delete('photos[]');
             if (!photos.disabled && (photos.files.length > 4 || [...photos.files].some(file => file.size > 5242880))) {
+                markErrors({ photos: true });
                 throw new Error(ui.photos);
             }
             const response = await fetch(form.action,{method:'POST',body,headers:{Accept:'application/json'}});
             const result = await response.json().catch(() => ({}));
             if (!response.ok || !result.reference) {
+                markErrors(result.errors);
                 throw new Error(Object.values(result.errors || {}).flat().join(' ') || ui.failure);
             }
             form.reset();

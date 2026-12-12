@@ -356,7 +356,7 @@ Brukt olje og filter tas med og håndteres på en forsvarlig måte.
 MD,
                 seoTitleNb: 'Oljeskift i Tromsø – hjemme eller på verksted | EasyTire', seoDescriptionNb: 'Bestill oljeskift i Tromsø hjemme eller på verksted. Motorolje og oljefilter, med mulige tillegg.',
                 titleRu: 'Замена масла в Тромсё', excerptRu: 'Замена моторного масла и масляного фильтра дома у клиента или в мастерской.',
-                bodyRu: "## Что входит\n\nМоторное масло требуемой спецификации и новый масляный фильтр. Воздушный и салонный фильтры можно согласовать дополнительно.\n\n## Работа на выезде\n\nДля замены масла на выезде нужен собственный подходящий гараж с ровным чистым полом и доступом к автомобилю. Если гаража нет, выберите мастерскую в Тромсё.",
+                bodyRu: (require database_path('data/2026_12_12_russian_oil_copy.php'))['completed'],
                 seoTitleRu: 'Замена масла в Тромсё | EasyTire', seoDescriptionRu: 'Замена масла дома или в мастерской в Тромсё.',
             ),
             $this->page(

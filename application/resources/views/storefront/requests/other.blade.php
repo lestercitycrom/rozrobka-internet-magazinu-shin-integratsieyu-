@@ -11,12 +11,12 @@ $value=fn($key)=>is_string(old($key))?old($key):'';
 <p class="et-eyebrow">EasyTire · Tromsø</p>
 <h1 class="et-h1">{{ $title }}</h1>
 <p class="et-lead">{{ $form['intro_'.$lang] }}</p>
-<label class="et-field">{{ __('other.choose') }}
-<select data-other-switch>
+<x-storefront.request-field :label="__('other.choose')">
+<select class="et-select" data-other-switch>
 @foreach($pages as $p)
 <option value="{{ route($prefix.'requests.create',$p->slug) }}" @selected($slug===$p->slug)>{{ $p->other_form['name_'.$lang] }}</option>
 @endforeach
-</select></label>
+</select></x-storefront.request-field>
 <noscript>@foreach($pages as $p)<p><a href="{{ route($prefix.'requests.create',$p->slug) }}">{{ $p->other_form['name_'.$lang] }}</a></p>@endforeach</noscript>
 </div>
 <form method="post" action="{{ route($prefix.'other.store',$slug) }}" data-other-form>
@@ -26,36 +26,36 @@ $value=fn($key)=>is_string(old($key))?old($key):'';
 <input hidden name="website" tabindex="-1" autocomplete="off">
 @if($errors->any())<div role="alert" class="et-form-error">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 @if($type==='battery')
-<label>{{ __('other.detail_battery') }}<select name="detail" required><option value="">—</option>@foreach(['change','test','start'] as $key)<option value="{{ $key }}" @selected(old('detail')===$key)>{{ __('other.'.$key) }}</option>@endforeach</select></label>
+<x-storefront.request-field :label="__('other.detail_battery')" required><select class="et-select" name="detail" required @error('detail') aria-invalid="true" @enderror><option value="">—</option>@foreach(['change','test','start'] as $key)<option value="{{ $key }}" @selected(old('detail')===$key)>{{ __('other.'.$key) }}</option>@endforeach</select></x-storefront.request-field>
 @elseif(in_array($type,['lights','diagnosis']))
-<label>{{ __('other.detail_'.$type) }}<textarea required name="detail" maxlength="600">{{ $value('detail') }}</textarea></label>
+<x-storefront.request-field :label="__('other.detail_'.$type)" required><textarea class="et-textarea" required name="detail" maxlength="600" @error('detail') aria-invalid="true" @enderror>{{ $value('detail') }}</textarea></x-storefront.request-field>
 @endif
 @foreach($form['questions'] as $i=>$q)
-<label>{{ $q[$lang] }}<input name="answers[{{ $i }}]" maxlength="400" required value="{{ $value('answers.'.$i) }}"></label>
+<x-storefront.request-field :label="$q[$lang]" required><input class="et-input" name="answers[{{ $i }}]" maxlength="400" required value="{{ $value('answers.'.$i) }}" @error('answers.'.$i) aria-invalid="true" @enderror></x-storefront.request-field>
 @endforeach
-<label>{{ __('other.plate') }}<input required name="registration_number" maxlength="32" value="{{ $value('registration_number') }}"></label>
+<x-storefront.request-field :label="__('other.plate')" required><input class="et-input" required name="registration_number" maxlength="32" value="{{ $value('registration_number') }}" @error('registration_number') aria-invalid="true" @enderror></x-storefront.request-field>
 @if($type==='oil')
 @include('storefront.requests.partials.oil-vehicle')
 @endif
-<label>{{ __('booking.fulfilment') }}<select name="fulfilment">@foreach($places as $p)<option value="{{ $p }}" @selected($place===$p)>{{ __('other.'.$p) }}</option>@endforeach</select></label>
+<x-storefront.request-field :label="__('booking.fulfilment')"><select class="et-select" name="fulfilment" @error('fulfilment') aria-invalid="true" @enderror>@foreach($places as $p)<option value="{{ $p }}" @selected($place===$p)>{{ __('other.'.$p) }}</option>@endforeach</select></x-storefront.request-field>
 @if(in_array('mobile',$places))
 @if($type==='oil')
 <p class="et-alert et-alert--info" role="status" data-garage-note>{{ __('other.garage_only') }}</p>
-<label data-mobile>{{ __('other.garage') }}<select name="garage"><option value="">—</option>@foreach(['yes','no'] as $key)<option value="{{ $key }}" @selected(old('garage')===$key)>{{ __('other.'.$key) }}</option>@endforeach</select></label>
+<x-storefront.request-field data-mobile :label="__('other.garage')"><select class="et-select" name="garage" @error('garage') aria-invalid="true" @enderror><option value="">—</option>@foreach(['yes','no'] as $key)<option value="{{ $key }}" @selected(old('garage')===$key)>{{ __('other.'.$key) }}</option>@endforeach</select></x-storefront.request-field>
 @endif
-<label data-mobile>{{ __('booking.address') }}<input name="address" autocomplete="street-address" maxlength="255" value="{{ $value('address') }}"></label>
+<x-storefront.request-field data-mobile :label="__('booking.address')"><input class="et-input" name="address" autocomplete="street-address" maxlength="255" value="{{ $value('address') }}" @error('address') aria-invalid="true" @enderror></x-storefront.request-field>
 @endif
 @if($type==='oil')
 <fieldset>@foreach(['air','cabin','fuel'] as $filter)
 <label class="et-other-check"><input type="checkbox" name="filters[]" value="{{ $filter }}" @checked(in_array($filter,(array)old('filters',[]),true))>{{ __('other.'.$filter) }}</label>
 @endforeach<small>{{ __('other.extras') }}</small></fieldset>
 @endif
-<label>{{ __('booking.date') }}<input required name="preferred_date" type="date" min="{{ now('Europe/Oslo')->toDateString() }}" value="{{ $value('preferred_date') }}"><small>{{ __('other.date_hint') }}</small></label>
+<x-storefront.request-field :label="__('booking.date')" required><input class="et-input" required name="preferred_date" type="date" min="{{ now('Europe/Oslo')->toDateString() }}" value="{{ $value('preferred_date') }}" aria-describedby="other-date-hint" @error('preferred_date') aria-invalid="true" @enderror><small id="other-date-hint">{{ __('other.date_hint') }}</small></x-storefront.request-field>
 @foreach(['name'=>'text','phone'=>'tel','email'=>'email'] as $key=>$input)
-<label>{{ __('booking.'.$key) }} @if($key==='email')({{ __('other.optional') }})@endif
-<input name="{{ $key }}" type="{{ $input }}" autocomplete="{{ $key==='phone'?'tel':$key }}" @required($key!=='email') value="{{ $value($key) }}"></label>
+<x-storefront.request-field :label="__('booking.'.$key).($key==='email'?' ('.__('other.optional').')':'')" :required="$key!=='email'">
+<input class="et-input" name="{{ $key }}" type="{{ $input }}" autocomplete="{{ $key==='phone'?'tel':$key }}" @required($key!=='email') value="{{ $value($key) }}" @error($key) aria-invalid="true" @enderror></x-storefront.request-field>
 @endforeach
-<label>{{ __('booking.note') }} ({{ __('other.optional') }})<textarea name="note" maxlength="1200">{{ $value('note') }}</textarea></label>
+<x-storefront.request-field :label="__('booking.note').' ('.__('other.optional').')'"><textarea class="et-textarea" name="note" maxlength="1200" @error('note') aria-invalid="true" @enderror>{{ $value('note') }}</textarea></x-storefront.request-field>
 <div aria-live="polite">
 @foreach($quotes as $p=>$quote)
 <section class="et-other-price" data-other-place="{{ $p }}">

@@ -19,36 +19,37 @@ test('oil page shares the home display type and keeps booking and telephone acti
     await expect(page.getByTestId('service-hero-call')).toHaveAttribute('href',/^tel:/);
 });
 
-test('oil photos alternate; hover keeps the layout still and answers open on deliberate keyboard action', async ({ page, isMobile }, testInfo) => {
+test('oil descriptions stay visible beside alternating photos; individual FAQs toggle by keyboard or click, never hover', async ({ page, isMobile }, testInfo) => {
     test.skip(isMobile);
 
     await page.goto('/oljeskift-tromso');
     const pairs = page.locator('[data-oil-pair]');
     const first = pairs.first();
     const second = pairs.nth(1);
-    const answer = first.locator('.et-oil-pair__answer');
     const photo = first.locator('img');
-    const summary = first.locator('summary');
     const left = (locator: ReturnType<typeof page.locator>) => locator.evaluate((element) => element.getBoundingClientRect().left);
 
-    await expect(answer).toBeHidden();
-    expect(await left(photo)).toBeGreaterThan(await left(summary));
-    expect(await left(second.locator('img'))).toBeLessThan(await left(second.locator('summary')));
-    await photo.hover();
-    await expect(answer).toBeHidden();
-    if (process.env.PLAYWRIGHT_CAPTURE_OIL === '1') {
-        await page.screenshot({ path: testInfo.outputPath('oil-desktop-questions.png') });
+    for (const answer of await pairs.locator('.et-oil-pair__copy > .et-oil-pair__answer').all()) {
+        await expect(answer).toBeVisible();
     }
-    await page.mouse.move(0, 0);
+    expect(await left(photo)).toBeGreaterThan(await left(first.getByRole('heading')));
+    expect(await left(second.locator('img'))).toBeLessThan(await left(second.getByRole('heading')));
+    await photo.hover();
+    await expect(first.locator('.et-oil-pair__answer')).toBeVisible();
+    if (process.env.PLAYWRIGHT_CAPTURE_OIL === '1') {
+        await page.screenshot({ path: testInfo.outputPath('oil-desktop-description.png') });
+    }
+    const faqs = page.locator('.et-oil-faq');
+    const summary = faqs.first().locator('summary');
+    const answer = faqs.first().locator('.et-oil-pair__answer');
+    await summary.hover();
     await expect(answer).toBeHidden();
-
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(answer).toBeVisible();
     await page.keyboard.press('Space');
     await expect(answer).toBeHidden();
-    const faqs = page.locator('.et-oil-faq');
-    await faqs.first().locator('summary').click();
+    await summary.click();
     await expect(faqs.first()).toHaveAttribute('open', '');
     await expect(faqs.nth(1)).not.toHaveAttribute('open', '');
     await expect(page.getByTestId('service-final-request')).toHaveAttribute('href', /\/tjenester\/oljeskift\/foresporsel$/);
@@ -60,7 +61,7 @@ test('oil photos alternate; hover keeps the layout still and answers open on del
     }
 });
 
-test('phone shows question and photo in sequence and tapping opens the answer before the photo', async ({ page, isMobile }, testInfo) => {
+test('phone shows each description before its photo and tapping opens only the chosen FAQ', async ({ page, isMobile }, testInfo) => {
     test.skip(!isMobile);
 
     for (const width of [390, 320]) {
@@ -69,22 +70,24 @@ test('phone shows question and photo in sequence and tapping opens the answer be
         const pairs = page.locator('[data-oil-pair]');
         const first = pairs.first();
         const second = pairs.nth(1);
-        const firstQuestion = first.locator('summary');
         const firstAnswer = first.locator('.et-oil-pair__answer');
         const top = (locator: ReturnType<typeof page.locator>) => locator.evaluate((element) => element.getBoundingClientRect().top);
 
-        await expect(firstAnswer).toBeHidden();
-        expect(await top(firstQuestion)).toBeLessThan(await top(first.locator('img')));
-        expect(await top(first.locator('img'))).toBeLessThan(await top(second.locator('summary')));
-        expect(await top(second.locator('summary'))).toBeLessThan(await top(second.locator('img')));
-        await firstQuestion.tap();
         await expect(firstAnswer).toBeVisible();
+        expect(await top(first.getByRole('heading'))).toBeLessThan(await top(firstAnswer));
         expect(await top(firstAnswer)).toBeLessThan(await top(first.locator('img')));
+        expect(await top(first.locator('img'))).toBeLessThan(await top(second.getByRole('heading')));
+        const faq = page.locator('.et-oil-faq').first();
+        const answer = faq.locator('.et-oil-pair__answer');
+        await expect(answer).toBeHidden();
+        await faq.locator('summary').tap();
+        await expect(answer).toBeVisible();
+        await expect(page.locator('.et-oil-faq[open]')).toHaveCount(1);
         if (process.env.PLAYWRIGHT_CAPTURE_OIL === '1') {
             await page.screenshot({ path: testInfo.outputPath(`oil-mobile-${width}-open.png`) });
         }
-        await firstQuestion.tap();
-        await expect(firstAnswer).toBeHidden();
+        await faq.locator('summary').tap();
+        await expect(answer).toBeHidden();
         await expectNoGlobalOverflow(page);
     }
 });
