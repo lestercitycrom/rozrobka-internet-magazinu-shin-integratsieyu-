@@ -13,6 +13,8 @@ class ContentPage extends Model
     /** @var list<string> */
     public const ROUTABLE_SLUGS = ['om-oss', 'kontakt', 'personvern', 'kjopsvilkar'];
 
+    public const ABOUT_MEDIA_FIELDS = ['hero_media_asset_id' => 'hero', 'about_story_media_asset_id' => 'about_story'];
+
     protected function casts(): array
     {
         return ['sort_order' => 'integer', 'publication_status' => ContentPageStatus::class];

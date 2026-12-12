@@ -8,6 +8,7 @@ use App\Modules\ServiceBooking\Models\BookingBlackout;
 use App\Modules\ServiceBooking\Models\BookingScheduleInterval;
 use App\Modules\ServiceBooking\Models\ServiceRequest;
 use Carbon\CarbonImmutable;
+use Database\Seeders\StagingSeasonalScheduleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 
@@ -49,12 +50,14 @@ function calendarInterval(CarbonImmutable $date, array $overrides = []): Booking
 function calendarPayload(CarbonImmutable $date, array $overrides = []): array
 {
     return [
+        'seasonal_version' => app(\App\Modules\ServiceBooking\SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'submission_token' => (string) Str::uuid(),
         'fulfilment' => 'workshop',
         'preferred_date' => $date->format('Y-m-d'),
         'preferred_window' => 'Ettermiddag',
         'car_count' => 1,
         'vehicle' => 'Volvo XC60',
+        'registration_number' => 'AB12345',
         'vehicle_type' => 'passenger',
         'rim_band' => 'r16-r18',
         'storage_plan' => 'none',
@@ -92,25 +95,26 @@ test('availability follows weekday location and blackout ranges', function (): v
 
 test('a claimed slot cannot exceed capacity and cancelling releases it', function (): void {
     $date = calendarDate();
-    calendarInterval($date);
+    calendarInterval($date, ['slot_minutes' => 20]);
     $slot = $this->getJson('/booking/availability?date='.$date->format('Y-m-d').'&fulfilment=workshop')->json('slots.0');
 
     $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, [
-        'booking_slot_key' => $slot['key'],
+        'seasonal_time' => $slot['key'],
         'preferred_window' => null,
     ]))->assertRedirect();
 
     $stored = ServiceRequest::query()->firstOrFail();
     expect($stored->booking_slot_key)->toBe($slot['key'])
         ->and($stored->booking_starts_at->utc()->format('Y-m-d H:i'))->toBe($date->setTime(9, 0)->utc()->format('Y-m-d H:i'))
-        ->and($stored->preferred_window)->toBe('09:00–09:30');
+        ->and($stored->preferred_window)->toBe('09:00–09:20');
 
     $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, [
-        'booking_slot_key' => $slot['key'],
+        'seasonal_time' => $slot['key'],
         'preferred_window' => null,
     ]))->assertSessionHasErrors('booking_slot_key');
     expect(ServiceRequest::query()->count())->toBe(1);
 
+    $this->get(route('storefront.requests.thanks', $stored->reference))->assertOk()->assertSee('Ringvegen 200')->assertSee('10–15')->assertSee('50 %');
     $stored->update(['status' => ServiceRequestStatus::Cancelled]);
     $this->getJson('/booking/availability?date='.$date->format('Y-m-d').'&fulfilment=workshop')
         ->assertOk()->assertJsonPath('slots.0.key', $slot['key']);
@@ -121,11 +125,11 @@ test('forged or omitted slots are rejected whenever that location has a configur
     calendarInterval($date);
 
     $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, [
-        'booking_slot_key' => null,
-    ]))->assertSessionHasErrors('booking_slot_key');
+        'seasonal_time' => null,
+    ]))->assertSessionHasErrors('seasonal_time');
 
     $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, [
-        'booking_slot_key' => 'b1-999-'.$date->format('Ymd').'-0900',
+        'seasonal_time' => 'b1-999-'.$date->format('Ymd').'-0900',
         'preferred_window' => null,
     ]))->assertSessionHasErrors('booking_slot_key');
 
@@ -137,32 +141,26 @@ test('without a configured calendar the request offers a structured unconfirmed 
 
     $this->get('/tjenester/calendar-seasonal/foresporsel')
         ->assertOk()
-        ->assertSee('data-booking-period', false)
-        ->assertSee('name="booking_mode"', false)
-        ->assertSee('name="preferred_time_start"', false)
-        ->assertSee('name="preferred_time_end"', false);
+        ->assertSee('name="seasonal_time"', false);
 
     $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, [
-        'booking_mode' => 'period',
-        'preferred_window' => null,
-    ]))->assertSessionHasErrors(['preferred_time_start', 'preferred_time_end']);
+        'seasonal_time' => '12:00-15:00',
+    ]))->assertSessionHasErrors('seasonal_time');
 
     $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, [
-        'booking_mode' => 'period',
-        'preferred_time_start' => '12:00',
-        'preferred_time_end' => '15:00',
+        'seasonal_time' => '12:00-17:00',
     ]))
         ->assertRedirect();
     expect(ServiceRequest::query()->firstOrFail()->booking_slot_key)->toBeNull()
-        ->and(ServiceRequest::query()->firstOrFail()->preferred_window)->toBe('12:00–15:00');
+        ->and(ServiceRequest::query()->firstOrFail()->preferred_window)->toBe('12:00–17:00');
 });
 
 test('the same submission token is idempotent and consumes capacity only once', function (): void {
     $date = calendarDate();
-    calendarInterval($date, ['capacity' => 1]);
+    calendarInterval($date, ['capacity' => 1, 'slot_minutes' => 20]);
     $slotKey = $this->getJson('/booking/availability?date='.$date->format('Y-m-d').'&fulfilment=workshop')->json('slots.0.key');
     $token = (string) Str::uuid();
-    $payload = calendarPayload($date, ['submission_token' => $token, 'booking_slot_key' => $slotKey, 'preferred_window' => null]);
+    $payload = calendarPayload($date, ['submission_token' => $token, 'seasonal_time' => $slotKey, 'preferred_window' => null]);
 
     $first = $this->post('/tjenester/calendar-seasonal/foresporsel', $payload)->assertRedirect();
     $second = $this->post('/tjenester/calendar-seasonal/foresporsel', $payload)->assertRedirect();
@@ -180,7 +178,41 @@ test('availability and manual fallback are translated in the Russian QA route', 
     $this->get('/ru/tjenester/calendar-seasonal/foresporsel')
         ->assertOk()
         ->assertSee('Свободное время')
-        ->assertSee('data-booking-availability', false);
+        ->assertSee('data-seasonal-availability', false);
     $this->getJson('/ru/booking/availability?date='.$date->format('Y-m-d').'&fulfilment=workshop')
         ->assertOk()->assertJsonPath('configured', true)->assertJsonCount(4, 'slots');
+});
+
+test('staging hours are editable, never reseeded over edits and closures cannot be bypassed', function (): void {
+    $this->seed(StagingSeasonalScheduleSeeder::class);
+    $date = calendarDate();
+    $url = '/booking/availability?seasonal=1&date='.$date->toDateString().'&fulfilment=';
+    $this->getJson($url.'workshop')->assertJsonCount(24, 'slots')->assertJsonPath('slots.12.label', '13:00–13:20');
+    $this->getJson($url.'mobile')->assertJsonCount(3, 'slots')->assertJsonPath('slots.2.label', '17:00–20:00 · +20 % Kveldstillegg');
+    BookingScheduleInterval::where('weekday', 1)->where('location', 'workshop')->update(['is_active' => false]);
+    $this->seed(StagingSeasonalScheduleSeeder::class);
+    expect(BookingScheduleInterval::count())->toBe(25);
+    $this->getJson($url.'workshop')->assertJsonCount(0, 'slots');
+    $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, ['seasonal_time' => '08:00-12:00']))
+        ->assertSessionHasErrors('seasonal_time');
+    BookingBlackout::create(['location' => 'mobile', 'is_active' => true, 'reason' => 'Closed',
+        'starts_at' => $date->setTime(17, 0)->utc(), 'ends_at' => $date->setTime(20, 0)->utc()]);
+    $this->getJson($url.'mobile')->assertJsonCount(2, 'slots');
+    $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, [
+        'fulfilment' => 'mobile', 'address' => 'Example 1', 'seasonal_time' => '17:00-20:00',
+    ]))->assertSessionHasErrors('seasonal_time');
+    expect(ServiceRequest::count())->toBe(0);
+});
+
+test('replacing workshop hours cannot reopen an overlapping appointment', function (): void {
+    $date = calendarDate();
+    $old = calendarInterval($date, ['slot_minutes' => 20]);
+    $url = '/booking/availability?seasonal=1&fulfilment=workshop&date='.$date->toDateString();
+    $slot = $this->getJson($url)->json('slots.0.key');
+    $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date, ['seasonal_time' => $slot]))->assertSessionHasNoErrors();
+    $old->update(['is_active' => false]);
+    $replacement = calendarInterval($date, ['start_time' => '09:10', 'slot_minutes' => 20]);
+    $this->getJson($url)->assertJsonPath('slots.0.label', '09:30–09:50');
+    $forged = 'b1-'.$replacement->id.'-'.$date->format('Ymd').'-0910';
+    $this->post('/tjenester/calendar-seasonal/foresporsel', calendarPayload($date,['seasonal_time' => $forged]))->assertSessionHasErrors('booking_slot_key');
 });

@@ -239,7 +239,8 @@ test('mobile booking steps preserve values and contain fields without final subm
     await page.getByTestId('seasonal-step-location').locator('[data-booking-next]').click();
     const vehicle = page.getByTestId('seasonal-step-vehicle-storage');
     await expect(vehicle).toBeVisible();
-    await page.locator('[name="vehicles[0][vehicle]"]').fill('Volvo XC60');
+    await page.locator('[name="vehicles[0][registration_number]"]').fill('EV12345');
+    await page.locator('[name="vehicles[0][known]"]').selectOption('yes');
     await page.locator('[name="vehicles[0][rim_band]"]').selectOption('r16-r18');
     await expectContainedFields(page);
     await vehicle.locator('[data-booking-back]').click();

@@ -16,7 +16,7 @@ const viewports = [
 
 const evidenceRoot = path.resolve(process.cwd(), '..', 'evidence', 'issue-30');
 
-test('home hero keeps full-area media and primary paths clear at every required viewport', async ({ page }, testInfo) => {
+test('home hero blends the photo behind only part of the mobile heading and keeps desktop full-area media', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'buyer-desktop', 'One serial viewport matrix is sufficient');
     test.setTimeout(180_000);
 
@@ -26,6 +26,10 @@ test('home hero keeps full-area media and primary paths clear at every required 
     for (const viewport of viewports) {
         await page.setViewportSize(viewport);
         await page.goto('/');
+        // The separate first-visit cookie panel occupies its own vertical space.
+        if (viewport === viewports[0]) {
+            await page.getByTestId('cookie-banner').locator('[data-cookie-choice="deny"]').click();
+        }
         const hero = page.getByTestId('home-hero');
         const picture = hero.locator(':scope > picture');
         const media = hero.locator('.et-v3-hero__photo');
@@ -68,6 +72,7 @@ test('home hero keeps full-area media and primary paths clear at every required 
         const pictureBox = await picture.boundingBox();
         const finderBox = await finder.boundingBox();
         const contentBox = await content.boundingBox();
+        const headingBox = await heading.boundingBox();
         const actionBox = await primaryAction.boundingBox();
         const headingLines = await heading.evaluate((element) => {
             const style = getComputedStyle(element);
@@ -103,6 +108,7 @@ test('home hero keeps full-area media and primary paths clear at every required 
         expect(pictureBox).not.toBeNull();
         expect(finderBox).not.toBeNull();
         expect(contentBox).not.toBeNull();
+        expect(headingBox).not.toBeNull();
         expect(actionBox).not.toBeNull();
         expect(overlapArea(finderBox!, contentBox!)).toBe(0);
         expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(viewport.height);
@@ -132,9 +138,10 @@ test('home hero keeps full-area media and primary paths clear at every required 
             expect(finderBox!.y + finderBox!.height).toBeLessThanOrEqual(viewport.height);
             await expect(finder.locator('input[name="registration"]')).toBeInViewport();
         } else if (viewport.width <= 767) {
-            expect(pictureBox!.height).toBeGreaterThanOrEqual(180);
-            expect(pictureBox!.height).toBeLessThanOrEqual(220);
-            expect(contentBox!.y).toBeGreaterThanOrEqual(pictureBox!.y + pictureBox!.height - 1);
+            const photoEnd = pictureBox!.y + pictureBox!.height;
+            expect(photoEnd - headingBox!.y).toBeGreaterThan(24);
+            expect(photoEnd).toBeLessThan(headingBox!.y + headingBox!.height);
+            expect(actionBox!.y).toBeGreaterThan(photoEnd);
             expect(actionBox!.y).toBeLessThan(finderBox!.y);
             expect(finderBox!.y).toBeGreaterThanOrEqual(contentBox!.y + contentBox!.height - 1);
         }

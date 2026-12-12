@@ -3,6 +3,11 @@
         <a class="text-sm underline underline-offset-4 hover:text-easytire-brand focus:outline-2 focus:outline-offset-2 focus:outline-easytire-brand" href="{{ route('admin.services.index') }}">← {{ __('admin.services.title') }}</a>
         <h1 class="text-3xl font-semibold">{{ $page->exists ? __('admin.services.edit') : __('admin.services.new') }}</h1>
 
+        @if(auth()->user()->isOwner() && $page->exists && $page->supportsOtherForm())
+            <a class="et-btn et-btn--outline" href="{{ route('admin.other.edit',$page) }}">{{ __('other_admin.title') }}</a>
+        @elseif(auth()->user()->isOwner() && !$page->exists)
+            <p>{{ __('other_admin.create_hint') }}</p>
+        @endif
         @if (session('status'))
             <p class="border-l-4 border-easytire-brand bg-easytire-brand-soft p-3 text-sm">{{ session('status') }}</p>
         @endif
@@ -31,6 +36,7 @@
                     @if ($locale === 'ru') <p class="text-sm text-easytire-muted">{{ __('admin.services.ru_hint') }}</p> @endif
                     <p class="text-sm text-easytire-muted">{{ __('admin.services.markdown_hint') }}</p>
                     @foreach (['title', 'excerpt', 'body', 'seo_title', 'seo_description'] as $name)
+                        @continue($name === 'body' && ! empty($oilDetails[$locale]['blocks']))
                         @php($field = $name.'_'.$locale)
                         <label class="block text-sm font-medium">{{ __('admin.services.'.$name) }}
                             @if (in_array($name, ['excerpt', 'body', 'seo_description'], true))
@@ -40,6 +46,9 @@
                             @endif
                         </label>
                     @endforeach
+                    @if (isset($oilDetails[$locale]))
+                        @include('admin.services._oil-content', ['details' => $oilDetails[$locale]])
+                    @endif
                 </section>
             @endforeach
             <button class="bg-easytire-brand px-5 py-3 text-sm font-semibold text-white hover:bg-easytire-brand-strong focus:outline-2 focus:outline-offset-2 focus:outline-easytire-brand">{{ __('admin.services.save') }}</button>

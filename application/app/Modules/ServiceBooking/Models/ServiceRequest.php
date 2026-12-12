@@ -13,11 +13,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
+    'other_quote',
     'reference', 'submission_token', 'locale', 'source', 'created_by_user_id', 'client_id', 'service_slug', 'service_variant', 'fulfilment', 'assigned_van', 'preferred_date',
     'preferred_window', 'preferred_period_starts_at', 'preferred_period_ends_at', 'booking_schedule_interval_id', 'booking_slot_key', 'booking_starts_at', 'booking_ends_at',
     'vehicle', 'registration_number', 'tire_size', 'wheel_count', 'dekkhotell', 'dekkhotell_already_stored', 'dekkhotell_number',
     'additional_services',
-    'vehicles', 'quote_min_minor', 'quote_max_minor', 'quote_currency',
+    'vehicles', 'quote_min_minor', 'quote_max_minor', 'quote_currency', 'wheel_labour_details',
     'name', 'email', 'phone', 'phone_normalized', 'address', 'district', 'note', 'status', 'admin_note', 'consent_at',
 ])]
 class ServiceRequest extends Model
@@ -37,6 +38,8 @@ class ServiceRequest extends Model
             'vehicles' => 'array',
             'quote_min_minor' => 'integer',
             'quote_max_minor' => 'integer',
+            'wheel_labour_details' => 'array',
+            'other_quote' => 'array',
             'consent_at' => 'datetime',
             'source' => ServiceRequestSource::class,
             'status' => ServiceRequestStatus::class,

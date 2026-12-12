@@ -10,6 +10,7 @@ use App\Modules\Catalog\Models\SupplierSku;
 use App\Modules\Commerce\Enums\ServiceAddonApplicability;
 use App\Modules\Commerce\Enums\ServiceAddonBillingMode;
 use App\Modules\Commerce\Models\ServiceAddon;
+use App\Modules\Content\Models\HomepagePromotion;
 use App\Modules\Content\Models\MediaAsset;
 use App\Modules\Content\Models\MediaAssignment;
 use App\Modules\Content\Models\StorefrontSettings;
@@ -44,15 +45,41 @@ class E2eStorefrontSeeder extends Seeder
             ContentPageSeeder::class,
             ServicePageSeeder::class,
             SeoServicePageSeeder::class,
+            OtherServiceFormSeeder::class,
             CustomerWordingCorrectionSeeder::class,
             HomepageContentSeeder::class,
             CustomerHomepageCollectionsSeeder::class,
             PublicServicePriceSeeder::class,
             CustomerHomepageCompositionSeeder::class,
+            HotelLocationPriceSeeder::class,
+            WheelLabourPriceSeeder::class,
             ServiceAddonSeeder::class,
             E2eBookingCalendarSeeder::class,
         ]);
+        // The carousel suites require four cards independently of the day
+        // the test-only storefront runs.
+        HomepagePromotion::query()
+            ->whereIn('content_key', ['issue-46-offer-early-booking', 'issue-46-offer-hotel-collection'])
+            ->whereNotNull('manifest_hash')
+            ->update(['starts_on' => null, 'ends_on' => null]);
+
+        // The carousel fixture is editorial only; it must not enable a live
+        // seasonal discount or disappear because its historic deadline passed.
+        if (! HomepagePromotion::withTrashed()->where('content_key', 'e2e-carousel-early-booking')->exists()) {
+            HomepagePromotion::where('content_key', 'issue-46-offer-early-booking')
+                ->whereNotNull('manifest_hash')->update(['content_key' => 'e2e-carousel-early-booking']);
+        }
+
         $this->seedHomepageVideoFixture();
+
+        // Synthetic rows only; these never run in production or contact an oil provider.
+        foreach ([['qa-fill', 'QA-16', 4255], ['qa-unknown', 'QA-20', null]] as [$id, $engine, $volume]) {
+            DB::table('oil_catalog_vehicles')->updateOrInsert(['id' => $id], [
+                'make_id' => 900001, 'make_name' => 'QA Motors', 'model_id' => 900002, 'model_name' => 'Example',
+                'type_name' => '1.6', 'year_start' => 2004, 'year_end' => 2007, 'engine_code' => $engine,
+                'power_kw' => 94, 'fuel' => 'Diesel', 'service_fill_ml' => $volume,
+            ]);
+        }
 
         if (config('ndi_api.sandbox.enabled')) {
             app(NdiSandboxCatalogManager::class)->refresh();

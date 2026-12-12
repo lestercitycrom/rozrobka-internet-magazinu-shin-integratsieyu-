@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Content\AboutPageEditorial;
 use App\Modules\Content\Enums\ContentPageStatus;
 use App\Modules\Content\Models\ContentPage;
 use Illuminate\Database\Seeder;
@@ -64,7 +65,7 @@ MD;
             }
 
             if ($page->exists
-                && ($page->publication_status !== ContentPageStatus::Draft
+                && ($slug === 'om-oss' || $page->publication_status !== ContentPageStatus::Draft
                     || mb_strlen(trim((string) $page->body_nb)) >= 200)
             ) {
                 continue;
@@ -85,41 +86,11 @@ MD;
                 'sort_order' => 10,
                 'publication_status' => ContentPageStatus::Published,
                 'title_nb' => 'Om EasyTire',
-                'excerpt_nb' => 'Et lokalt bil- og dekkteam i Tromsø med dekkskift hjemme hos deg og eget verksted.',
-                'body_nb' => <<<'MD'
-EasyTire er den spesialiserte bil- og dekkavdelingen i **EasyTask AS**, org.nr. **934 860 187**.
-
-Vi hjelper privatpersoner og bedrifter med dekkskift, dekkhotell, dekk og felger og praktiske biltjenester i Tromsø. Dekkskift kan utføres hjemme hos deg, på jobb eller på verkstedet når forholdene gjør det mulig.
-
-Målet vårt er enkelt: kort vei fra spørsmål til et tydelig svar, ordentlig arbeid og en pris som er avklart før avtalen inngås.
-
-## Lokalt team og ekte verksted
-
-EasyTire drives av mennesker du kan ringe og møte. Vi bruker egne bilder fra arbeidshverdagen og viser bare tjenester som faktisk kan følges opp av teamet.
-
-## For privatkunder og bedrifter
-
-Vi tilbyr enkeltbestillinger for privatkunder og tilpassede opplegg for bedrifter med flere biler. EasyTire samarbeider blant annet med Avis og følger opp en bilpark på mer enn 300 biler.
-MD,
+                'body_nb' => AboutPageEditorial::BODY_NB,
                 'meta_title_nb' => 'Om EasyTire | Bil- og dekkteam i Tromsø',
                 'meta_description_nb' => 'Bli kjent med EasyTire, et lokalt bil- og dekkteam i Tromsø med dekkskift hjemme hos deg, verksted og bedriftsløsninger.',
                 'title_ru' => 'О компании EasyTire',
-                'excerpt_ru' => 'Локальная команда автомобильного и шинного сервиса в Тромсё: мобильное обслуживание и собственная мастерская.',
-                'body_ru' => <<<'MD'
-EasyTire — специализированное направление автомобильного и шинного сервиса компании **EasyTask AS**, org.nr. **934 860 187**.
-
-Мы помогаем частным клиентам и компаниям с сезонной заменой колёс, хранением, покупкой шин и дисков и практическими автомобильными услугами в Тромсё. Работы выполняются в мастерской или с выездом, когда условия и характер задачи это позволяют.
-
-Наша цель проста: быстро ответить на вопрос, качественно выполнить работу и согласовать стоимость до подтверждения заказа.
-
-## Локальная команда и настоящая мастерская
-
-В EasyTire работают люди, которым можно позвонить и которых можно встретить лично. На сайте используются реальные фотографии нашей работы.
-
-## Для частных клиентов и компаний
-
-Мы принимаем разовые заказы и разрабатываем решения для корпоративных автопарков. Среди партнёров EasyTire — Avis, для которой команда обслуживает парк более чем из 300 автомобилей.
-MD,
+                'body_ru' => AboutPageEditorial::BODY_RU,
                 'meta_title_ru' => 'О компании EasyTire | Автомобильный и шинный сервис в Тромсё',
                 'meta_description_ru' => 'EasyTire — локальная команда в Тромсё с мобильным сервисом, мастерской и решениями для компаний.',
             ],

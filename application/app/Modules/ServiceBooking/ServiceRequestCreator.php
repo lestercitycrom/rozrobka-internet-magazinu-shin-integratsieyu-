@@ -21,10 +21,11 @@ final class ServiceRequestCreator
         private readonly OutboxPublisher $outbox,
         private readonly CustomerPhoneNormalizer $phones,
         private readonly ServiceRequestChangeRecorder $changes,
+        private readonly WheelLabourRates $wheelRates,
     ) {}
 
     /** @param array<string, mixed> $data */
-    public function createPublic(array $data, string $slug, string $sessionFingerprint, string $locale): ServiceRequest
+    public function createPublic(array $data, string $slug, string $sessionFingerprint, string $locale, ?array $wheelLabourDetails = null, ?array $wheelRateMatrix = null): ServiceRequest
     {
         $data['service_slug'] = $slug;
 
@@ -37,6 +38,8 @@ final class ServiceRequestCreator
             locale: $locale,
             allowUnconfirmed: false,
             notify: true,
+            wheelLabourDetails: $wheelLabourDetails,
+            wheelRateMatrix: $wheelRateMatrix,
         );
     }
 
@@ -148,7 +151,26 @@ final class ServiceRequestCreator
                 $operational = $this->withoutSlot($operational);
             }
 
-            if ($changed) {
+            if ($locked->wheel_labour_details !== null
+                || in_array($locked->service_slug, WheelLabourBooking::SLUGS, true)
+                || in_array($operational['service_slug'], WheelLabourBooking::SLUGS, true)) {
+                $wheelQuoteKeys = ['service_slug', 'service_variant', 'tire_size', 'wheel_count'];
+                $priceInputsChanged = collect(Arr::only($operational, $wheelQuoteKeys))->contains(
+                    fn (mixed $value, string $key): bool => (string) $locked->getAttribute($key) !== (string) $value,
+                );
+                if ($priceInputsChanged) {
+                    $operational = [...$operational, ...(
+                        in_array($operational['service_slug'], WheelLabourBooking::SLUGS, true)
+                            ? $this->wheelQuoteData($operational)
+                            : $this->quoteData($operational)
+                    )];
+                }
+            } elseif ($locked->other_quote !== null) {
+                // Preserve the submitted estimate. A change of service/location needs a fresh quote.
+                if ($locked->fulfilment !== $operational['fulfilment'] || $locked->service_slug !== ($operational['service_slug'] ?? $locked->service_slug)) {
+                    $operational['quote_min_minor']=$operational['quote_max_minor']=null;
+                }
+            } elseif ($changed && $this->seasonalPriceInputsChanged($locked, $operational)) {
                 $operational = [...$operational, ...$this->quoteData($operational)];
             } else {
                 $operational = Arr::except($operational, ['quote_min_minor', 'quote_max_minor', 'quote_currency']);
@@ -175,10 +197,12 @@ final class ServiceRequestCreator
         string $locale,
         bool $allowUnconfirmed,
         bool $notify,
+        ?array $wheelLabourDetails = null,
+        ?array $wheelRateMatrix = null,
     ): ServiceRequest {
         $token = (string) $data['submission_token'];
 
-        return DB::transaction(function () use ($data, $slug, $source, $actor, $sessionFingerprint, $locale, $allowUnconfirmed, $notify, $token): ServiceRequest {
+        return DB::transaction(function () use ($data, $slug, $source, $actor, $sessionFingerprint, $locale, $allowUnconfirmed, $notify, $token, $wheelLabourDetails, $wheelRateMatrix): ServiceRequest {
             $ownsSubmission = DB::table('service_request_submissions')->insertOrIgnore([
                 'token' => $token,
                 'source' => $source->value,
@@ -203,6 +227,9 @@ final class ServiceRequestCreator
                 return ServiceRequest::query()->findOrFail($submission->service_request_id);
             }
 
+            if (!empty($data['seasonal_time'])) {
+                $this->calendar->validateSeasonalTime($data);
+            }
             $operational = $this->preparedOperationalData($data);
             $slot = null;
             $bookingMode = $data['booking_mode'] ?? null;
@@ -226,10 +253,27 @@ final class ServiceRequestCreator
                 $operational = $this->withoutSlot($operational);
             }
 
+            // Lock current tariffs after any wait for the slot. Compare and
+            // calculate from the same snapshot, never from client-supplied sums.
+            $tariffs = null;
+            if ($source === ServiceRequestSource::Public && isset($data['seasonal_time'])) {
+                $tariffs = $this->quotes->tariffs(lock: true);
+                $tariffs->requireCurrent($data['seasonal_version'] ?? null);
+            }
+
             $item = ServiceRequest::create([
                 ...$operational,
-                ...$this->quoteData($operational),
+                ...(in_array($slug, WheelLabourBooking::SLUGS, true)
+                    ? $this->wheelQuoteData($operational, $wheelRateMatrix)
+                    : $this->quoteData($operational, $tariffs)),
+                'wheel_labour_details' => $wheelLabourDetails,
                 'reference' => $this->reference(),
+                ...(!isset($data['_other_quote']) ? [] : [
+                    'other_quote'=>$data['_other_quote'],
+                    'quote_min_minor'=>$data['_other_quote']['total_minor'],
+                    'quote_max_minor'=>$data['_other_quote']['total_minor'],
+                    'quote_currency'=>'NOK',
+                ]),
                 'submission_token' => $token,
                 'locale' => $locale,
                 'source' => $source,
@@ -363,6 +407,15 @@ final class ServiceRequestCreator
             }
         }
 
+        // Admin editors predating per-car extras do not post them. Match by plate,
+        // not position, when the editor removes or reorders vehicles.
+        foreach ($data['vehicles'] ?? [] as $index => $vehicle) {
+            $previous = collect($vehicles)->firstWhere('registration_number', $vehicle['registration_number'] ?? null);
+            if (!empty($previous['addons']) && !isset($vehicle['addons'])) {
+                $data['vehicles'][$index]['addons'] = $previous['addons'];
+            }
+        }
+
         $fullForm = (bool) ($data['operational_form'] ?? false);
         if (! array_key_exists('dekkhotell', $data)) {
             $data['dekkhotell'] = $request->dekkhotell;
@@ -374,17 +427,53 @@ final class ServiceRequestCreator
         return $data;
     }
 
+    private function seasonalPriceInputsChanged(ServiceRequest $stored, array $next): bool
+    {
+        // Storage numbers and contact corrections must not reprice a submitted
+        // order after a tariff change or the end of an early-booking campaign.
+        $basis = static fn (?array $cars): array => array_map(
+            static fn (array $car): array => Arr::only($car, ['vehicle_type', 'rim_band', 'storage_plan', 'addons']),
+            $cars ?? [],
+        );
+
+        return $stored->fulfilment !== $next['fulfilment']
+            || $basis($stored->vehicles) !== $basis($next['vehicles'] ?? null)
+            || $this->evening($stored->preferred_period_starts_at ?? $stored->booking_starts_at)
+                !== $this->evening($next['preferred_period_starts_at'] ?? $next['booking_starts_at'] ?? null);
+    }
+
+    private function evening(?\DateTimeInterface $start): bool
+    {
+        return $start !== null && CarbonImmutable::instance($start)->setTimezone($this->calendar->timezone())->format('H:i') >= '17:00';
+    }
+
     /** @param array<string, mixed> $operational @return array<string, mixed> */
-    private function quoteData(array $operational): array
+    private function quoteData(array $operational, ?SeasonalTariffs $tariffs = null): array
     {
         $quote = filled($operational['vehicles'] ?? null)
-            ? $this->quotes->calculate((string) $operational['fulfilment'], $operational['vehicles'])
+            ? $this->quotes->calculate((string) $operational['fulfilment'], $operational['vehicles'],
+                $this->evening($operational['preferred_period_starts_at'] ?? $operational['booking_starts_at'] ?? null), $tariffs)
             : null;
 
         return [
             'quote_min_minor' => $quote['min_minor'] ?? null,
             'quote_max_minor' => $quote['max_minor'] ?? null,
             'quote_currency' => $quote['currency'] ?? null,
+        ];
+    }
+
+    private function wheelQuoteData(array $operational, ?array $matrix = null): array
+    {
+        $diameter = WheelLabourBooking::diameterFromStoredSize($operational['tire_size'] ?? null);
+        $variant = $operational['service_variant'] ?? '';
+        $amount = $diameter !== null && (WheelLabourBooking::VARIANTS[$variant] ?? null) === $operational['service_slug']
+            ? $this->wheelRates->amount($matrix ?? $this->wheelRates->matrix(), $variant, $diameter, (int) ($operational['wheel_count'] ?? 0))
+            : null;
+
+        return [
+            'quote_min_minor' => $amount,
+            'quote_max_minor' => $amount,
+            'quote_currency' => $amount === null ? null : 'NOK',
         ];
     }
 
@@ -652,6 +741,7 @@ final class ServiceRequestCreator
             'quote_min_minor' => $item->quote_min_minor,
             'quote_max_minor' => $item->quote_max_minor,
             'currency' => $item->quote_currency,
+            ...(($item->other_quote['type'] ?? null) === 'oil' ? ['other_quote' => $item->other_quote] : []),
         ];
     }
 }

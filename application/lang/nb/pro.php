@@ -81,6 +81,7 @@ return [
         'services_all' => 'Se alle tjenester',
         'services_empty' => 'Tjenestene publiseres når innholdet er klart.',
         'service_link' => 'Les mer',
+        'service_book_now' => 'Bestill nå',
         'process_kicker' => 'Slik fungerer det',
         'process_title' => 'Fra behov til bekreftet avtale.',
         'process_1_title' => 'Velg sted og bil',

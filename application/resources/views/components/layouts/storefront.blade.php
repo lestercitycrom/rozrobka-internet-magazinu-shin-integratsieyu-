@@ -141,7 +141,7 @@
             [
                 'label' => __('pro.nav.tyres_wheels_group'),
                 'children' => [
-                    ['href' => route($seasonalRequestRoute, ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'mobile']), 'label' => __('pro.nav.home_service')],
+                    ['href' => $seasonalHref, 'label' => __('pro.nav.home_service')],
                     ['href' => route($seasonalRequestRoute, ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'workshop']), 'label' => __('pro.nav.workshop_service')],
                     ['href' => $hotelHref, 'label' => __('pro.nav.hotel')],
                     ['href' => $serviceDestination('omlegging-balansering', 'service-mounting-balancing'), 'label' => __('pro.nav.mounting_balancing')],
@@ -155,8 +155,9 @@
                 'label' => __('pro.nav.car_services_group'),
                 'children' => [
                     ['href' => $serviceDestination('oljeskift', 'service-oil-change'), 'label' => __('pro.nav.oil_change')],
-                    ['href' => $serviceDestination('interiorrens', 'service-interior-cleaning'), 'label' => __('pro.nav.interior_cleaning')],
-                    ['href' => $serviceDestination('polering-lakkorrigering', 'service-polishing-paint'), 'label' => __('pro.nav.polishing_paint')],
+                    ['href' => route($routePrefix.'easybps').'#interior', 'label' => __('pro.nav.interior_cleaning')],
+                    ['href' => route($routePrefix.'easybps').'#polishing', 'label' => __('pro.nav.polishing_paint')],
+                    ['href' => route($routePrefix.'easybps'), 'label' => 'EasyBPS'],
                     ['href' => $serviceDestination('bilbatteri', 'service-battery'), 'label' => __('pro.nav.battery')],
                     ['href' => $serviceDestination('lyspaerer-viskerblad', 'service-lights-wipers'), 'label' => __('pro.nav.lights_wipers')],
                     ['href' => $serviceDestination('utelasing-bil', 'service-lockout'), 'label' => __('pro.nav.lockout')],

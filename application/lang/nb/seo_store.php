@@ -5,6 +5,8 @@ return [
     'description' => 'Kjøp sommerdekk, vinterdekk, piggdekk, felger og komplette hjul online hos EasyTire. Finn produkter som passer bilen, og bestill med montering i Tromsø.',
     'heading' => 'Dekk og felger til bilen din',
     'lead' => 'Finn riktige dekk, felger og komplette hjul til bilen din. Søk med registreringsnummer eller velg kjent dimensjon, sammenlign produkter og bestill enkelt online.',
+    'finder_cta' => 'Finn dekk til bilen',
+    'wheels_cta' => 'Se felger',
     'categories_kicker' => 'Nettbutikk',
     'categories_title' => 'Velg det du trenger',
     'categories_lead' => 'Start med registreringsnummer, eller gå rett til katalogen når du allerede kjenner dimensjonen. Vi kontrollerer alltid passform og tilgjengelighet før ordren fullføres.',

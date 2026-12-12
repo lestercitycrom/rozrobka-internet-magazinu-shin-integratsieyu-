@@ -1,0 +1,60 @@
+/* Prices share a single inset from card title to price rows, action and season note. */
+.et-location-rates, .et-labour {
+    --rate-inset: clamp(1rem, 2.5vw, 2rem);
+    --rate-line: var(--v3-line);
+}
+.storefront .et-rates-title { margin-bottom: var(--et-section-heading-gap); }
+.storefront .et-location-rates, .et-storage-rates, .et-labour-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--et-layout-gap);
+}
+.et-location-rates #price-category-hotel, .et-labour-grid article:last-child { grid-column: 1 / -1; }
+.et-location-rates .et-public-price-group, .et-storage-rates > div, .et-labour-grid article {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.storefront .et-location-rates .et-public-price-group__head {
+    display: grid;
+    gap: .5rem;
+    min-height: 0;
+    padding: var(--rate-inset);
+}
+.et-location-rates .et-public-price-row { padding: 1rem var(--rate-inset); }
+.et-storage-rates { gap: 0; }
+.et-storage-rates > div:only-child { grid-column: 1 / -1; }
+.et-storage-rates > div + div { border-inline-start: 1px solid var(--rate-line); }
+.et-storage-rates .et-h3 { padding: var(--rate-inset) var(--rate-inset) .25rem; }
+.et-rate-action {
+    margin-top: auto;
+    padding: .5rem var(--rate-inset);
+    border-top: 1px solid var(--rate-line);
+}
+.et-storage-note {
+    border-top: 1px solid var(--rate-line);
+    padding: var(--rate-inset);
+    background: var(--et-surface-subtle);
+}
+.et-location-rates #price-category-workshop .et-public-price-row p { color: #ae161b; }
+.et-labour { margin-block: var(--et-section-space); }
+.et-labour > p { margin: .75rem 0 var(--et-section-heading-gap); }
+.et-labour-grid article { gap: 1.25rem; padding: var(--rate-inset); }
+.et-rate-table { margin-top: auto; overflow-x: auto; }
+.et-rate-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.et-rate-table :is(th,td) { padding: .75rem .25rem; text-align: end; border-bottom: 1px solid var(--rate-line); }
+.et-rate-table :is(th,td):first-child { padding-inline-start: 0; text-align: start; }
+.et-rate-table :is(th,td):last-child { padding-inline-end: 0; }
+.storefront .et-pricing-confirmation.et-alert { background: #fff5f2; border-color: #efbdb6; color: #6d201d; margin-block-start: var(--et-section-heading-gap); }
+.storefront .et-pricing-confirmation .et-alert__icon { color: inherit; }
+.et-other-rates { margin-top: var(--et-section-space); padding: clamp(1.5rem, 5vw, 4rem); background: #151515; color: #fff; }
+.storefront .et-other-rates .et-h2 { color: inherit; }
+.et-other-rates p { margin: 1rem 0 1.5rem; max-width: 60ch; }
+@media (max-width: 800px) {
+    .storefront .et-location-rates, .et-storage-rates, .et-labour-grid { grid-template-columns: minmax(0, 1fr); }
+    .et-storage-rates > div + div { border-inline-start: 0; border-top: 1px solid var(--rate-line); }
+}
+@media (max-width: 480px) {
+    .et-rate-table { font-size: var(--et-type-meta); line-height: var(--et-type-meta-leading); }
+    .et-rate-table :is(th,td) { padding-inline: .125rem; }
+}

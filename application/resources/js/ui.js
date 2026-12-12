@@ -1,3 +1,4 @@
+import { seasonalForm } from './seasonal-form.js';
 const one = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -372,208 +373,10 @@ const initBookingFlow = () => {
         // global alert explains that the request needs attention.
         const hasServerErrors = Boolean(one('[data-testid="request-errors"]', root));
         let index = 0;
-        let syncBookingModeForVehicleCount = () => {};
+
         if (hasServerErrors) root.dataset.serverErrors = 'true';
 
-        const availability = one('[data-booking-availability]', root);
-        if (availability) {
-            const slotContainer = one('[data-booking-slots]', availability);
-            const periodContainer = one('[data-booking-period]', availability);
-            const slotSelect = one('[data-booking-slot-select]', availability);
-            const modeSelect = one('[data-public-booking-mode]', root);
-            const periodInputs = all('[name="preferred_time_start"], [name="preferred_time_end"]', periodContainer || availability);
-            const dateInput = one('[name="preferred_date"]', root);
-            const status = one('[data-booking-availability-status]', availability);
-            const timePanel = availability.closest('[data-booking-panel]');
-            const timeNext = one('[data-booking-next]', timePanel);
-            let fetchSequence = 0;
-            let scheduleConfigured = availability.dataset.initialConfigured === 'true';
-
-            const syncMode = () => {
-                const exactOption = modeSelect ? one('option[value="exact"]', modeSelect) : null;
-                const tooManyVehicles = Number(one('[data-car-count]', root)?.value || 1) > 2;
-                const exactLimit = one('[data-exact-vehicle-limit]', root);
-                if (exactLimit) exactLimit.hidden = !tooManyVehicles;
-                if (exactOption) exactOption.disabled = !scheduleConfigured || tooManyVehicles;
-                if (modeSelect && (!scheduleConfigured || tooManyVehicles) && modeSelect.value === 'exact') modeSelect.value = 'period';
-                const exact = scheduleConfigured && !tooManyVehicles && modeSelect?.value === 'exact';
-                const period = modeSelect?.value === 'period';
-                if (slotContainer) slotContainer.hidden = !exact;
-                if (periodContainer) periodContainer.hidden = !period;
-                if (slotSelect) {
-                    slotSelect.disabled = !exact;
-                    slotSelect.required = exact;
-                }
-                periodInputs.forEach((input) => {
-                    input.disabled = !period;
-                    input.required = period;
-                });
-            };
-            syncBookingModeForVehicleCount = syncMode;
-            const setConfigured = (configured) => {
-                scheduleConfigured = configured;
-                syncMode();
-            };
-            const resetSlots = (message) => {
-                if (!slotSelect) return;
-                slotSelect.replaceChildren(new Option(availability.dataset.placeholder || '', ''));
-                if (status) status.textContent = message;
-            };
-            const loadAvailability = async () => {
-                const date = dateInput?.value;
-                const fulfilment = one('[name="fulfilment"]:checked', root)?.value;
-                if (!date || !fulfilment || !slotSelect) {
-                    resetSlots(availability.dataset.selectDate || '');
-                    return;
-                }
-
-                const sequence = ++fetchSequence;
-                timeNext?.setAttribute('disabled', '');
-                availability.setAttribute('aria-busy', 'true');
-                resetSlots(availability.dataset.loading || '');
-                try {
-                    const url = new URL(availability.dataset.endpoint, window.location.origin);
-                    url.searchParams.set('date', date);
-                    url.searchParams.set('fulfilment', fulfilment);
-                    const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-                    if (!response.ok) throw new Error(`Availability ${response.status}`);
-                    const payload = await response.json();
-                    if (sequence !== fetchSequence) return;
-
-                    const configured = payload.configured === true;
-                    setConfigured(configured);
-                    if (!configured || modeSelect?.value !== 'exact') return;
-
-                    const oldSlot = slotSelect.dataset.oldSlot || slotSelect.value;
-                    resetSlots((payload.slots || []).length ? '' : availability.dataset.empty || '');
-                    (payload.slots || []).forEach((slot) => {
-                        const option = new Option(slot.label, slot.key);
-                        option.selected = oldSlot === slot.key;
-                        slotSelect.add(option);
-                    });
-                    slotSelect.dataset.oldSlot = '';
-                } catch {
-                    if (sequence !== fetchSequence) return;
-                    // Fail closed. If a schedule exists, the server will never
-                    // accept a free-text value in place of a real slot.
-                    setConfigured(true);
-                    resetSlots(availability.dataset.loadError || '');
-                } finally {
-                    if (sequence === fetchSequence) {
-                        timeNext?.removeAttribute('disabled');
-                        availability.removeAttribute('aria-busy');
-                    }
-                }
-            };
-
-            syncMode();
-            modeSelect?.addEventListener('change', () => {
-                syncMode();
-                if (modeSelect.value === 'exact') loadAvailability();
-            });
-            dateInput?.addEventListener('change', loadAvailability);
-            all('[name="fulfilment"]', root).forEach((field) => field.addEventListener('change', loadAvailability));
-            if (dateInput?.value) loadAvailability();
-        }
-
-        let seasonalPrices = {};
-        try { seasonalPrices = JSON.parse(root.dataset.seasonalPrices || '{}'); } catch { seasonalPrices = {}; }
-        const carCount = one('[data-car-count]', root);
-        const vehicleBlocks = all('[data-seasonal-vehicle]', root);
-        const addVehicle = one('[data-add-vehicle]', root);
-        const vehicleCountStatus = one('[data-vehicle-count-status]', root);
-        const activeVehicleBlocks = () => vehicleBlocks.filter((vehicle) => !vehicle.hidden);
-        const syncStorageRegistrations = () => {
-            vehicleBlocks.forEach((vehicle) => {
-                const plan = one('[data-storage-plan]', vehicle);
-                const registration = one('[data-storage-registration]', vehicle);
-                if (registration) registration.required = !vehicle.hidden && plan?.value !== 'none';
-            });
-        };
-        const syncVehicleTypeOptions = () => {
-            const workshop = one('[name="fulfilment"]:checked', root)?.value === 'workshop';
-            activeVehicleBlocks().forEach((vehicle) => {
-                const select = one('[data-vehicle-field="vehicle_type"]', vehicle);
-                if (!(select instanceof HTMLSelectElement)) return;
-                all('option', select).forEach((option) => {
-                    option.disabled = workshop && option.value !== 'passenger';
-                });
-                if (workshop && select.value !== 'passenger') select.value = 'passenger';
-            });
-        };
-        const resetVehicle = (vehicle) => {
-            all('[data-vehicle-field]', vehicle).forEach((field) => {
-                if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
-                const defaults = { vehicle_type: 'passenger', rim_band: 'unknown', storage_plan: 'none' };
-                field.value = defaults[field.dataset.vehicleField] || '';
-            });
-        };
-        const copyVehicle = (source, target) => {
-            all('[data-vehicle-field]', target).forEach((targetField) => {
-                const sourceField = one(`[data-vehicle-field="${targetField.dataset.vehicleField}"]`, source);
-                if (sourceField && 'value' in sourceField && 'value' in targetField) targetField.value = sourceField.value;
-            });
-        };
-        const syncVehicles = () => {
-            if (!carCount || !vehicleBlocks.length) return;
-            const count = Math.max(1, Math.min(vehicleBlocks.length, Number(carCount.value || 1)));
-            carCount.value = String(count);
-            vehicleBlocks.forEach((vehicle, vehicleIndex) => {
-                const enabled = vehicleIndex < count;
-                vehicle.hidden = !enabled;
-                all('input, select, textarea', vehicle).forEach((field) => {
-                    field.disabled = !enabled;
-                    if (field.dataset.vehicleField) {
-                        field.required = enabled && ['vehicle', 'vehicle_type', 'rim_band', 'storage_plan'].includes(field.dataset.vehicleField);
-                    }
-                });
-            });
-            if (addVehicle) addVehicle.disabled = count >= vehicleBlocks.length;
-            if (vehicleCountStatus) vehicleCountStatus.textContent = `${count} / ${vehicleBlocks.length}`;
-            syncStorageRegistrations();
-            syncBookingModeForVehicleCount();
-        };
-        const priceRange = (vehicle) => {
-            const value = (name, fallback) => one(`[data-vehicle-field="${name}"]`, vehicle)?.value || fallback;
-            const fulfilment = one('[name="fulfilment"]:checked', root)?.value || 'workshop';
-            const vehicleType = value('vehicle_type', 'passenger');
-            const rimBand = value('rim_band', 'unknown');
-            const storagePlan = value('storage_plan', 'none');
-            let baseCodes;
-            if (vehicleType !== 'passenger') {
-                if (fulfilment !== 'mobile') return null;
-                baseCodes = [vehicleType === 'large_vehicle' ? 'mobile-large-vehicle' : 'mobile-six-wheels'];
-            } else {
-                const rims = rimBand === 'unknown' ? ['r15', 'r16-r18', 'r19'] : [rimBand];
-                baseCodes = rims.map((rim) => `${fulfilment}-${rim}`);
-            }
-            const storageCodes = !['new', 'renew'].includes(storagePlan)
-                ? []
-                : (rimBand === 'unknown' ? ['r15', 'r16-r18', 'r19'] : [rimBand]).map((rim) => `hotel-${rim}`);
-            const base = baseCodes.map((code) => Number(seasonalPrices[code])).filter(Number.isFinite);
-            const storage = storageCodes.map((code) => Number(seasonalPrices[code])).filter(Number.isFinite);
-            if (base.length !== baseCodes.length || storage.length !== storageCodes.length) return null;
-            return [Math.min(...base) + (storage.length ? Math.min(...storage) : 0), Math.max(...base) + (storage.length ? Math.max(...storage) : 0)];
-        };
-        const updateSeasonalQuote = () => {
-            const quote = one('[data-seasonal-quote]', root);
-            const quoteText = one('[data-seasonal-quote-text]', root);
-            const summary = one('[data-seasonal-summary-price]', root);
-            if (!quote || !quoteText || !summary) return;
-            const ranges = activeVehicleBlocks().map(priceRange);
-            let text = quote.dataset.unavailableTemplate || '—';
-            if (ranges.every(Boolean)) {
-                const minimum = ranges.reduce((sum, range) => sum + range[0], 0) / 100;
-                const maximum = ranges.reduce((sum, range) => sum + range[1], 0) / 100;
-                const formattedMin = new Intl.NumberFormat(document.documentElement.lang || 'nb-NO').format(minimum);
-                const formattedMax = new Intl.NumberFormat(document.documentElement.lang || 'nb-NO').format(maximum);
-                const template = minimum === maximum ? quote.dataset.exactTemplate : quote.dataset.rangeTemplate;
-                text = template.replace(':min', formattedMin).replace(':max', formattedMax);
-            }
-            quoteText.textContent = text;
-            summary.textContent = text;
-        };
-
+        const updateSeasonalQuote = seasonalForm(root);
         const updateSummary = () => {
             all('[data-summary-field]', root).forEach((target) => {
                 const name = target.dataset.summaryField;
@@ -592,8 +395,6 @@ const initBookingFlow = () => {
                 }
                 target.textContent = value;
             });
-            syncStorageRegistrations();
-            syncVehicleTypeOptions();
             updateSeasonalQuote();
         };
         const show = (next, userInitiated = false) => {
@@ -623,30 +424,10 @@ const initBookingFlow = () => {
             if (panelIsValid()) show(index + 1, true);
         }));
         all('[data-booking-back]', root).forEach((button) => button.addEventListener('click', () => show(index - 1, true)));
-        addVehicle?.addEventListener('click', () => {
-            if (!carCount || Number(carCount.value) >= vehicleBlocks.length) return;
-            carCount.value = String(Number(carCount.value) + 1);
-            syncVehicles();
-            updateSummary();
-        });
-        all('[data-remove-vehicle]', root).forEach((button) => button.addEventListener('click', () => {
-            if (!carCount) return;
-            const count = Number(carCount.value || 1);
-            const block = button.closest('[data-seasonal-vehicle]');
-            const removeIndex = vehicleBlocks.indexOf(block);
-            if (removeIndex < 1 || removeIndex >= count) return;
-            for (let vehicleIndex = removeIndex; vehicleIndex < count - 1; vehicleIndex += 1) {
-                copyVehicle(vehicleBlocks[vehicleIndex + 1], vehicleBlocks[vehicleIndex]);
-            }
-            resetVehicle(vehicleBlocks[count - 1]);
-            carCount.value = String(Math.max(1, count - 1));
-            syncVehicles();
-            updateSummary();
-        }));
+        all('[data-edit]', root).forEach(button => button.addEventListener('click', () => show(Number(button.dataset.edit), true)));
         root.addEventListener('input', updateSummary);
         root.addEventListener('change', updateSummary);
         root.dataset.enhanced = 'true';
-        syncVehicles();
         show(index);
     });
 };

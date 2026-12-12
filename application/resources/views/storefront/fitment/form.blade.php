@@ -9,6 +9,10 @@
     };
     $isStoreLanding = request()->routeIs($routePrefix.'store.*');
     $hasFitment = isset($fitment) && $fitment;
+    $isStoreIntro = $isStoreLanding && ! $hasFitment;
+    $storeHeroMedia = $isStoreIntro ? $storefrontSettings?->storeHeroMedia : null;
+    $storeHeroUrl = $storeHeroMedia ? \Illuminate\Support\Facades\Storage::disk($storeHeroMedia->disk)->url($storeHeroMedia->path) : '/brand/workshop-alt.webp';
+    $storeHeroAlt = $storeHeroMedia?->{'alt_'.$storefrontLocale} ?: $storeHeroMedia?->alt_nb ?: __('pro.content.workshop_image_alt');
     $pageTitle = $isStoreLanding ? __('seo_store.title') : __('fitment.title');
     $pageDescription = $isStoreLanding ? __('seo_store.description') : null;
     $pageHeading = $isStoreLanding ? $storefrontValue('store_heading_'.$storefrontLocale, __('seo_store.heading')) : __('fitment.title');
@@ -17,6 +21,17 @@
 @endphp
 
 <x-layouts.storefront :title="$pageTitle" :description="$pageDescription" :canonical="$canonical" active-section="store">
+    @if ($isStoreIntro)
+        <x-storefront.service-hero :title="$pageHeading" :kicker="__('pro.fitment.kicker')" :lead="$pageLead"
+            :image-url="$storeHeroUrl" :image-alt="$storeHeroAlt" :media-kind="$storeHeroMedia ? 'assigned' : 'fallback'"
+            :media-source="$storeHeroMedia ? 'cms' : 'brand'">
+            <x-slot:breadcrumbs><span><a href="{{ route($routePrefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span>{{ $pageHeading }}</span></x-slot:breadcrumbs>
+            <x-slot:actions>
+                <a class="et-btn et-btn--primary" href="#shop-finder">{{ __('seo_store.finder_cta') }}</a>
+                <a class="et-btn et-btn--ghost" href="{{ route($routePrefix.'wheels.index') }}">{{ __('seo_store.wheels_cta') }}</a>
+            </x-slot:actions>
+        </x-storefront.service-hero>
+    @else
     <section class="et-page-hero et-page-hero--light et-page-hero--transactional">
         <div class="et-container et-page-hero__inner">
             <div class="et-page-hero__content">
@@ -27,10 +42,11 @@
             </div>
         </div>
     </section>
+    @endif
 
-    <section class="et-section et-section--compact {{ $isStoreLanding && ! $hasFitment ? 'et-store-finder-section' : '' }}">
-        <div class="et-container {{ $isStoreLanding && ! $hasFitment ? 'et-store-finder-wrap' : 'et-split' }}">
-            @if ($isStoreLanding && ! $hasFitment)
+    <section class="et-section et-section--compact {{ $isStoreIntro ? 'et-store-finder-section' : '' }}" @if ($isStoreIntro) id="shop-finder" @endif>
+        <div class="et-container {{ $isStoreIntro ? 'et-store-finder-wrap' : 'et-split' }}">
+            @if ($isStoreIntro)
                 @if (request()->isMethod('post'))
                     <div class="et-alert et-alert--info et-store-lookup-feedback" role="status">
                         <span class="et-alert__icon" aria-hidden="true">i</span>
@@ -44,6 +60,10 @@
                     <p class="et-eyebrow">{{ __('pro.fitment.panel_title') }}</p>
                     <h2 class="et-h2">{{ __('fitment.registration_heading_before_break') }}<wbr>{{ __('fitment.registration_heading_after_break') }}</h2>
                     <p class="et-copy">{{ __('fitment.registration_help') }}</p>
+
+                    @if (! $hasFitment && request()->isMethod('post'))
+                        <p class="et-alert et-alert--info et-fitment-alert" role="status">{{ __('fitment.lookup_not_found') }}</p>
+                    @endif
 
                     @if ($errors->any())
                         <div class="et-alert et-alert--error et-fitment-alert" role="alert"><span class="et-alert__icon" aria-hidden="true">!</span><div>{{ $errors->first() }}</div></div>

@@ -139,3 +139,15 @@ test('service request outbox types deliver actionable non PII snapshots to Notio
         && str_contains((string) data_get($request->data(), 'text'), 'ny tjenesteforespørsel SR-TEST-123')
         && str_contains((string) data_get($request->data(), 'text'), 'Biler: 5'));
 });
+
+test('oil notifications show the submitted engine and volume without contacting a provider', function (): void {
+    configuredTelegram();
+    Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true])]);
+    $payload = ['event' => 'service_request_created', 'quote_min_minor' => 311475, 'other_quote' => [
+        'rate_per_litre_minor' => 45000, 'vehicle' => ['make_name' => 'QA', 'model_name' => 'Example',
+            'type_name' => '1.6', 'year_start' => 2004, 'year_end' => 2007, 'engine_code' => 'QA-16',
+            'power_kw' => 94, 'fuel' => 'Diesel', 'service_fill_ml' => 4255]]];
+    app(TelegramOrderDestination::class)->deliver($payload, 'telegram:qa-oil');
+    Http::assertSent(fn (Request $r) => str_contains($r['text'], 'QA-16') && str_contains($r['text'], '4,255 l')
+        && str_contains($r['text'], '450 kr/l') && str_contains($r['text'], '3114.75 NOK'));
+});

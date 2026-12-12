@@ -96,12 +96,17 @@ test('DS-1 typography and responsive home composition stay on the approved scale
     expect(mobileHeroType.lineHeight).toBeLessThan(mobileHeroType.size);
 
     const mobilePhoto = await box(page.locator('.et-v3-hero > picture'));
+    const mobileHeading = await box(page.locator('.et-v3-display'));
     const mobileContent = await box(page.locator('.et-v3-hero__content'));
     const mobileAction = await box(page.locator('.et-v3-hero__primary-action'));
     const mobileFinder = await box(page.getByTestId('quick-finder'));
-    expect(mobilePhoto.height).toBeGreaterThanOrEqual(180);
-    expect(mobilePhoto.height).toBeLessThanOrEqual(220);
-    expect(mobileContent.y).toBeGreaterThanOrEqual(mobilePhoto.y + mobilePhoto.height);
+    // The approved mobile composition blends the photo behind the first part
+    // of the heading; the booking action and finder remain on the solid surface.
+    expect(mobilePhoto.height).toBeCloseTo(390 * .8, 0);
+    const photoEnd = mobilePhoto.y + mobilePhoto.height;
+    expect(photoEnd).toBeGreaterThan(mobileHeading.y + 24);
+    expect(photoEnd).toBeLessThan(mobileHeading.y + mobileHeading.height);
+    expect(mobileAction.y).toBeGreaterThan(photoEnd);
     expect(mobileAction.y).toBeLessThan(mobileFinder.y);
     expect(mobileFinder.y).toBeGreaterThanOrEqual(mobileContent.y + mobileContent.height);
     await expectNoGlobalOverflow(page);
@@ -219,6 +224,7 @@ test('mobile seasonal stepper exposes one named current step and advances it', a
     await expect(current).toContainText(/Steg 1 av 5/);
     await expect(current.locator('.et-stepper__label')).toBeVisible();
 
+    await page.locator('#booking-address').fill('Syntheticvegen 1');
     await page.getByTestId('seasonal-step-location').locator('[data-booking-next]').click();
     await expect(current).toHaveCount(1);
     await expect(current).toContainText(/Steg 2 av 5/);

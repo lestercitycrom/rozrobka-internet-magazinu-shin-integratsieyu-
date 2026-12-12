@@ -39,9 +39,9 @@ final class StorefrontSettingsReadService
     }
 
     /** @return array{instagram_url: ?string, snapchat_url: ?string, facebook_url: ?string} */
-    public function socialLinks(): array
+    public function socialLinks(?StorefrontSettings $settings = null): array
     {
-        $settings = $this->current();
+        $settings ??= $this->current();
 
         return [
             'instagram_url' => PublicHttpUrl::sanitize($settings?->instagram_url)

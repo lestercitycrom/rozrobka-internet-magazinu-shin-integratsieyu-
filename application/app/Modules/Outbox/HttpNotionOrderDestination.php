@@ -4,6 +4,7 @@ namespace App\Modules\Outbox;
 
 use App\Modules\Outbox\Contracts\NotionOrderDestination;
 use App\Modules\ServiceBooking\ServiceRequestVehiclePayload;
+use App\Modules\ServiceBooking\OilCatalog;
 use Illuminate\Http\Client\Factory as HttpFactory;
 
 final class HttpNotionOrderDestination implements NotionOrderDestination
@@ -69,7 +70,9 @@ final class HttpNotionOrderDestination implements NotionOrderDestination
             $cars = max(1, min(ServiceRequestVehiclePayload::MAX_VEHICLES, (int) ($payload['car_count'] ?? 1)));
             $storage = ($payload['dekkhotell'] ?? false) === true ? 'ja' : 'nei';
 
-            return sprintf('Ny tjenesteforespørsel %s. Tjeneste: %s. Sted: %s. Ønsket dato: %s. Biler: %d. Dekkhotell: %s. Beregnet pris: %s. Leveringsnøkkel: %s.', self::reference($payload), $service, $fulfilment, $date, $cars, $storage, $quote, $idempotencyKey);
+            $oil = isset($payload['other_quote']['rate_per_litre_minor']) ? ' '.OilCatalog::summary($payload['other_quote'], 'nb') : '';
+
+            return sprintf('Ny tjenesteforespørsel %s. Tjeneste: %s. Sted: %s. Ønsket dato: %s. Biler: %d. Dekkhotell: %s. Beregnet pris: %s. Leveringsnøkkel: %s.', self::reference($payload), $service, $fulfilment, $date, $cars, $storage, $quote, $idempotencyKey).$oil;
         }
 
         $amount = is_int($payload['amount_minor'] ?? null) ? $payload['amount_minor'] : 0;

@@ -73,7 +73,7 @@ final class ServiceRequestVehiclePayload
         ];
     }
 
-    /** @param list<array<string, mixed>> $vehicles @return list<array<string, string|null>> */
+    /** @param list<array<string, mixed>> $vehicles @return list<array<string, mixed>> */
     public static function normalized(array $vehicles): array
     {
         return array_values(array_map(static function (array $vehicle): array {
@@ -90,6 +90,10 @@ final class ServiceRequestVehiclePayload
             // this key explicitly, while historical rows that predate it stay intact.
             if (array_key_exists('storage_number', $vehicle)) {
                 $normalized['storage_number'] = self::nullableString($vehicle['storage_number']);
+            }
+
+            if (!empty($vehicle['addons'])) {
+                $normalized['addons'] = array_values(array_unique($vehicle['addons']));
             }
 
             return $normalized;

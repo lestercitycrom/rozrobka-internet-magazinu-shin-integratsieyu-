@@ -22,11 +22,23 @@ final class TransitionOrder
         return match ($order->status) {
             OrderStatus::PendingReview => [OrderStatus::AwaitingPayment, OrderStatus::Cancelled, OrderStatus::Failed],
             OrderStatus::AwaitingPayment => [OrderStatus::Cancelled, OrderStatus::Failed],
-            OrderStatus::Paid => [OrderStatus::FulfilmentPending, OrderStatus::Refunded],
+            OrderStatus::Paid => $this->paidTransitions($order),
             OrderStatus::FulfilmentPending => [OrderStatus::Fulfilled, OrderStatus::Failed],
             OrderStatus::Failed => [OrderStatus::PendingReview, OrderStatus::Cancelled],
             OrderStatus::Fulfilled, OrderStatus::Cancelled, OrderStatus::Refunded => [],
         };
+    }
+
+    /** @return list<OrderStatus> */
+    private function paidTransitions(Order $order): array
+    {
+        $attempt = $order->paymentAttempt;
+        // Older orders without a provider attempt retain their manual accounting workflow.
+        if ($attempt === null || ($order->payment_status === PaymentStatus::Refunded && $attempt->status === PaymentStatus::Refunded)) {
+            return [OrderStatus::FulfilmentPending, OrderStatus::Refunded];
+        }
+
+        return [OrderStatus::FulfilmentPending];
     }
 
     public function execute(Order $order, OrderStatus $to, ?User $actor = null, ?string $note = null): Order
@@ -51,6 +63,12 @@ final class TransitionOrder
             }
         }
 
+        return $this->executeLocal($order, $to, $actor, $note);
+    }
+
+    /** A generic admin status edit must never initiate a provider operation. */
+    public function executeLocal(Order $order, OrderStatus $to, ?User $actor = null, ?string $note = null): Order
+    {
         return DB::transaction(function () use ($order, $to, $actor, $note): Order {
             /** @var Order $locked */
             $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
@@ -66,9 +84,13 @@ final class TransitionOrder
                 throw new InvalidOrderTransition('Cancellation and failure transitions require a note.');
             }
 
-            if (in_array($to, [OrderStatus::Cancelled, OrderStatus::Failed], true)
-                && in_array($locked->payment_status, [PaymentStatus::Pending, PaymentStatus::Authorized], true)) {
-                throw new InvalidOrderTransition('Payment authorization must be resolved before cancellation or failure.');
+            if (in_array($to, [OrderStatus::Cancelled, OrderStatus::Failed], true)) {
+                if (in_array($locked->ndi_status, [NdiOrderStatus::Submitted, NdiOrderStatus::Accepted, NdiOrderStatus::Unknown], true)) {
+                    throw new InvalidOrderTransition('An NDI order that may exist requires manual supplier review before cancellation.');
+                }
+                if (in_array($locked->payment_status, [PaymentStatus::Pending, PaymentStatus::Authorized, PaymentStatus::Voiding, PaymentStatus::Capturing, PaymentStatus::Refunding], true)) {
+                    throw new InvalidOrderTransition('Payment authorization must be resolved before cancellation or failure.');
+                }
             }
 
             $from = $locked->status;

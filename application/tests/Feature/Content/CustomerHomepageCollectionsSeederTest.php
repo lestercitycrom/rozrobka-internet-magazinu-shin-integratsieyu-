@@ -11,6 +11,7 @@ use Database\Seeders\RollbackCustomerHomepageCollectionsSeeder;
 use Database\Seeders\SeoServicePageSeeder;
 use Database\Seeders\ServicePageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -22,6 +23,7 @@ beforeEach(function (): void {
 });
 
 test('customer homepage manifest seeds the exact four offers and two independent six-card collections idempotently', function (): void {
+    $this->travelTo(Carbon::parse('2026-12-10 12:00:00', 'Europe/Oslo'));
     $this->seed(HomepageContentSeeder::class);
     $this->seed(CustomerHomepageCollectionsSeeder::class);
     $this->seed(CustomerHomepageCollectionsSeeder::class);
@@ -54,7 +56,48 @@ test('customer homepage manifest seeds the exact four offers and two independent
             'data-testid="home-process"',
             'data-testid="homepage-wheel-services"',
         ], false)
-        ->assertSee('data-total="4"', false);
+        ->assertSee('data-total="2"', false)
+        ->assertDontSee('Bestill i god tid – spar opptil 100 kr')
+        ->assertDontSee('Gratis henting til dekkhotellet');
+
+    $this->travelTo(Carbon::parse('2026-09-20 23:59:00', 'Europe/Oslo'));
+    $this->get('/')->assertOk()->assertSee('data-total="4"', false);
+
+    $this->travelTo(Carbon::parse('2026-09-24 23:59:00', 'Europe/Oslo'));
+    $this->get('/')->assertOk()
+        ->assertSee('Bestill i god tid – spar opptil 100 kr')
+        ->assertDontSee('Gratis henting til dekkhotellet');
+
+    $this->travelTo(Carbon::parse('2026-09-25 00:00:00', 'Europe/Oslo'));
+    $this->get('/')->assertOk()->assertDontSee('Bestill i god tid – spar opptil 100 kr');
+});
+
+test('the schedule backfill preserves exact seeded content and ignores operator changes', function (): void {
+    $this->seed(CustomerHomepageCollectionsSeeder::class);
+    $early = HomepagePromotion::where('content_key', 'issue-46-offer-early-booking')->firstOrFail();
+    $hotel = HomepagePromotion::where('content_key', 'issue-46-offer-hotel-collection')->firstOrFail();
+    $originalEarly = collect($early->getAttributes())->except(['starts_on', 'ends_on'])->all();
+    $originalHotel = collect($hotel->getAttributes())->except(['starts_on', 'ends_on'])->all();
+    $migration = require database_path('migrations/2026_12_10_000100_add_homepage_promotion_schedule.php');
+
+    $migration->down();
+    // Model the kind of direct edit that may have left the old fingerprint in place.
+    $hotel->update(['body_ru' => 'Условия продлены по решению оператора.']);
+    $migration->up();
+
+    expect($early->refresh()->starts_on)->toBeNull()
+        ->and($early->ends_on)->toBe('2026-09-24')
+        ->and(collect($early->getAttributes())->except(['starts_on', 'ends_on'])->all())->toBe($originalEarly)
+        ->and($hotel->refresh()->starts_on)->toBeNull()
+        ->and($hotel->ends_on)->toBeNull()
+        ->and($hotel->manifest_hash)->toBe($originalHotel['manifest_hash'])
+        ->and($hotel->body_ru)->toBe('Условия продлены по решению оператора.')
+        ->and(HomepagePromotion::withTrashed()->count())->toBe(4);
+
+    $migration->down();
+    expect(collect($early->refresh()->getAttributes())->all())->toBe($originalEarly)
+        ->and($hotel->refresh()->body_ru)->toBe('Условия продлены по решению оператора.');
+    $migration->up();
 });
 
 test('workshop adoption preserves every operator-owned mismatch without creating a duplicate offer', function (string $field, mixed $value): void {
@@ -189,8 +232,8 @@ test('seeded homepage service destinations resolve to the existing NB and RU tar
 
     $this->get('/')
         ->assertOk()
-        ->assertSee('href="/tjenester#service-interior-cleaning"', false)
-        ->assertSee('href="/tjenester#service-polishing-paint"', false)
+        ->assertSee('href="'.route('storefront.easybps').'#interior"', false)
+        ->assertSee('href="'.route('storefront.easybps').'#polishing"', false)
         ->assertSee('href="'.route('storefront.services.show', 'bobil-og-varebil').'"', false);
     $this->get('/tjenester')
         ->assertOk()
@@ -201,8 +244,8 @@ test('seeded homepage service destinations resolve to the existing NB and RU tar
     config()->set('storefront.ru_preview_enabled', true);
     $this->get('/ru')
         ->assertOk()
-        ->assertSee('href="/ru/tjenester#service-interior-cleaning"', false)
-        ->assertSee('href="/ru/tjenester#service-polishing-paint"', false)
+        ->assertSee('href="'.route('storefront.preview.easybps').'#interior"', false)
+        ->assertSee('href="'.route('storefront.preview.easybps').'#polishing"', false)
         ->assertSee('href="'.route('storefront.preview.services.show', 'bobil-og-varebil').'"', false);
     $this->get('/ru/tjenester/bobil-og-varebil')->assertOk();
 });

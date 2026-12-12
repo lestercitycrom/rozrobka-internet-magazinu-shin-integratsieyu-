@@ -49,4 +49,8 @@ if ($uri !== '/' && file_exists($publicPath.$uri)) {
     return false;
 }
 
+if (getenv('E2E_FAKE_PAYMENTS') === '1') {
+    require __DIR__.'/serve-fake-payments.php';
+    return true;
+}
 require $publicPath.'/index.php';

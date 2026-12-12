@@ -292,6 +292,9 @@
 .storefront .et-request-mobile-address { margin-block-start: 1.5rem; }
 .storefront .et-booking-card .et-form-grid { gap: 1.5rem; }
 .storefront .et-booking-card .et-label { margin-bottom: .5rem; }
+.storefront .et-request-field { display: grid; align-content: start; gap: .5rem; }
+.storefront .et-request-field > .et-label { margin: 0; }
+.storefront .et-request-field > :is(.et-input, .et-select, .et-textarea) { min-width: 0; max-width: 100%; font-weight: 400; }
 .storefront .et-input:focus-visible,
 .storefront .et-select:focus-visible,
 .storefront .et-textarea:focus-visible { outline: 2px solid var(--et-focus-color-light); outline-offset: 2px; box-shadow: none; }

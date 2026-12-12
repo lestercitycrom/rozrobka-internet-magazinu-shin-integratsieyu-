@@ -59,6 +59,7 @@
             </fieldset>
 
             <label class="flex min-h-11 items-center gap-3 rounded-lg border border-easytire-border bg-easytire-surface px-4 text-sm font-bold">
+                <input type="hidden" name="is_active" value="0">
                 <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $addon->is_active)) class="size-5 rounded border-easytire-border text-easytire-brand focus:ring-easytire-brand">
                 {{ __('service_addons.active') }}
             </label>

@@ -14,6 +14,7 @@
             <a class="et-btn et-btn--outline et-btn--small" href="{{ $closeUrl }}" data-request-drawer-close>{{ __('service_requests.close_details') }}</a>
         </header>
 
+        @if($request->easybps_details) @include('easybps.details') @endif
         @if(!$inCurrentResults)
             <p class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="status">{{ __('service_requests.outside_current_filter') }}</p>
         @endif
@@ -64,14 +65,16 @@
             <p class="font-black">{{ $serviceTitle }} · {{ __('service_requests.fulfilment_'.$request->fulfilment) }}</p>
             <p class="mt-1">{{ $request->booking_starts_at?->setTimezone(config('service_booking.timezone'))->format('Y-m-d H:i') ?: ($request->preferred_date?->format('Y-m-d').' · '.($request->preferred_window ?: __('service_requests.unconfirmed'))) }}</p>
             @if($request->quote_min_minor)
-                <p class="mt-2 text-sm"><span class="font-bold">{{ __('service_requests.calculated_quote') }}:</span> {{ number_format($request->quote_min_minor / 100, 0, ',', ' ') }}@if($request->quote_max_minor !== $request->quote_min_minor)–{{ number_format($request->quote_max_minor / 100, 0, ',', ' ') }}@endif {{ $request->quote_currency }}</p>
+                <p class="mt-2 text-sm"><span class="font-bold">{{ __('service_requests.calculated_quote') }}:</span> @if($request->easybps_details && $request->quote_max_minor === null){{ __('easybps.from') }} @endif{{ \App\Modules\ServiceBooking\OtherRates::formatMinor($request->quote_min_minor) }}@if($request->quote_max_minor !== null && $request->quote_max_minor !== $request->quote_min_minor)–{{ \App\Modules\ServiceBooking\OtherRates::formatMinor($request->quote_max_minor) }}@endif {{ $request->quote_currency }}</p>
             @endif
+            @include('admin.requests.partials.oil-quote')
             @if($request->service_variant)
                 @php
-                    $variantKey = 'project.request.'.$request->service_variant;
+                    $variantKey = ($request->wheel_labour_details ? 'wheel_labour.variants.' : 'project.request.').$request->service_variant;
                 @endphp
                 <p class="mt-2 text-sm"><span class="font-bold">{{ __('service_requests.service_variant') }}:</span> {{ Illuminate\Support\Facades\Lang::has($variantKey) ? __($variantKey) : Illuminate\Support\Str::headline($request->service_variant) }}</p>
             @endif
+            @include('admin.requests.partials.wheel-labour-details')
             @if($request->additional_services)
                 <p class="mt-2 text-sm"><span class="font-bold">{{ __('service_requests.additional_services') }}:</span> {{ collect($request->additional_services)->map(function ($item) { $key = 'project.request.'.$item; return Illuminate\Support\Facades\Lang::has($key) ? __($key) : Illuminate\Support\Str::headline($item); })->join(', ') }}</p>
             @endif

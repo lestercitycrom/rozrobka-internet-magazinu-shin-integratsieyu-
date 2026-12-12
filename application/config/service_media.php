@@ -9,6 +9,7 @@ return [
         'workshop-alt' => ['file' => 'workshop-alt.webp', 'source' => 'customer-local-workshop-photo-alt'],
         'dekkhotell' => ['file' => 'dekkhotell.webp', 'source' => 'customer-local-tire-storage-photo'],
         'exterior' => ['file' => 'exterior.webp', 'source' => 'customer-local-exterior-fleet-photo'],
+        'oil-change' => ['file' => 'customer-oil-change.webp', 'source' => 'customer-local-oil-change-photo'],
     ],
 
     /*
@@ -26,7 +27,7 @@ return [
         'omlegging-balansering' => ['asset' => 'workshop', 'crop' => 'equipment'],
         'dekkreparasjon' => ['asset' => 'workshop-alt', 'crop' => 'equipment-right'],
         'tpms-sensor' => ['fallback' => 'wheel-electronics'],
-        'oljeskift' => ['fallback' => 'vehicle-care'],
+        'oljeskift' => ['asset' => 'oil-change', 'crop' => 'oil'],
         'bilbatteri' => ['asset' => 'exterior', 'crop' => 'vehicle'],
         'bildiagnose' => ['asset' => 'workshop', 'crop' => 'workshop-wide'],
         'lyspaerer-viskerblad' => ['fallback' => 'vehicle-care'],

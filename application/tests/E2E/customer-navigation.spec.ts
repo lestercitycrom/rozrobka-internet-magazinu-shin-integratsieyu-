@@ -303,8 +303,10 @@ test('site search keeps exactly one token-backed keyboard focus treatment', asyn
     }
 });
 
-test('service directory keeps three desktop columns and readable one-column mobile entries', async ({ page }, testInfo) => {
+test('service directory groups sit side by side on desktop and stack on phones, preserving both languages and deep links', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'buyer-desktop', 'One deterministic NB/RU viewport matrix is sufficient');
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const capture = process.env.CAPTURE_ISSUE_45 === '1';
     if (capture) await mkdir(evidenceRoot, { recursive: true });
     const anchors = ['service-interior-cleaning', 'service-polishing-paint', 'service-lockout'];
@@ -313,22 +315,20 @@ test('service directory keeps three desktop columns and readable one-column mobi
         { code: 'nb', prefix: '' },
         { code: 'ru', prefix: '/ru' },
     ]) {
-        for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 800 }]) {
+        for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 800 }]) {
             await page.setViewportSize(viewport);
             await page.goto(`${locale.prefix}/tjenester`);
-            const directory = page.getByTestId('service-directory');
-            const grid = directory.locator('.et-service-directory__grid');
-            const items = grid.locator('.et-service-directory__item');
-            expect((await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns)).trim().split(/\s+/)).toHaveLength(1);
-            await expect(items).toHaveCount(3);
+            const directory = page.locator('[data-directory]');
+            const grid = directory.locator('.et-directory-choices');
+            const items = grid.locator('.et-directory-choice');
+            expect((await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns)).trim().split(/\s+/)).toHaveLength(viewport.width === 1440 ? 2 : 1);
+            await expect(items).toHaveCount(2);
 
             const layout = await items.evaluateAll((entries) => entries.map((entry) => {
                 const itemRect = entry.getBoundingClientRect();
-                const children = [...entry.querySelectorAll('h3, p, a')];
+                const children = [...entry.querySelectorAll('strong, span')];
                 return {
                     width: itemRect.width,
-                    borderLeft: getComputedStyle(entry).borderLeftWidth,
-                    borderTop: getComputedStyle(entry).borderTopWidth,
                     childrenContained: children.every((child) => {
                         const rect = child.getBoundingClientRect();
                         return rect.left >= itemRect.left - 1 && rect.right <= itemRect.right + 1;
@@ -337,7 +337,19 @@ test('service directory keeps three desktop columns and readable one-column mobi
             }));
             expect(Math.min(...layout.map((entry) => entry.width))).toBeGreaterThan(275);
             expect(layout.every((entry) => entry.childrenContained)).toBeTruthy();
-            expect(layout.slice(1).every((entry) => entry.borderLeft === '0px' && entry.borderTop === '1px')).toBeTruthy();
+            for (const [i, group] of ['wheels', 'other'].entries()) {
+                const choice = items.nth(i);
+                const panel = directory.locator('#group-' + group);
+                await expect(choice).toHaveAttribute('aria-controls', 'group-' + group);
+                await expect(choice).toHaveAttribute('href', '#group-' + group);
+                await expect(choice).toHaveAttribute('aria-expanded', 'false');
+                await expect(panel).toBeHidden();
+                await choice.click();
+                await expect(choice).toHaveAttribute('aria-expanded', 'true');
+                await expect(panel).toBeVisible();
+                await expect(panel).toBeFocused();
+                await expect(directory.locator('.et-directory-panel:visible')).toHaveCount(1);
+            }
             await expectNoGlobalOverflow(page);
 
             if (capture) {
@@ -356,13 +368,6 @@ test('service directory keeps three desktop columns and readable one-column mobi
         }
     }
 
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/tjenester');
-    const desktopGrid = page.getByTestId('service-directory').locator('.et-service-directory__grid');
-    expect((await desktopGrid.evaluate((element) => getComputedStyle(element).gridTemplateColumns)).trim().split(/\s+/)).toHaveLength(3);
-    const desktopSecond = desktopGrid.locator('.et-service-directory__item').nth(1);
-    expect(await desktopSecond.evaluate((element) => getComputedStyle(element).borderLeftWidth)).toBe('1px');
-    expect(await desktopSecond.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('0px');
 });
 
 test('dimension selections require an explicit choice and preserve the existing catalogue keys', async ({ page }, testInfo) => {

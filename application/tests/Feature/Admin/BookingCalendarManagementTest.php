@@ -3,6 +3,8 @@
 use App\Models\User;
 use App\Modules\ServiceBooking\Models\BookingBlackout;
 use App\Modules\ServiceBooking\Models\BookingScheduleInterval;
+use App\Modules\ServiceBooking\SeasonalQuoteCalculator;
+use Database\Seeders\PublicServicePriceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -99,4 +101,15 @@ test('operations sees a read only booking calendar without owner actions', funct
         ->assertDontSee(route('admin.booking-calendar.intervals.create'), false)
         ->assertDontSee(route('admin.booking-calendar.intervals.edit', $interval), false)
         ->assertDontSee(route('admin.booking-calendar.blackouts.create'), false);
+});
+
+test('seasonal calendar rules are owner-only and affect the public quote', function (): void {
+    $this->seed(PublicServicePriceSeeder::class);
+    $url = route('admin.booking-calendar.seasonal');
+    $rules = ['evening' => 10, 'pair' => 25, 'group' => 75, 'early' => 50, 'early_hotel' => 100, 'early_workshop' => 1];
+    $this->actingAs(User::factory()->operations()->create())->put($url, $rules)->assertForbidden();
+    $this->actingAs(User::factory()->owner()->create())->put($url, [...$rules, 'evening' => 101])->assertSessionHasErrors('evening');
+    $this->put($url, $rules)->assertSessionHasNoErrors()->assertRedirect();
+    $car = ['vehicle_type' => 'passenger', 'rim_band' => 'r16-r18', 'storage_plan' => 'none'];
+    expect(app(SeasonalQuoteCalculator::class)->calculate('mobile', [$car, $car], true)['min_minor'])->toBe(149000);
 });
