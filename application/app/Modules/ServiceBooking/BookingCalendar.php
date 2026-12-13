@@ -14,6 +14,11 @@ final class BookingCalendar
     /** Mobile windows are arrival preferences, never confirmed appointments. */
     public function seasonalTimes(string $location, CarbonImmutable $date): array
     {
+        // Seasonal closure also applies when no schedule rows exist (manual windows).
+        if ($date->isSunday()) {
+            return [];
+        }
+
         $availability = $this->availability($location, $date);
         if ($location === 'workshop' && BookingScheduleInterval::whereIn('location', ['workshop', 'both'])->exists()) {
             // Never split an existing slot: doing so would create a second capacity ledger.
@@ -65,6 +70,10 @@ final class BookingCalendar
     public function validateSeasonalTime(array $data): void
     {
         $date = $this->localDate($data['preferred_date']);
+        if ($date->isSunday()) {
+            throw ValidationException::withMessages(['preferred_date' => __('booking_calendar.public.closed_sunday')]);
+        }
+
         if ($data['booking_mode'] === 'exact') {
             $parts = $this->slotKeyParts($data['seasonal_time'], $date);
             $interval = BookingScheduleInterval::whereKey($parts[1])->lockForUpdate()->first();

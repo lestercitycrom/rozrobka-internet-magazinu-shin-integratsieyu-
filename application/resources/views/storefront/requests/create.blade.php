@@ -129,16 +129,11 @@
                                     <div class="et-form-stack et-request-mobile-address" data-mobile-address @if($requestedFulfilment !== 'mobile') hidden @endif>
                                         <div class="et-field">
                                             <label class="et-label" for="booking-address">{{ __('pro.booking.mobile_address_title') }}</label>
-                                            <input class="et-input easytire-input" id="booking-address" name="address" type="text" value="{{ old('address') }}" autocomplete="street-address" @required($requestedFulfilment === 'mobile') aria-invalid="{{ $errors->has('address') ? 'true' : 'false' }}">
+                                            <input class="et-input easytire-input" id="booking-address" name="address" type="text" value="{{ old('address') }}" autocomplete="street-address" @required($requestedFulfilment === 'mobile') @disabled($requestedFulfilment !== 'mobile') aria-invalid="{{ $errors->has('address') ? 'true' : 'false' }}">
                                             @error('address')<p class="et-form-error">{{ $message }}</p>@enderror
                                         </div>
-                                        <div class="et-field">
-                                            <label class="et-label" for="booking-district">{{ __('service_requests.district') }}</label>
-                                            <input class="et-input easytire-input" id="booking-district" name="district" type="text" value="{{ old('district') }}" maxlength="120" aria-invalid="{{ $errors->has('district') ? 'true' : 'false' }}">
-                                            @error('district')<p class="et-form-error">{{ $message }}</p>@enderror
-                                        </div>
                                     </div>
-                                    <p data-workshop-address>Ringvegen 200, 9018 Tromsø</p>
+                                    <p data-workshop-address @if($requestedFulfilment === 'mobile') hidden @endif>Ringvegen 200, 9018 Tromsø</p>
                                     <div class="et-step-actions"><span></span><button class="et-btn et-btn--primary" type="button" data-booking-next>{{ __('pro.booking.next') }}</button></div>
                                 </section>
 
@@ -156,6 +151,7 @@
                                         <div class="et-field">
                                             <label class="et-label" for="booking-preferred-date">{{ __('booking.date') }}</label>
                                             <input class="et-input easytire-input" id="booking-preferred-date" name="preferred_date" type="date" value="{{ old('preferred_date') }}" min="{{ now('Europe/Oslo')->toDateString() }}" required aria-invalid="{{ $errors->has('preferred_date') ? 'true' : 'false' }}">
+                                            @include('storefront.requests.seasonal-calendar')
                                             @error('preferred_date')<p class="et-form-error">{{ $message }}</p>@enderror
                                         </div>
                                         <div class="et-field" data-seasonal-availability data-endpoint="{{ route($prefix.'booking.availability') }}"

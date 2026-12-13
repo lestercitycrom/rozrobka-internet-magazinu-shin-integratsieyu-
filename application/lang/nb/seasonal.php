@@ -31,7 +31,7 @@ return [
     'stored' => 'Hjulene mine er allerede lagret hos EasyTire.',
     'large' => 'Bobil / stor varebil',
     'wheels' => 'Antall hjul',
-    'known' => 'Vet du hjulstørrelsen?',
+    'known' => 'Jeg vet hjulstørrelsen',
     'yes' => 'Ja',
     'no' => 'Nei',
     'total' => 'Totalpris inkl. mva.',

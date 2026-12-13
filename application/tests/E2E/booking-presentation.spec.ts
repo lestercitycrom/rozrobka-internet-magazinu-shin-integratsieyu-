@@ -10,6 +10,27 @@ const geometry = (control: Locator) => control.evaluate(el => {
     };
 });
 
+const bookingSlugs = [
+    'mobilt-dekkskift', 'dekkhotell', 'tesla-og-elbil', 'dekkverksted',
+    'dekk-felg-og-hjulpakker', 'tpms-sensor', 'bobil-og-varebil',
+    'dekkreparasjon', 'omlegging-balansering',
+    'oljeskift', 'utelasing-bil', 'lyspaerer-viskerblad', 'bilbatteri', 'bildiagnose',
+];
+
+async function expectDateFits(date: Locator): Promise<void> {
+    await expect(date).toBeVisible();
+    await expect(date).toHaveCSS('min-inline-size', '0px');
+    await expect(date).toHaveCSS('box-sizing', 'border-box');
+    const edges = await date.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const field = el.parentElement!;
+        const bounds = field.getBoundingClientRect();
+        return { excess: Math.max(bounds.left - rect.left, rect.right - bounds.right), viewportExcess: rect.right - document.documentElement.clientWidth };
+    });
+    expect(edges.excess).toBeLessThanOrEqual(1);
+    expect(edges.viewportExcess).toBeLessThanOrEqual(1);
+}
+
 for (const prefix of ['', '/ru']) {
     const language = prefix ? 'RU' : 'NB';
     test(`${language} equivalent booking controls share geometry, accessible states and responsive spacing`, async ({ page }) => {
@@ -17,7 +38,8 @@ for (const prefix of ['', '/ru']) {
         const standard = await geometry(page.locator('#wheel-diameter'));
         expect(standard.appearance).toBe('none');
         expect(standard.chevron).toBe(true);
-        expect(parseFloat(standard.height)).toBeGreaterThanOrEqual(48);
+        expect(parseFloat(standard.height)).toBeGreaterThanOrEqual(44);
+        expect(parseFloat(standard.height)).toBeLessThanOrEqual(46);
 
         await page.goto(`${prefix}/tjenester/bilbatteri/foresporsel`);
         const other = page.locator('[name="detail"]');
@@ -44,6 +66,8 @@ for (const prefix of ['', '/ru']) {
         const name = dialog.locator('[name="name"]');
         await expect(name).toHaveAccessibleName(prefix ? 'Имя' : 'Navn');
         expect(await name.evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true);
+        await expect(name.locator('..').locator('.et-label')).toHaveCSS('font-size', '17px');
+        await expectDateFits(dialog.locator('input[name="date"]'));
         await expect(dialog.locator('.et-form-grid').last()).toHaveCSS('row-gap', '24px');
         await expect(dialog.locator('[type="submit"]')).toBeEnabled();
 
@@ -82,6 +106,38 @@ for (const prefix of ['', '/ru']) {
         await expect(phone).not.toHaveAttribute('aria-invalid', 'true');
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);
+    });
+
+    test(`${language} public service bookings use readable labels and compact, contained fields`, async ({ page }) => {
+        test.setTimeout(60_000);
+        const scope = '.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking]';
+        for (const slug of bookingSlugs) {
+            await test.step(slug, async () => {
+                await page.goto(`${prefix}/tjenester/${slug}/foresporsel`);
+                const form = page.locator(scope);
+                await expect(form).toBeVisible();
+                const sizes = await form.evaluate(el => {
+                    const style = (node: Element) => getComputedStyle(node);
+                    const all = (selector: string) => [...el.querySelectorAll(selector)];
+                    return {
+                        labelFonts: all('.et-label, .et-check, .et-other-check').map(label => parseFloat(style(label).fontSize)),
+                        controlFonts: all('.et-select, .et-input:not([type="hidden"]), .et-textarea').map(control => parseFloat(style(control).fontSize)),
+                        selectMinimums: all('.et-select').map(select => parseFloat(style(select).minBlockSize)),
+                    };
+                });
+                expect(sizes.labelFonts.length).toBeGreaterThan(0);
+                expect(sizes.controlFonts.length).toBeGreaterThan(0);
+                expect(sizes.selectMinimums.length).toBeGreaterThan(0);
+                expect(Math.min(...sizes.labelFonts)).toBeGreaterThanOrEqual(16);
+                expect(Math.min(...sizes.controlFonts)).toBeGreaterThanOrEqual(16);
+                expect(Math.min(...sizes.selectMinimums)).toBeGreaterThanOrEqual(44);
+                expect(Math.max(...sizes.selectMinimums)).toBeLessThanOrEqual(46);
+                for (const date of await form.locator('input[type="date"]:visible').all()) {
+                    await expectDateFits(date);
+                }
+                await expectNoGlobalOverflow(page);
+            });
+        }
     });
 
     test(`${language} price cards align headings, actions and season note inside responsive columns`, async ({ page }) => {

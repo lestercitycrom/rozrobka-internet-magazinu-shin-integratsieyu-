@@ -35,6 +35,18 @@ enquiry does not block the entire window. Blackouts suppress overlapping windows
 If a location has no schedule rows at all, customers can request a period
 without a reservation. To close it, deactivate rows rather than deleting all of them.
 
+Public seasonal bookings are closed on Sundays (Europe/Oslo) for both mobile
+and workshop service, even with fallback windows or an active Sunday interval.
+The picker, availability response and final reservation validation enforce this.
+This does not cancel existing bookings or change the general admin calendar.
+
+The seasonal mobile form takes an address, not a separate district. District
+data on earlier requests and the admin field remain intact. Public storage
+choices are yes/no; choosing yes and marking an already stored set means renewal.
+LAST remains supported for older submissions and internal operations, not offered
+as a third storefront choice. The wheel-size checkbox is per vehicle; without
+it the passenger car gets an estimated range, not a preselected diameter.
+
 Calendar owners can set evening percentage, group and early discounts and
 optionally extend early booking to workshop visits. The published homepage
 promotion with content key issue-46-offer-early-booking controls early booking.

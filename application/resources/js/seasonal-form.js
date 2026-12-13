@@ -43,7 +43,6 @@ export function seasonalForm(root) {
     date.addEventListener('change', () => loadTimes());
     all('[name=fulfilment]').forEach(input => input.addEventListener('change', () => {
         address.value = '';
-        one('[name=district]').value = '';
         loadTimes();
     }));
     const show = (field, visible) => {
@@ -54,11 +53,11 @@ export function seasonalForm(root) {
     const range = values => {
         if (!values.length || !values.every(Number.isFinite)) return labels.manual;
         const min = Math.min(...values), max = Math.max(...values);
-        return money(min) + (min === max ? '' : '–' + money(max)) + ' kr';
+        return money(min) + (min === max ? '' : '–' + money(max)) + '\u00a0kr';
     };
     extras.forEach((box, i) => one('[data-add-hotel]', box).addEventListener('click', () => {
         const plan = one('[data-plan]', cars[i]);
-        one('[data-stored]', cars[i]).checked = plan.value === 'last';
+        one('[data-stored]', cars[i]).checked = false;
         plan.value = 'new';
         update();
     }));
@@ -67,6 +66,7 @@ export function seasonalForm(root) {
         const home = mobile();
         one('[data-count-label]').hidden = !home;
         one('[data-workshop-address]').hidden = home;
+        address.disabled = !home;
         if (!home) count.value = '1';
         const active = cars.slice(0, Number(count.value));
         const largeGroup = home && active.some(car => one('[data-large]', car).checked);
@@ -88,9 +88,16 @@ export function seasonalForm(root) {
             show(field('large'), home);
             show(field('wheels'), large);
             field('passenger').disabled = large;
-            show(field('known'), !largeGroup);
-            show(field('rim'), !largeGroup && field('known').value === 'yes');
-            const rim = field('rim').disabled ? '' : field('rim').value;
+            const known = field('known');
+            const rimSelect = field('rim');
+            const needsRim = !largeGroup && known.checked;
+            show(known, !largeGroup);
+            // Submit exactly one known value for each passenger car outside a large-vehicle group.
+            field('known-no').disabled = largeGroup || known.checked;
+            if (!known.checked) rimSelect.value = '';
+            show(rimSelect, needsRim);
+            rimSelect.required = needsRim;
+            const rim = needsRim ? rimSelect.value : '';
             const bands = large ? [field('wheels').value === 'six_wheels' ? 'six-wheels' : 'large-vehicle']
                 : rim ? [rim] : ['r15','r16-r18','r19'];
             const lookup = prefix => bands.map(band => prices[prefix + band]);
@@ -104,7 +111,7 @@ export function seasonalForm(root) {
             offer.hidden = hotel;
             one('span', offer).textContent = range(storage);
             one('[data-description]', box).textContent = [field('plate').value,
-                large ? labels.large + ' · ' + field('wheels').selectedOptions[0].text : rim ? field('rim').selectedOptions[0].text : '',
+                large ? labels.large + ' · ' + field('wheels').selectedOptions[0].text : rim ? rimSelect.selectedOptions[0].text : '',
                 labels[plan], hotel && field('stored').checked ? labels.stored : ''].filter(Boolean).join(' · ');
             const lines = [labels.change + ': ' + range(base)];
             if (hotel) lines.push(labels.storage + ': ' + range(storage));

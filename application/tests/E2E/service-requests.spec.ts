@@ -9,9 +9,28 @@ test.beforeEach(async ({ page }) => {
 
 const field = (page: Page, name: string) => page.locator(`[name="${name}"]`);
 const vehicleField = (page: Page, index: number, name: string) => field(page, `vehicles[${index}][${name}]`);
+const knowsRim = (page: Page, index: number) => vehicleField(page, index, 'known').and(page.locator('[data-known]'));
+
+async function seasonalFormValues(page: Page, name: string): Promise<FormDataEntryValue[]> {
+    return page.getByTestId('seasonal-service-request').evaluate((element, key) =>
+        new FormData(element as HTMLFormElement).getAll(key), name);
+}
 
 async function nextFrom(panel: Locator): Promise<void> {
     await panel.locator('[data-booking-next]').click();
+}
+
+async function chooseSeasonalDate(page: Page): Promise<string> {
+    await page.locator('#seasonal-date-button').click();
+    const calendar = page.locator('#seasonal-calendar');
+    await expect(calendar).toBeVisible();
+    // A full future month avoids today’s remaining-capacity edge cases.
+    await calendar.locator('[data-month="1"]').click();
+    const value = (await calendar.locator('[data-date]:enabled').evaluateAll(days => days.map(el => el.getAttribute('data-date')!)
+        .find(iso => new Date(iso).getUTCDay() === 2)))!;
+    await calendar.locator(`[data-date="${value}"]`).click();
+    await expect(calendar).not.toBeVisible();
+    return value;
 }
 
 async function openSeasonalVehicleStep(page: Page): Promise<Locator> {
@@ -26,19 +45,45 @@ async function openSeasonalVehicleStep(page: Page): Promise<Locator> {
 
 test('seasonal quote updates to the exact public price for one car', async ({ page }, testInfo) => {
     const prefix = localePrefix(testInfo.project.name);
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${prefix}/tjenester/mobilt-dekkskift/foresporsel`);
 
     await page.locator('[name=fulfilment][value=workshop]').check();
+    await expect(field(page, 'address')).toBeDisabled();
+    await expect(field(page, 'district')).toHaveCount(0);
+    expect(errors).toEqual([]);
     const vehicleStep = await openSeasonalVehicleStep(page);
     await vehicleField(page, 0, 'registration_number').fill('EV12345');
-    await vehicleField(page, 0, 'known').selectOption('yes');
     await vehicleField(page, 0, 'storage_plan').selectOption('none');
-    await vehicleField(page, 0, 'rim_band').selectOption('r16-r18');
-    await vehicleField(page, 0, 'storage_plan').selectOption('none');
-
+    const known = knowsRim(page, 0);
+    const rim = vehicleField(page, 0, 'rim_band');
     const quote = page.locator('[data-seasonal-quote-text]');
+    await expect(known).toHaveAccessibleName(prefix ? 'Я знаю диаметр колёс' : 'Jeg vet hjulstørrelsen');
+    await expect(known).not.toBeChecked();
+    await expect(rim).toBeHidden();
+    await expect(rim).toBeDisabled();
+    await expect(quote).toContainText(/550\s*[–-]\s*650\s*kr/);
+    expect(await seasonalFormValues(page, 'vehicles[0][known]')).toEqual(['no']);
+    expect(await seasonalFormValues(page, 'vehicles[0][rim_band]')).toEqual([]);
+    expect(await seasonalFormValues(page, 'address')).toEqual([]);
+
+    await known.check();
+    await expect(rim).toBeVisible();
+    await expect(rim).toHaveAttribute('required', '');
+    await nextFrom(vehicleStep);
+    await expect(vehicleStep).toBeVisible();
+    await rim.selectOption('r16-r18');
+    expect(await seasonalFormValues(page, 'vehicles[0][known]')).toEqual(['yes']);
     await expect(quote).toContainText(/600\s*kr/);
     await expect(page.locator('[data-seasonal-summary-price]')).toContainText(/600\s*kr/);
+
+    await known.uncheck();
+    await expect(rim).toHaveValue('');
+    await expect(rim).toBeHidden();
+    await expect(quote).toContainText(/550\s*[–-]\s*650\s*kr/);
+    await known.check();
+    await expect(rim).toHaveValue('');
     await expectNoGlobalOverflow(page);
 });
 
@@ -51,7 +96,7 @@ test('seasonal quote includes both cars and a renewed six-month hotel period', a
     const vehicleStep = await openSeasonalVehicleStep(page);
 
     await vehicleField(page, 0, 'registration_number').fill('EV12345');
-    await vehicleField(page, 0, 'known').selectOption('yes');
+    await knowsRim(page, 0).check();
     await vehicleField(page, 0, 'storage_plan').selectOption('none');
     await vehicleField(page, 0, 'rim_band').selectOption('r16-r18');
     await vehicleField(page, 0, 'storage_plan').selectOption('new');
@@ -60,20 +105,22 @@ test('seasonal quote includes both cars and a renewed six-month hotel period', a
     const secondVehicle = vehicleStep.locator('[data-seasonal-vehicle]').nth(1);
     await expect(secondVehicle).toBeVisible();
     await vehicleField(page, 1, 'registration_number').fill('EV12346');
-    await vehicleField(page,1,'known').selectOption('yes');
+    await knowsRim(page, 1).check();
     await vehicleField(page, 1, 'rim_band').selectOption('r19');
     await vehicleField(page, 1, 'storage_plan').selectOption('none');
 
     await expect(page.locator('[data-seasonal-quote-text]')).toContainText(/2\s*200\s*kr/);
     await expect(page.locator('[data-seasonal-summary-price]')).toContainText(/2\s*200\s*kr/);
 
-    await vehicleField(page, 0, 'known').selectOption('no');
+    await knowsRim(page, 0).uncheck();
+    await expect(knowsRim(page, 1)).toBeChecked();
+    await expect(vehicleField(page, 1, 'rim_band')).toHaveValue('r19');
     await expect(page.locator('[data-seasonal-quote-text]')).toContainText(/[–-]/);
     await expect(page.locator('[data-seasonal-quote-text]')).toContainText(/kr/);
     await expectNoGlobalOverflow(page);
 });
 
-test('seasonal form handles five cars and LAST without a new hotel period', async ({ page }, testInfo) => {
+test('seasonal form handles five cars with only two hotel choices', async ({ page }, testInfo) => {
     const prefix = localePrefix(testInfo.project.name);
     await page.goto(`${prefix}/tjenester/mobilt-dekkskift/foresporsel`);
 
@@ -86,13 +133,114 @@ test('seasonal form handles five cars and LAST without a new hotel period', asyn
 
     for (let index = 0; index < 5; index += 1) {
         await vehicleField(page,index,'registration_number').fill(`EV1234${index}`);
-        await vehicleField(page,index,'known').selectOption('yes');
+        await knowsRim(page, index).check();
         await vehicleField(page, index, 'rim_band').selectOption('r16-r18');
-        await vehicleField(page, index, 'storage_plan').selectOption(index === 0 ? 'last' : 'none');
+        const plan = vehicleField(page, index, 'storage_plan');
+        expect(await plan.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value))).toEqual(['', 'new', 'none']);
+        await plan.selectOption('none');
     }
 
     await expect(page.locator('[data-seasonal-quote-text]')).toContainText(/3\s*000\s*kr/);
     await expect(page.locator('[name$="[storage_number]"]')).toHaveCount(0);
+    await expectNoGlobalOverflow(page);
+});
+
+test('seasonal large vehicles use four- or six-wheel rates and keep mixed groups manual', async ({ page }, testInfo) => {
+    const prefix = localePrefix(testInfo.project.name);
+    await page.goto(`${prefix}/tjenester/mobilt-dekkskift/foresporsel`);
+    await field(page, 'address').fill('Syntheticvegen 1');
+    const vehicleStep = await openSeasonalVehicleStep(page);
+    const first = vehicleStep.locator('[data-seasonal-vehicle]').first();
+    const large = first.locator('[data-large]');
+    const wheels = first.locator('[data-wheels]');
+    const firstRim = vehicleField(page, 0, 'rim_band');
+    const quote = page.locator('[data-seasonal-quote-text]');
+    expect(await first.locator('[data-large], [data-wheels], [data-plan]').evaluateAll(fields =>
+        fields.map(node => [...node.attributes].find(attr => ['data-large', 'data-wheels', 'data-plan'].includes(attr.name))?.name)
+    )).toEqual(['data-large', 'data-wheels', 'data-plan']);
+
+    await vehicleField(page, 0, 'registration_number').fill('EV12345');
+    await vehicleField(page, 0, 'storage_plan').selectOption('none');
+    await knowsRim(page, 0).check();
+    await firstRim.selectOption('r19');
+    await large.check();
+    await expect(wheels).toBeVisible();
+    await expect(wheels).toHaveAttribute('required', '');
+    await expect(knowsRim(page, 0)).toBeHidden();
+    await expect(firstRim).toBeDisabled();
+    expect(await seasonalFormValues(page, 'vehicles[0][known]')).toEqual([]);
+    expect(await seasonalFormValues(page, 'vehicles[0][rim_band]')).toEqual([]);
+    await wheels.selectOption({ label: '4' });
+    await expect(quote).toContainText(/900\s*kr/);
+    await wheels.selectOption({ label: '6' });
+    await expect(quote).toContainText(/1\s*200\s*kr/);
+    expect(await seasonalFormValues(page, 'vehicles[0][vehicle_type]')).toEqual(['six_wheels']);
+
+    await field(page, 'car_count').selectOption('2');
+    await vehicleField(page, 1, 'registration_number').fill('EV12346');
+    await vehicleField(page, 1, 'storage_plan').selectOption('none');
+    await expect(knowsRim(page, 1)).toBeHidden();
+    await expect(quote).toHaveText(prefix ? 'Уточним стоимость вручную.' : 'Vi avklarer prisen med deg.');
+    expect(await seasonalFormValues(page, 'vehicles[1][known]')).toEqual([]);
+    await large.uncheck();
+    await expect(wheels).toBeDisabled();
+    await expect(knowsRim(page, 0)).toBeChecked();
+    await expect(firstRim).toHaveValue('r19');
+    await expect(knowsRim(page, 1)).not.toBeChecked();
+    expect(await seasonalFormValues(page, 'vehicles[1][known]')).toEqual(['no']);
+    expect(await seasonalFormValues(page, 'vehicles[0][vehicle_type]')).toEqual(['passenger']);
+    await field(page, 'car_count').selectOption('1');
+    expect(await seasonalFormValues(page, 'vehicles[1][known]')).toEqual([]);
+    await expectNoGlobalOverflow(page);
+});
+
+test('seasonal calendar prevents Sunday selection and works by keyboard without mobile overflow', async ({ page }, testInfo) => {
+    const prefix = localePrefix(testInfo.project.name);
+    await page.goto(`${prefix}/tjenester/mobilt-dekkskift/foresporsel?fulfilment=mobile`);
+    await field(page, 'address').fill('Syntheticvegen 1');
+    const cars = await openSeasonalVehicleStep(page);
+    await vehicleField(page, 0, 'registration_number').fill('QA12345');
+    await vehicleField(page, 0, 'storage_plan').selectOption('none');
+    await nextFrom(cars);
+    const trigger = page.locator('#seasonal-date-button');
+    const cal = page.locator('#seasonal-calendar');
+    const date = field(page, 'preferred_date');
+    const time = field(page, 'seasonal_time');
+    // Each field fills its own column. On desktop the two columns are side by side.
+    for (const control of [trigger, time]) {
+        const bounds = await control.evaluate(el => {
+            const field = el.closest('.et-field')!.getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return Math.max(Math.abs(field.left - box.left), Math.abs(field.right - box.right));
+        });
+        expect(bounds).toBeLessThanOrEqual(1);
+    }
+    await trigger.press('Enter');
+    await expect(cal).toBeVisible();
+    await expect(cal).toContainText(prefix ? 'Воскресенье' : 'Stengt på søndager');
+    await expect(cal.locator('[data-month="-1"]')).toBeDisabled();
+    await cal.locator('[data-month="1"]').click();
+    const days = await cal.locator('[data-date]').evaluateAll(els => els.map(el => ({
+        iso: el.getAttribute('data-date')!, disabled: (el as HTMLButtonElement).disabled,
+    })));
+    expect(days.length).toBeGreaterThanOrEqual(28);
+    for (const d of days) expect(d.disabled).toBe(new Date(d.iso).getUTCDay() === 0);
+    expect(await cal.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const saturday = days.findIndex(d => new Date(d.iso).getUTCDay() === 6);
+    await cal.locator('[data-date]').nth(saturday).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(cal.locator('[data-date]').nth(saturday + 2)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(trigger).toBeFocused();
+    await expect(date).toHaveValue(days[saturday + 2].iso);
+    await time.selectOption({index: 1});
+    const firstTime = await time.inputValue();
+    await trigger.click();
+    await page.keyboard.press('Escape');
+    await expect(cal).toBeHidden();
+    await expect(time).toHaveValue(firstTime);
+    await chooseSeasonalDate(page);
+    await expect(time).toHaveValue('');
     await expectNoGlobalOverflow(page);
 });
 
@@ -103,13 +251,13 @@ test('seasonal flow retains its entered data when the buyer moves between panels
     await field(page,'address').fill('Syntheticvegen 1');
     const vehicleStep = await openSeasonalVehicleStep(page);
     await vehicleField(page,0,'registration_number').fill('EV12345');
-    await vehicleField(page,0,'known').selectOption('yes');
+    await knowsRim(page, 0).check();
     await vehicleField(page,0,'storage_plan').selectOption('none');
     await vehicleField(page,0,'rim_band').selectOption('r19');
     await nextFrom(vehicleStep);
 
     const time = page.getByTestId('seasonal-step-time');
-    await field(page, 'preferred_date').fill('2030-10-15');
+    const selectedDate = await chooseSeasonalDate(page);
     const slotSelect = field(page, 'seasonal_time');
     await expect(slotSelect).toBeVisible();
 
@@ -120,34 +268,31 @@ test('seasonal flow retains its entered data when the buyer moves between panels
     await expect(vehicleField(page, 0, 'registration_number')).toHaveValue('EV12345');
     await expect(vehicleField(page, 0, 'rim_band')).toHaveValue('r19');
     await nextFrom(vehicleStep);
-    await expect(field(page, 'preferred_date')).toHaveValue('2030-10-15');
+    await expect(field(page, 'preferred_date')).toHaveValue(selectedDate);
     await expect(field(page, 'seasonal_time')).toHaveValue(selectedSlot);
     await expectNoGlobalOverflow(page);
 });
 
-test('seasonal buyer can request an unconfirmed period with district and dekkhotell', async ({ page }, testInfo) => {
+test('seasonal buyer can request an unconfirmed period with dekkhotell and an unknown rim size', async ({ page }, testInfo) => {
     const prefix = localePrefix(testInfo.project.name);
     await page.goto(`${prefix}/tjenester/mobilt-dekkskift/foresporsel`);
 
     const location = page.getByTestId('seasonal-step-location');
     await location.locator('input[name="fulfilment"][value="mobile"]').check();
     await field(page, 'address').fill('Syntheticvegen 59, Tromsø');
-    await field(page, 'district').fill('Tromsdalen');
+    await expect(field(page, 'district')).toHaveCount(0);
     await nextFrom(location);
 
     const vehicle = page.getByTestId('seasonal-step-vehicle-storage');
     await vehicleField(page, 0, 'registration_number').fill('EV12345');
-    await vehicleField(page, 0, 'known').selectOption('yes');
-    await vehicleField(page, 0, 'storage_plan').selectOption('none');
     await vehicleField(page, 0, 'storage_plan').selectOption('new');
     await vehicleField(page, 0, 'stored').check();
     await expect(vehicleField(page, 0, 'registration_number')).toHaveAttribute('required', '');
-    await vehicleField(page, 0, 'registration_number').fill('EV12345');
-    await vehicleField(page,0,'known').selectOption('no');
+    await expect(knowsRim(page, 0)).not.toBeChecked();
     await nextFrom(vehicle);
 
     const time = page.getByTestId('seasonal-step-time');
-    await field(page, 'preferred_date').fill('2030-10-15');
+    await chooseSeasonalDate(page);
     await field(page,'seasonal_time').selectOption({index:1});
     await nextFrom(time);
 
@@ -170,12 +315,12 @@ test('seasonal server validation reopens the first panel and preserves the buyer
     await field(page, 'address').fill('Stakkevollvegen 33, Tromsø');
     const vehicleStep = await openSeasonalVehicleStep(page);
     await vehicleField(page, 0, 'registration_number').fill('EV12345');
-    await vehicleField(page, 0, 'known').selectOption('yes');
+    await knowsRim(page, 0).check();
     await vehicleField(page, 0, 'storage_plan').selectOption('none');
     await vehicleField(page, 0, 'registration_number').fill('EV12345');
     await vehicleField(page, 0, 'rim_band').selectOption('r19');
     await nextFrom(vehicleStep);
-    await field(page, 'preferred_date').fill('2030-10-15');
+    await chooseSeasonalDate(page);
     await field(page,'seasonal_time').selectOption({index:1});
     await nextFrom(page.getByTestId('seasonal-step-time'));
 
@@ -191,6 +336,9 @@ test('seasonal server validation reopens the first panel and preserves the buyer
     await expect(page.getByTestId('seasonal-step-vehicle-storage')).toBeHidden();
     await expect(field(page, 'address')).toHaveValue('Stakkevollvegen 33, Tromsø');
     await expect(vehicleField(page, 0, 'registration_number')).toHaveValue('EV12345');
+    await nextFrom(page.getByTestId('seasonal-step-location'));
+    await expect(knowsRim(page, 0)).toBeChecked();
+    await expect(vehicleField(page, 0, 'rim_band')).toHaveValue('r19');
 });
 
 test('wheel labour requests use workshop date only and TPMS remains workshop-only', async ({ page }, testInfo) => {

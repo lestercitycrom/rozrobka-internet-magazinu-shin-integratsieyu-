@@ -64,25 +64,62 @@ test('seasonal quote adds a new hotel period for stored tyres and supports two c
     expect($range)->toBe(['min_minor' => 55000, 'max_minor' => 65000, 'currency' => 'NOK']);
 });
 
-test('seasonal form exposes up to five cars storage renewal and live pricing inputs', function (): void {
-    $this->get('/tjenester/custom-seasonal/foresporsel')
+test('seasonal form exposes up to five cars with public hotel options and an opt-in rim field', function (string $prefix, string $checkboxLabel, string $storageNote): void {
+    config()->set('storefront.ru_preview_enabled', true);
+
+    $this->get($prefix.'/tjenester/custom-seasonal/foresporsel?fulfilment=mobile')
         ->assertOk()
+        ->assertSee('name="address"', false)
+        ->assertDontSee('name="district"', false)
         ->assertSee('name="car_count"', false)
         ->assertSee('name="vehicles[4][registration_number]"', false)
-        ->assertSee('name="vehicles[0][storage_plan]"', false)
-        ->assertSee('data-stored', false)
-        ->assertSee('value="last"', false)
+        ->assertSeeInOrder(['data-large', 'data-wheels', 'name="vehicles[0][storage_plan]"', 'value="new"', 'value="none"', 'data-stored'], false)
+        ->assertDontSee('value="last"', false)
+        ->assertSee('type="checkbox" name="vehicles[0][known]" value="yes" data-known', false)
+        ->assertSee('type="hidden" name="vehicles[0][known]" value="no" data-known-no', false)
+        ->assertSee($checkboxLabel)
+        ->assertDontSee($storageNote)
         ->assertSee('data-seasonal-prices=', false)
-        ->assertSee('data-seasonal-quote', false)
-        ->assertSee('name="preferred_date" type="date"', false)
-        ->assertSee('required aria-invalid=', false)
-        ->assertSee('Siste uttak gir ingen ny lagringsperiode.');
+        ->assertSee('data-seasonal-quote', false);
+})->with([
+    'Norwegian' => ['', 'Jeg vet hjulstørrelsen', 'Siste uttak gir ingen ny lagringsperiode.'],
+    'Russian' => ['/ru', 'Я знаю диаметр колёс', 'При последней выдаче новый период не начисляется.'],
+]);
+
+test('seasonal checkbox payload requires a known rim, accepts no rim as a range, and preserves legacy LAST', function (): void {
+    $url = '/tjenester/custom-seasonal/foresporsel';
+    $payload = [
+        'fulfilment' => 'mobile', 'address' => 'Example 1',
+        'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(),
+        'seasonal_time' => '12:00-17:00', 'name' => 'Example', 'phone' => '90000000', 'consent' => '1',
+        'seasonal_version' => app(SeasonalQuoteCalculator::class)->tariffs()->signature(),
+    ];
+    $car = ['registration_number' => 'AB12345', 'vehicle_type' => 'passenger', 'storage_plan' => 'none'];
+
+    $this->from($url)->post($url, [...$payload, 'vehicles' => [[...$car, 'known' => 'yes']]])
+        ->assertRedirect($url)->assertSessionHasErrors('vehicles.0.rim_band');
+    $this->get($url)->assertOk()->assertSee('data-known checked', false);
+
+    $this->post($url, [...$payload, 'vehicles' => [[...$car, 'known' => 'no']]])
+        ->assertSessionHasNoErrors()->assertRedirect();
+    $request = ServiceRequest::sole();
+    expect($request->vehicles[0]['rim_band'])->toBe('unknown')
+        ->and($request->quote_min_minor)->toBe(65000)
+        ->and($request->quote_max_minor)->toBe(75000);
+
+    $this->post($url, [
+        ...$payload, ...$car, 'car_count' => 1, 'vehicle' => 'Volvo', 'rim_band' => 'r16-r18', 'storage_plan' => 'last',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $legacy = ServiceRequest::latest('id')->firstOrFail();
+    expect($legacy->vehicles[0]['storage_plan'])->toBe('last')
+        ->and($legacy->quote_min_minor)->toBe(70000)
+        ->and($legacy->quote_max_minor)->toBe(70000);
 });
 
 test('seasonal request validates the second car and stores server calculated quote', function (): void {
     $base = [
         'fulfilment' => 'mobile',
-        'preferred_date' => now()->addDay()->format('Y-m-d'),
+        'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(),
         'seasonal_time' => '12:00-17:00',
         'seasonal_version' => app(SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'car_count' => 2,
@@ -135,7 +172,7 @@ test('seasonal public request accepts no email without weakening consent or exte
     $operations = User::factory()->operations()->create();
     $payload = [
         'fulfilment' => 'workshop',
-        'preferred_date' => now()->addDay()->format('Y-m-d'),
+        'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(),
         'seasonal_time' => '12:00-17:00',
         'seasonal_version' => app(SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'car_count' => 1,
@@ -180,7 +217,7 @@ test('seasonal mobile stores individual extras and renewal, charges evening on l
     expect($promo->publicExcerpt('nb'))->toContain(now('Europe/Oslo')->format('d.m.Y'));
     $car = ['registration_number' => 'AB12345', 'known' => 'yes', 'rim_band' => 'r16-r18', 'storage_plan' => 'none', 'vehicle_type' => 'passenger'];
     $payload = [
-        'fulfilment' => 'mobile', 'address' => 'Example 1', 'preferred_date' => now()->addDays(2)->toDateString(),
+        'fulfilment' => 'mobile', 'address' => 'Example 1', 'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(),
         'seasonal_time' => '17:00-20:00', 'name' => 'Example', 'phone' => '90000000', 'consent' => '1',
         'seasonal_version' => app(SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'vehicles' => [$car, [...$car, 'registration_number' => 'AB12346', 'storage_plan' => 'new', 'stored' => '1', 'addons' => ['wipers', 'hubs']]],
@@ -241,7 +278,7 @@ test('a stale or stripped browser tariff signature cannot save a changed rate wi
     $original = $version($this->get($url)->assertOk()->getContent());
     $payload = [
         'submission_token' => (string) Str::uuid(),
-        'fulfilment' => 'mobile', 'address' => 'Example 1', 'preferred_date' => now()->addDays(2)->toDateString(),
+        'fulfilment' => 'mobile', 'address' => 'Example 1', 'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(),
         'seasonal_time' => '12:00-17:00', 'name' => 'Example', 'phone' => '90000000', 'consent' => '1',
         'vehicles' => [['registration_number' => 'AB12345', 'known' => 'yes', 'rim_band' => 'r16-r18', 'storage_plan' => 'none', 'vehicle_type' => 'passenger']],
     ];

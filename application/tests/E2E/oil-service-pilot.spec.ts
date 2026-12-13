@@ -1,6 +1,78 @@
 import { expect, test } from '@playwright/test';
 import { expectNoGlobalOverflow } from './helpers';
 
+function contrast(first: string, second: string) {
+    const luminance = (color: string) => {
+        const channels = color.match(/[\d.]+/g)!.slice(0, 3).map((component) => {
+            const value = Number(component) / 255;
+            return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+        });
+        return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+    };
+    const levels = [luminance(first), luminance(second)].sort((a, b) => b - a);
+    return (levels[0] + .05) / (levels[1] + .05);
+}
+
+for (const locale of ['nb', 'ru']) {
+    test(`oil has a dark hero, a bright separate photo, and four softly rounded dark cards (${locale})`, async ({ page, isMobile }) => {
+        await page.setViewportSize(isMobile ? { width: 320, height: 844 } : { width: 1440, height: 900 });
+        await page.goto(`${locale === 'ru' ? '/ru' : ''}/oljeskift-tromso`);
+
+        const hero = page.locator('.et-oil-hero');
+        const surface = 'rgb(24, 24, 24)';
+        const media = hero.locator('.et-service-hero__media');
+        const photo = media.locator('img');
+        await expect(hero).toHaveCSS('background-color', surface);
+        await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(255, 255, 255)');
+        await expect(photo).toHaveCSS('filter', 'none');
+        await expect(photo).toHaveCSS('opacity', '1');
+        await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+        expect(await media.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
+        const copy = (await hero.locator('.et-service-hero__content').boundingBox())!;
+        const image = (await photo.boundingBox())!;
+        expect(isMobile ? image.y + image.height : copy.x + copy.width)
+            .toBeLessThanOrEqual(isMobile ? copy.y + 1 : image.x + 1);
+
+        for (const text of await hero.locator('.et-eyebrow, .et-lead, .et-breadcrumbs a, .et-btn').all()) {
+            const { color, background } = await text.evaluate(el => {
+                const style = getComputedStyle(el);
+                return { color: style.color, background: style.backgroundColor };
+            });
+            expect(contrast(color, background === 'rgba(0, 0, 0, 0)' ? surface : background)).toBeGreaterThanOrEqual(4.5);
+        }
+
+        const pairs = page.locator('[data-oil-pair]');
+        await expect(pairs).toHaveCount(4);
+        for (const pair of await pairs.all()) {
+            await expect(pair).toHaveCSS('background-color', surface);
+            const cardRadius = Number.parseFloat(await pair.evaluate(el => getComputedStyle(el).borderTopLeftRadius));
+            const photoRadius = Number.parseFloat(await pair.locator('.et-oil-pair__photo').evaluate(el => getComputedStyle(el).borderTopLeftRadius));
+            expect(cardRadius).toBeGreaterThan(photoRadius);
+            expect(photoRadius).toBeGreaterThan(2);
+            for (const text of await pair.locator('h3, summary, .et-oil-pair__answer :is(p, li, strong)').all()) {
+                await expect(text).toHaveCSS('color', 'rgb(255, 255, 255)');
+            }
+            for (const accent of await pair.locator('.et-oil-pair__chevron, .et-oil-pair__answer a').all()) {
+                const color = await accent.evaluate(el => getComputedStyle(el).color);
+                expect(contrast(color, surface)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+
+        await page.keyboard.press('Tab');
+        for (const control of [page.getByTestId('service-hero-request'), page.getByTestId('service-hero-call'), pairs.locator('summary').first()]) {
+            await control.focus();
+            await expect(control).toHaveCSS('outline-style', 'solid');
+            const style = await control.evaluate(el => {
+                const { outlineColor, outlineWidth } = getComputedStyle(el);
+                return { outlineColor, outlineWidth };
+            });
+            expect(Number.parseFloat(style.outlineWidth)).toBeGreaterThanOrEqual(2);
+            expect(contrast(style.outlineColor, surface)).toBeGreaterThanOrEqual(3);
+        }
+        await expectNoGlobalOverflow(page);
+    });
+}
+
 test('oil page shares the home display type and keeps booking and telephone actions distinct', async ({page}) => {
     const type = (selector: string) => page.locator(selector).first().evaluate(el => {
         const s = getComputedStyle(el);

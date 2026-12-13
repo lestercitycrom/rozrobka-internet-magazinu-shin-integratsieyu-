@@ -47,11 +47,8 @@ test('seasonal fields, selected state and keyboard focus have separate visual ro
     const prefix = prefixFor(info.project.name);
     await page.goto(`${prefix}/tjenester/mobilt-dekkskift/foresporsel?fulfilment=mobile`);
     const address = page.locator('#booking-address');
-    const district = page.locator('label[for="booking-district"]');
     await expect(address).toBeVisible();
-    const addressBox = (await address.boundingBox())!;
-    const labelBox = (await district.boundingBox())!;
-    expect(labelBox.y - addressBox.y - addressBox.height).toBeGreaterThanOrEqual(23);
+    await expect(page.locator('#booking-district')).toHaveCount(0);
     const selected = page.locator('.et-radio-card').filter({ has: page.locator('input[value="mobile"]') });
     await expect(selected).toHaveCSS('box-shadow', 'none');
     await expect(selected).toHaveCSS('outline-style', 'none');
@@ -63,11 +60,12 @@ test('seasonal fields, selected state and keyboard focus have separate visual ro
     await expect(address).toHaveCSS('outline-width', '2px');
     await page.locator('input[value="workshop"][name="fulfilment"]').check();
     await expect(address).toBeHidden();
+    await expect(address).toBeDisabled();
     await expect(address).not.toHaveAttribute('required', '');
     await page.locator('input[value="mobile"][name="fulfilment"]').check();
     await expect(address).toBeVisible();
+    await expect(address).toBeEditable();
     await address.fill('Design QA address');
-    await page.locator('#booking-district').fill('Tromsø');
     await page.getByTestId('seasonal-step-location').locator('[data-booking-next]').click();
     await expect(page.getByTestId('seasonal-step-vehicle-storage')).toBeVisible();
     await page.getByTestId('seasonal-step-vehicle-storage').locator('[data-booking-back]').click();

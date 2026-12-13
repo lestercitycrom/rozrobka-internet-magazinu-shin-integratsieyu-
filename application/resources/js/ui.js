@@ -1,4 +1,5 @@
 import { seasonalForm } from './seasonal-form.js';
+import { seasonalCalendar } from './seasonal-calendar.js';
 const one = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -376,6 +377,7 @@ const initBookingFlow = () => {
 
         if (hasServerErrors) root.dataset.serverErrors = 'true';
 
+        const datePicker = seasonalCalendar(root);
         const updateSeasonalQuote = seasonalForm(root);
         const updateSummary = () => {
             all('[data-summary-field]', root).forEach((target) => {
@@ -412,6 +414,10 @@ const initBookingFlow = () => {
             }
         };
         const panelIsValid = () => {
+            if (datePicker && panels[index].contains(datePicker) && !one('[name=preferred_date]', root).value) {
+                datePicker.click();
+                return false;
+            }
             const fields = all('input, select, textarea', panels[index]).filter((field) => !field.disabled && field.type !== 'hidden');
             const invalid = fields.find((field) => !field.checkValidity());
             if (!invalid) return true;

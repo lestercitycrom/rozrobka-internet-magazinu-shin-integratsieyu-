@@ -69,6 +69,30 @@ function calendarPayload(CarbonImmutable $date, array $overrides = []): array
     ];
 }
 
+test('seasonal Sundays stay closed for manual windows and configured slots, including direct posts', function (): void {
+    $date = calendarDate('next sunday');
+    $path = '/tjenester/calendar-seasonal/foresporsel';
+    $availability = '/booking/availability?date='.$date->toDateString().'&fulfilment=';
+    foreach (['mobile', 'workshop'] as $place) {
+        $this->getJson($availability.$place.'&seasonal=1')->assertOk()->assertExactJson(['slots' => []]);
+        $this->post($path, calendarPayload($date, [
+            'fulfilment' => $place, 'address' => 'Example 1', 'seasonal_time' => '08:00-12:00',
+        ]))->assertSessionHasErrors('preferred_date');
+    }
+
+    calendarInterval($date, ['location' => 'both', 'slot_minutes' => 20]);
+    // Non-seasonal operations still use the editable calendar.
+    $slot = $this->getJson($availability.'workshop')->assertOk()->assertJsonCount(6, 'slots')->json('slots.0.key');
+    foreach (['mobile', 'workshop'] as $place) {
+        $this->getJson($availability.$place.'&seasonal=1')->assertOk()->assertExactJson(['slots' => []]);
+    }
+    $this->post($path, calendarPayload($date, ['seasonal_time' => $slot]))->assertSessionHasErrors('preferred_date');
+    $this->post($path, calendarPayload($date, [
+        'fulfilment' => 'mobile', 'address' => 'Example 1', 'seasonal_time' => '09:00-11:00',
+    ]))->assertSessionHasErrors('preferred_date');
+    expect(ServiceRequest::count())->toBe(0);
+});
+
 test('availability follows weekday location and blackout ranges', function (): void {
     $date = calendarDate();
     calendarInterval($date);
