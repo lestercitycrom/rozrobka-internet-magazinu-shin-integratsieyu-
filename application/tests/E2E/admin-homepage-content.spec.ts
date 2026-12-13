@@ -56,7 +56,14 @@ test('launch feedback can be switched on and off and never overlaps cookie choic
                 await badge.click();
                 await expect(dialog).toBeVisible();
                 await dialog.locator('[data-launch-close]').click();
-                await buyer.getByTestId('cookie-footer-settings').click();
+                const preferences = buyer.getByTestId('cookie-footer-settings');
+                await preferences.evaluate(el => window.scrollBy({top: el.getBoundingClientRect().bottom - innerHeight + 12, behavior:'instant'}));
+                await expect.poll(() => preferences.evaluate(el => {
+                    const button = el.getBoundingClientRect();
+                    const chip = document.querySelector('[data-launch-trigger]')!.getBoundingClientRect();
+                    return chip.right <= button.left || chip.left >= button.right || chip.bottom <= button.top || chip.top >= button.bottom;
+                })).toBe(true);
+                await preferences.click();
                 await expect(badge).toBeHidden();
                 await banner.locator('[data-cookie-back]').click();
                 await expect(badge).toBeVisible();

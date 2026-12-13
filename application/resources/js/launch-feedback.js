@@ -39,10 +39,10 @@ if (dialog && typeof dialog.showModal === 'function') {
             else visible.delete(entry.target);
         }
         schedulePosition();
-    });
+    }, { rootMargin: '128px 0px' });
     const action = 'a,button,summary,input,select,textarea,[role="button"]';
     const main = document.querySelector('#innhold');
-    main.querySelectorAll(action).forEach(el => controls.observe(el));
+    document.querySelectorAll('#innhold :is(' + action + '), .et-footer :is(a,button)').forEach(el => controls.observe(el));
     new MutationObserver(records => {
         for (const record of records) {
             for (const node of record.removedNodes) {
