@@ -82,7 +82,9 @@ final class FrontendV2ContractTest extends TestCase
         foreach (['known', 'registration_number', 'vehicle_type', 'rim_band', 'storage_plan'] as $name) {
             self::assertStringContainsString('name="vehicles[{{ $i }}]['.$name.']"', $view);
         }
-        self::assertStringContainsString("['new','none','last']", $view);
+        self::assertStringContainsString("['new','none']", $view);
+        self::assertStringNotContainsString("'last'", $view);
+        self::assertStringContainsString('type="checkbox" name="vehicles[{{ $i }}][known]"', $view);
         self::assertStringContainsString('ServiceRequestVehiclePayload::MAX_VEHICLES', $view);
         self::assertStringContainsString('data-stored', $view);
         self::assertStringContainsString('data-seasonal-quote', $view);
