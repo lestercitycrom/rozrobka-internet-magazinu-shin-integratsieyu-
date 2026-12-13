@@ -5,6 +5,7 @@ namespace App\Modules\Content;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductMediaSource;
 use App\Modules\Content\Models\MediaAsset;
+use App\Modules\Content\Models\ServicePage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use League\CommonMark\Environment\Environment;
@@ -12,11 +13,17 @@ use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 use League\CommonMark\Parser\MarkdownParser;
 
+/** Shared SEO block format. Keep the original oil-* media roles and Markdown keys for existing assignments. */
 final class OilServiceDetails
 {
     public const SLUG = 'oljeskift';
 
     public const LOCALES = ['nb', 'ru'];
+
+    public static function supports(ServicePage $page): bool
+    {
+        return $page->slug === self::SLUG || filled($page->canonical_path);
+    }
 
     private const MARKER = '/^<!-- oil-block:([a-f0-9]{16}) -->[ \t]*$/';
 
@@ -109,8 +116,23 @@ final class OilServiceDetails
         return $asset !== null && $asset->is_active && $asset->disk === 'public' && str_starts_with($asset->mime, 'image/');
     }
 
-    public static function fallbackPhoto(string $question): string
+    public static function fallbackPhoto(string $question, string $slug = self::SLUG, int $position = 0): string
     {
+        if ($slug !== self::SLUG) {
+            // Only customer-provided workshop, storage and fleet photos; no invented product photos.
+            $photos = match ($slug) {
+                'mobilt-dekkskift' => ['hero-service-desktop', 'workshop-alt', 'workshop', 'exterior', 'mobile-service', 'easytire-workshop-poster'],
+                'dekkhotell' => ['workshop-alt', 'dekkhotell', 'workshop', 'mobile-service', 'exterior'],
+                'tesla-og-elbil' => ['exterior', 'workshop', 'workshop-alt'],
+                'omlegging-balansering' => ['workshop-alt', 'exterior', 'easytire-workshop-poster', 'workshop'],
+                'dekkreparasjon', 'tpms-sensor' => ['workshop', 'easytire-workshop-poster', 'exterior'],
+                'bilbatteri' => ['workshop-alt', 'mobile-service', 'workshop'],
+                default => ['workshop-alt', 'exterior', 'easytire-workshop-poster', 'mobile-service'],
+            };
+
+            return $photos[$position % count($photos)].'.webp';
+        }
+
         $question = Str::lower($question);
 
         return match (true) {

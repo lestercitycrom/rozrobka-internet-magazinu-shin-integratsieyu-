@@ -13,6 +13,22 @@ use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
+test('the launch feedback invitation is bilingual, optional and absent on purchase forms', function (): void {
+    config()->set('storefront.ru_preview_enabled', true);
+    $this->seed(DatabaseSeeder::class);
+    $this->actingAs(User::factory()->owner()->create());
+    $this->get('/admin/storefront-settings')->assertOk()->assertSee('launch_feedback_enabled');
+    $this->put('/admin/storefront-settings', ['launch_feedback_enabled' => '1'])->assertSessionHasNoErrors();
+    $this->get('/')->assertOk()->assertSee('Vi jobber fortsatt med den nye nettsiden')->assertSee('500 kr i rabatt');
+    $this->get('/ru')->assertOk()->assertSee('Оставить отзыв')->assertSee('500 крон');
+    $this->get('/tjenester/oljeskift/foresporsel')->assertOk()->assertDontSee('et-launch-dialog');
+    $this->get('/easybps?book=polishing')->assertOk()->assertDontSee('et-launch-dialog');
+    $this->get('/handlekurv')->assertOk()->assertDontSee('et-launch-dialog');
+    $this->get('/informasjonskapsler')->assertOk()->assertDontSee('et-launch-dialog');
+    $this->put('/admin/storefront-settings', ['launch_feedback_enabled' => '0'])->assertSessionHasNoErrors();
+    $this->get('/')->assertOk()->assertDontSee('et-launch-dialog');
+});
+
 test('social settings migration safely resumes after a partial deployment', function (): void {
     foreach (['facebook_url', 'snapchat_url', 'instagram_url'] as $column) {
         Schema::table('storefront_settings', function (Blueprint $table) use ($column): void {

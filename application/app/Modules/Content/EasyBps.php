@@ -21,8 +21,15 @@ final class EasyBps
     public static function catalog(bool $lock = false): array
     {
         $prices = [];
-        foreach (['basic' => 1190, 'premium' => 3490, 'plus' => 4490, 'one' => 3500, 'two' => 5500, 'three' => 7900] as $key => $price) {
-            $prices[$key] = ['car' => $price, 'suv' => null, 'xl' => null];
+        foreach ([
+            'basic' => [1190, 1390, 1890],
+            'premium' => [3490, 3990, 5290],
+            'plus' => [4490, 5190, 6690],
+            'one' => [3500, 4000, 5200],
+            'two' => [5500, 6000, 7900],
+            'three' => [7900, 9200, null],
+        ] as $key => $rates) {
+            $prices[$key] = array_combine(self::CARS, $rates);
         }
         foreach (['scratch' => 990, 'dent' => 1990, 'spot' => 3590] as $key => $price) {
             $prices[$key] = ['any' => $price];

@@ -121,32 +121,44 @@ body.storefront[data-storefront-design='modern'] {
     color: #fff;
 }
 
-/* Promotions: remove visual dead space and keep the two actions together. */
+/* Promotions: compact, image-led landscape cards at every desktop count. */
 .storefront[data-storefront-design='modern'] .et-v3-promotion {
-    aspect-ratio: 4 / 5;
+    /* Let long translations grow the row instead of pushing its title above a fixed crop. */
+    min-height: clamp(17.5rem, 21vw, 20rem);
+    aspect-ratio: auto;
 }
 
 .storefront[data-storefront-design='modern'] .et-v3-promotion__shade {
-    background: linear-gradient(0deg, rgb(6 6 7 / .97), rgb(6 6 7 / .72) 52%, rgb(6 6 7 / .08) 88%);
+    background: linear-gradient(0deg, rgb(6 6 7 / .94), rgb(6 6 7 / .70) 58%, rgb(6 6 7 / .34));
 }
 
 .storefront[data-storefront-design='modern'] .et-v3-promotion__content {
     justify-content: flex-end;
-    padding: clamp(1.4rem, 2.5vw, 2rem);
+    min-width: 0;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    text-shadow: 0 1px 6px rgb(0 0 0 / .45);
 }
 
 .storefront[data-storefront-design='modern'] .et-v3-promotion__content h3 {
     margin-top: 0;
-    font-size: clamp(2rem, 3.1vw, 3.15rem);
+    font-size: clamp(1.5rem, 2.25vw, 2.25rem);
     line-height: .96;
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
     text-wrap: balance;
 }
 
 .storefront[data-storefront-design='modern'] .et-v3-promotion__content .et-v3-promotion__short,
 .storefront[data-storefront-design='modern'] .et-v3-promotion__disclosure,
 .storefront[data-storefront-design='modern'] .et-v3-promotion__cta {
-    margin-top: .65rem;
+    margin-top: .45rem;
+}
+
+/* Narrower content columns need tighter copy, especially for Cyrillic titles. */
+@media (min-width: 768px) {
+    .storefront[data-storefront-design='modern'] .et-v3-promotion__content .et-v3-promotion__short {
+        font-size: clamp(.875rem, 1.05vw, 1rem);
+        line-height: 1.4;
+    }
 }
 
 /* The selected Modern service-card structure, with one restrained red accent. */
@@ -422,12 +434,17 @@ body.storefront[data-storefront-design='modern'] {
     }
 
     .storefront[data-storefront-design='modern'] .et-v3-promotion {
-        min-height: min(142vw, 35rem);
+        min-height: min(112vw, 30rem);
         aspect-ratio: auto;
     }
 
+    .storefront[data-storefront-design='modern'] .et-v3-promotion__content {
+        padding: clamp(1.1rem, 5vw, 1.5rem);
+    }
+
     .storefront[data-storefront-design='modern'] .et-v3-promotion__content h3 {
-        font-size: clamp(2.25rem, 11vw, 3rem);
+        font-size: clamp(1.85rem, 9vw, 2.6rem);
+        overflow-wrap: anywhere;
     }
 
     .storefront[data-storefront-design='modern'] .et-v3-contact .et-map {

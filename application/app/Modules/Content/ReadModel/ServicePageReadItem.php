@@ -15,6 +15,6 @@ final readonly class ServicePageReadItem
         public ?string $body,
         public ?string $seoTitle,
         public ?string $seoDescription, public ?array $hero = null,
-        public ?array $oilDetails = null,
+        public ?array $seoDetails = null,
     ) {}
 }

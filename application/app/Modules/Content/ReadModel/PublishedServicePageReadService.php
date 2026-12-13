@@ -29,10 +29,10 @@ final class PublishedServicePageReadService
             ->where('slug', $slug)
             ->with('mediaAssignments.asset')->first();
 
-        return $page === null ? null : $this->item($page, $locale);
+        return $page === null ? null : $this->item($page, $locale, withDetails: true);
     }
 
-    private function item(ServicePage $page, ServicePageLocale $locale): ServicePageReadItem
+    private function item(ServicePage $page, ServicePageLocale $locale, bool $withDetails = false): ServicePageReadItem
     {
         $suffix = $locale->value;
 
@@ -45,13 +45,13 @@ final class PublishedServicePageReadService
             body: $page->getAttribute("body_{$suffix}"),
             seoTitle: $page->getAttribute("seo_title_{$suffix}"),
             seoDescription: $page->getAttribute("seo_description_{$suffix}"), hero: $this->hero($page, $suffix),
-            oilDetails: $page->slug === OilServiceDetails::SLUG ? $this->oilDetails($page, $suffix) : null,
+            seoDetails: $withDetails && OilServiceDetails::supports($page) ? $this->seoDetails($page, $suffix) : null,
         );
     }
 
     private function hero(ServicePage $page, string $suffix): ?array
     {
-        if ($page->slug === OilServiceDetails::SLUG) {
+        if (OilServiceDetails::supports($page)) {
             $localized = $page->mediaAssignments->firstWhere('role', OilServiceDetails::heroRole($suffix))?->asset;
             if (OilServiceDetails::canDisplay($localized)) {
                 return ['url' => Storage::disk($localized->disk)->url($localized->path), 'alt' => $localized->getAttribute("alt_{$suffix}") ?: ''];
@@ -60,22 +60,24 @@ final class PublishedServicePageReadService
 
         $asset = $page->mediaAssignments->firstWhere('role', 'hero')?->asset;
 
-        if ($page->slug === OilServiceDetails::SLUG && ! OilServiceDetails::canDisplay($asset)) {
+        if (OilServiceDetails::supports($page) && ! OilServiceDetails::canDisplay($asset)) {
             return null;
         }
 
         return $asset === null ? null : ['url' => Storage::disk($asset->disk)->url($asset->path), 'alt' => $asset->getAttribute("alt_{$suffix}") ?: $asset->alt_nb ?: ''];
     }
 
-    private function oilDetails(ServicePage $page, string $locale): array
+    private function seoDetails(ServicePage $page, string $locale): array
     {
         $details = OilServiceDetails::parse($page->getAttribute("body_{$locale}"));
 
+        $position = 0;
         foreach ($details['blocks'] as $key => $block) {
             $asset = $page->mediaAssignments->firstWhere('role', OilServiceDetails::blockRole($locale, $key))?->asset;
             $details['blocks'][$key]['image'] = OilServiceDetails::canDisplay($asset)
                 ? ['url' => Storage::disk($asset->disk)->url($asset->path), 'alt' => $asset->getAttribute("alt_{$locale}") ?: '']
-                : ['url' => asset('/brand/'.OilServiceDetails::fallbackPhoto($block['question'])), 'alt' => ''];
+                : ['url' => asset('/brand/'.OilServiceDetails::fallbackPhoto($block['question'], $page->slug, $position)), 'alt' => ''];
+            $position++;
         }
 
         return $details;

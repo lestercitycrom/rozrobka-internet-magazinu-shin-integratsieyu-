@@ -1,15 +1,21 @@
 @use(Illuminate\Support\Str)
 
 @php($markdownOptions = ['html_input' => 'strip', 'allow_unsafe_links' => false])
-<div class="et-oil-details" data-testid="oil-service-details">
-    <header><p class="et-eyebrow">{{ __('oil_service.heading_accent') }}</p>
-        <h2 class="et-h2 et-oil-details__title">{{ __('oil_service.heading') }}</h2></header>
+<div class="et-oil-details" data-testid="{{ $isOilPilot ? 'oil-service-details' : 'seo-service-details' }}">
+    <header class="et-service-detail__top">
+        <div class="et-service-detail__intro">
+            <p class="et-eyebrow">{{ $isOilPilot ? __('oil_service.heading_accent') : $service->title }}</p>
+            <h2 class="et-h2 et-oil-details__title">{{ __('oil_service.heading') }}</h2>
+        </div>
+    </header>
     @if ($details['intro'] !== '')
         <div class="et-richtext et-oil-details__intro">{!! Str::markdown($details['intro'], $markdownOptions) !!}</div>
     @elseif ($details['blocks'] === [] && $service->excerpt)
         <p class="et-lead et-oil-details__intro">{{ $service->excerpt }}</p>
     @endif
 
+    @if ($details['blocks'])
+    <div class="et-service-detail__continuation et-seo-sections">
     @foreach ($details['blocks'] as $block)
         <div @class(['et-oil-pair', 'et-oil-pair--reverse' => $loop->even]) data-oil-pair>
             @php($parts = preg_split('/^###\h+(.+?)\h*$/m', $block['answer'], -1, PREG_SPLIT_DELIM_CAPTURE))
@@ -31,4 +37,6 @@
             </div>
         </div>
     @endforeach
+    </div>
+    @endif
 </div>

@@ -131,25 +131,26 @@ for (const count of [1, 4]) {
     });
 }
 
-test('unknown SUV price stays on request in the booking and operator record, without collecting a non-pickup address', async ({ page }) => {
+test('three-step XL stays on request in the booking and operator record, while Basic SUV does not collect an address', async ({ page }) => {
     await page.goto('/easybps?book=polishing');
     const form = page.locator('dialog form');
-    await form.locator('[name="category"]').selectOption('suv');
-    await form.locator('[name="package"]').selectOption('one');
-    await form.locator('[name="coating"][value="wax"]').check();
-    await expect(form.locator('[data-total]')).toHaveText('Pris på forespørsel');
-    await expect(form.locator('[name="address"]')).toBeVisible();
     await form.locator('[name="service"]').selectOption('interior');
     await form.locator('[name="category"]').selectOption('suv');
     await form.locator('[name="package"]').selectOption('basic');
-    await expect(form.locator('[data-total]')).toHaveText('Pris på forespørsel');
+    await expect(form.locator('[data-total]')).toHaveText(/^1\s390 kr$/);
     await expect(form.locator('[name="address"]')).toBeDisabled();
     expect(await form.evaluate(el => new FormData(el as HTMLFormElement).has('address'))).toBe(false);
+    await form.locator('[name="service"]').selectOption('polishing');
+    await form.locator('[name="category"]').selectOption('xl');
+    await form.locator('[name="package"]').selectOption('three');
+    await form.locator('[name="coating"][value="wax"]').check();
+    await expect(form.locator('[data-total]')).toHaveText('Pris på forespørsel');
+    await form.locator('[name="address"]').fill('Testveien 1');
     await contact(form);
     await openRequest(page, await reference(page, form));
-    const details = page.locator('main section').filter({ has: page.getByRole('heading', { name: /EasyBPS.*SUV/i }) });
+    const details = page.locator('main section').filter({ has: page.getByRole('heading', { name: /EasyBPS.*XL/i }) });
     await expect(details.locator('strong')).toContainText('Pris på forespørsel');
-    await expect(details).not.toContainText(/\d+\s*kr/);
+    await expect(details.getByText('Pris på forespørsel', { exact: true })).toBeVisible();
 });
 
 test('an assigned EasyBPS editorial image survives reopening and both public pages serve the uploaded PNG', async ({ page }) => {

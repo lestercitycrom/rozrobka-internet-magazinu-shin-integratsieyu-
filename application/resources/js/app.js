@@ -11,6 +11,7 @@ import './ui';
 import './customer-card-overlays';
 import './site-search';
 import './cookie-preferences';
+import './launch-feedback';
 import './service-directory';
 import './service-fragments';
 import './wheel-labour';

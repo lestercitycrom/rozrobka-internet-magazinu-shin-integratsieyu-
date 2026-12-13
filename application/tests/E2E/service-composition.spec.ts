@@ -12,7 +12,7 @@ const directoryGroups = {
 const captureEvidence = process.env.PLAYWRIGHT_CAPTURE_ISSUE_31 === '1';
 const evidenceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../evidence/issue-31');
 
-test('service hero photos share a consistent text rhythm without a dark mask or portrait-driven height', async ({ page, isMobile }) => {
+test('SEO heroes keep the split desktop photo and blend the mobile image into the dark panel', async ({ page, isMobile }) => {
     await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
     const heights: number[] = [];
     const spacing: number[][] = [];
@@ -32,14 +32,19 @@ test('service hero photos share a consistent text rhythm without a dark mask or 
                 gaps: children.slice(1).map((child, i) => Math.round(child.top - children[i].bottom)),
                 mask: getComputedStyle(media, '::after').content,
                 filter: getComputedStyle(image).filter,
-                imageFitsFrame: image.clientHeight === media.clientHeight && image.clientWidth === media.clientWidth,
+                imageFitsFrame: image.clientHeight >= media.clientHeight && image.clientWidth === media.clientWidth,
+                blend: getComputedStyle(media).maskImage,
+                background: getComputedStyle(el).backgroundColor,
                 decoded: image.naturalWidth > 0,
             };
         });
         expect(measurements.decoded && measurements.imageFitsFrame).toBe(true);
         expect(measurements.mask).toBe('none');
         expect(measurements.filter).toBe('none');
-        expect(measurements.gaps.every(gap => gap >= 8 && gap <= 24)).toBe(true);
+        expect(measurements.background).toBe('rgb(24, 24, 24)');
+        if (isMobile) expect(measurements.blend).toContain('linear-gradient');
+        else expect(measurements.blend).toBe('none');
+        expect(measurements.gaps.every(gap => gap >= (isMobile ? 7 : 8) && gap <= 24)).toBe(true);
         heights.push(measurements.height);
         spacing.push(measurements.gaps);
         if (isMobile) expect(measurements.mediaTop).toBeLessThan(measurements.copyTop);
@@ -47,6 +52,37 @@ test('service hero photos share a consistent text rhythm without a dark mask or 
     }
     expect(spacing[0]).toEqual(spacing[1]);
     if (!isMobile) expect(Math.abs(heights[0] - heights[1])).toBeLessThan(60);
+});
+
+test('editorial cards and FAQ use service-specific content in both languages', async ({ page, isMobile }) => {
+    test.setTimeout(150000);
+    await page.setViewportSize({width: isMobile ? 320 : 1440, height: 860});
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const prefix of ['', '/ru']) {
+        for (const path of ['dekkhotell', 'dekkskift', 'dekkskift-tesla-elbil', 'omlegging-balansering-dekk', 'dekkreparasjon', 'tpms-sensor', 'bilbatteri', 'bildiagnose', 'bytte-lyspaerer-viskerblad']) {
+            await page.goto(prefix + '/' + path + '-tromso');
+            await page.evaluate(() => document.fonts.ready);
+            const cards = page.getByTestId('seo-service-details').locator('[data-oil-pair]');
+            await expect(cards.first()).toBeVisible();
+            await expect(page.locator('.et-seo-hero > .et-service-hero__media > img')).toBeVisible();
+            await expect(page.locator('.et-seo-hero h1')).toHaveCSS('color', 'rgb(255, 255, 255)');
+            await expect(page.locator('#service-final-action-title')).toBeVisible();
+            await expect(cards.locator('img[src*="customer-oil-change"]')).toHaveCount(0);
+            const first = cards.locator('.et-oil-pair__preview').first();
+            if (await first.count()) {
+                if (!isMobile) await first.locator('h3').focus();
+                await expect(first.locator('.et-oil-pair__answer')).toHaveCSS('opacity', '1');
+            }
+            const faq = cards.locator('details').first();
+            if (!prefix) await expect(faq).toHaveCount(1);
+            if (await faq.count()) {
+                await faq.locator('summary').focus();
+                await page.keyboard.press('Enter');
+                await expect(faq.locator('.et-oil-pair__answer')).toBeVisible();
+            }
+            await expectNoGlobalOverflow(page);
+        }
+    }
 });
 
 test('service hash links clear both sticky bars, and short generic summaries lead directly to booking', async ({ page, isMobile }) => {

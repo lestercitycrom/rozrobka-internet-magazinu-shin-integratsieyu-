@@ -6,6 +6,7 @@ use App\Modules\ServiceBooking\Models\ServiceRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -52,11 +53,39 @@ test('EasyBPS rejects mismatched package, address, consent and date', function (
     expect(ServiceRequest::count())->toBe(0);
 });
 
-test('missing SUV prices remain enquiries and changed rates require a fresh review', function () {
+test('EasyBPS persists the confirmed SUV and XL quote bounds', function (string $service, string $package, string $category, ?int $price, ?int $maximum) {
+    $body = ['service' => $service, 'package' => $package, 'category' => $category] + Arr::except(
+        $this->payload, $package === 'basic' ? ['coating', 'address'] : ['coating']
+    );
+
+    $this->postJson('/easybps', $body)->assertOk();
+    $item = ServiceRequest::sole();
+    $details = json_decode($item->easybps_details, true);
+
+    expect($item->quote_min_minor)->toBe($price === null ? null : $price * 100)
+        ->and($item->quote_max_minor)->toBe($maximum === null ? null : $maximum * 100)
+        ->and($details['base'])->toBe($price)
+        ->and($details['total'])->toBe($price);
+})->with([
+    'Basic SUV' => ['interior', 'basic', 'suv', 1390, 1390],
+    'Basic XL' => ['interior', 'basic', 'xl', 1890, 1890],
+    'Premium SUV' => ['interior', 'premium', 'suv', 3990, 3990],
+    'Premium XL' => ['interior', 'premium', 'xl', 5290, 5290],
+    'Premium+ SUV' => ['interior', 'plus', 'suv', 5190, 5190],
+    'Premium+ XL' => ['interior', 'plus', 'xl', 6690, 6690],
+    'One-step SUV' => ['polishing', 'one', 'suv', 4000, 4000],
+    'One-step XL' => ['polishing', 'one', 'xl', 5200, 5200],
+    'Two-step SUV' => ['polishing', 'two', 'suv', 6000, 6000],
+    'Two-step XL' => ['polishing', 'two', 'xl', 7900, 7900],
+    'Three-step SUV from' => ['polishing', 'three', 'suv', 9200, null],
+    'Three-step XL on request' => ['polishing', 'three', 'xl', null, null],
+]);
+
+test('changing an EasyBPS rate requires a fresh review and leaves old quotes intact', function () {
     $body = ['category' => 'suv', 'coating' => 'ceramic'] + $this->payload;
     $this->postJson('/easybps', $body)->assertOk();
     $old = ServiceRequest::sole();
-    expect($old->quote_min_minor)->toBeNull()->and(json_decode($old->easybps_details, true)['extra'])->toBe(5500);
+    expect($old->quote_min_minor)->toBe(950000)->and(json_decode($old->easybps_details, true)['extra'])->toBe(5500);
     $this->actingAs(User::factory()->editor()->create())->get('/admin/easybps')->assertOk();
     $catalog = EasyBps::catalog();
     $catalog['prices']['one']['suv'] = 6000;
@@ -65,7 +94,36 @@ test('missing SUV prices remain enquiries and changed rates require a fresh revi
     $this->postJson('/easybps', $body)->assertJsonValidationErrors('version');
     $body['version'] = EasyBps::version(EasyBps::catalog());
     $this->postJson('/easybps', $body)->assertOk();
-    expect(ServiceRequest::latest('id')->first()->quote_min_minor)->toBe(1150000)->and($old->fresh()->quote_min_minor)->toBeNull();
+    expect(ServiceRequest::latest('id')->first()->quote_min_minor)->toBe(1150000)->and($old->fresh()->quote_min_minor)->toBe(950000);
+});
+
+test('publishing EasyBPS rates upgrades saved null rates without overwriting priced or unrelated settings', function () {
+    $settings = DB::table('easybps_settings')->where('id', 1);
+    $catalog = EasyBps::catalog();
+    foreach (['basic', 'premium', 'plus', 'one', 'two', 'three'] as $package) {
+        $catalog['prices'][$package]['suv'] = $catalog['prices'][$package]['xl'] = null;
+    }
+    $catalog['prices']['premium']['suv'] = 4100;
+    $catalog['prices']['wax']['xl'] = 3200;
+    $catalog['pickup']['basic'] = true;
+    $catalog['nb']['headline'] = 'Redigert overskrift';
+    $settings->update(['content' => json_encode($catalog, JSON_THROW_ON_ERROR)]);
+
+    $migration = require database_path('migrations/2026_12_13_080000_publish_confirmed_easybps_rates.php');
+    $migration->up();
+    $after = $settings->value('content');
+    $migration->up();
+    expect($settings->value('content'))->toBe($after);
+
+    $catalog['prices'] = array_replace($catalog['prices'], [
+        'basic' => ['car' => 1190, 'suv' => 1390, 'xl' => 1890],
+        'premium' => ['car' => 3490, 'suv' => 4100, 'xl' => 5290],
+        'plus' => ['car' => 4490, 'suv' => 5190, 'xl' => 6690],
+        'one' => ['car' => 3500, 'suv' => 4000, 'xl' => 5200],
+        'two' => ['car' => 5500, 'suv' => 6000, 'xl' => 7900],
+        'three' => ['car' => 7900, 'suv' => 9200, 'xl' => null],
+    ]);
+    expect(EasyBps::catalog())->toBe($catalog);
 });
 
 test('damage images are validated and restricted to request operators', function () {

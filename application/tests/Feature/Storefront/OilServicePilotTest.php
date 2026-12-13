@@ -13,7 +13,7 @@ beforeEach(function (): void {
     $this->seed(SeoServicePageSeeder::class);
 });
 
-test('oil alone has the new presentation with exact approved copy and the original booking links', function (): void {
+test('oil retains the approved copy and booking links while sharing the SEO design', function (): void {
     $this->get('/oljeskift-tromso')->assertOk()
         ->assertSee('customer-oil-change.webp')
         ->assertSee('data-testid="oil-service-details"', false)
@@ -36,7 +36,45 @@ test('oil alone has the new presentation with exact approved copy and the origin
 
     $this->get('/bilbatteri-tromso')->assertOk()
         ->assertSee('et-service-anchor')
+        ->assertSee('data-testid="seo-service-details"', false)
         ->assertDontSee('data-testid="oil-service-details"', false);
+});
+
+test('all SEO services use their own bilingual photo sections and canonical URLs', function (): void {
+    config()->set('storefront.ru_preview_enabled', true);
+    $pages = ServicePage::query()->whereNotNull('canonical_path')->get();
+    expect($pages)->toHaveCount(10);
+    foreach ($pages as $page) {
+        foreach (['nb' => '/', 'ru' => '/ru/'] as $locale => $base) {
+            $response = $this->get($base.$page->canonical_path)->assertOk()
+                ->assertSee('et-seo-hero')->assertSee('et-seo-sections')
+                ->assertSee($page->getAttribute("title_{$locale}"))
+                ->assertSee('id="service-request-final"', false)
+                ->assertDontSee('<!-- oil-block:', false);
+            $blocks = OilServiceDetails::parse($page->getAttribute("body_{$locale}"))['blocks'];
+            expect(substr_count($response->getContent(), 'data-oil-pair'))->toBe(count($blocks));
+            if ($page->slug !== OilServiceDetails::SLUG) {
+                $response->assertDontSee('customer-oil-change.webp')->assertDontSee('data-conversion="oil-call"', false);
+            }
+        }
+    }
+});
+
+test('the hotel editor can replace an individual photo without changing prices or the other locale', function (): void {
+    $admin = User::factory()->editor()->create();
+    $hotel = ServicePage::whereSlug('dekkhotell')->firstOrFail();
+    $first = array_key_first(OilServiceDetails::parse($hotel->body_nb)['blocks']);
+    $photo = oilTestImage($admin, 'custom-hotel-photo.webp');
+    $this->actingAs($admin)->get(route('admin.services.edit', $hotel))->assertOk()
+        ->assertSee('oil_blocks[nb]['.$first.'][question]', false);
+    $this->put(route('admin.services.update', $hotel), [
+        ...oilTestPageFields($hotel),
+        'oil_images' => [OilServiceDetails::blockRole('nb', $first) => $photo->id],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $this->get('/dekkhotell-tromso')->assertOk()->assertSee('custom-hotel-photo.webp');
+    config()->set('storefront.ru_preview_enabled', true);
+    $this->get('/ru/dekkhotell-tromso')->assertOk()->assertDontSee('custom-hotel-photo.webp');
+    expect($hotel->fresh()->body_nb)->toBe($hotel->body_nb);
 });
 
 test('the service editor saves oil images and text independently without replacing custom SEO', function (): void {

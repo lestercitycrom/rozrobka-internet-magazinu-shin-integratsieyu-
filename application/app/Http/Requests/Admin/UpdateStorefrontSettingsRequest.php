@@ -21,6 +21,7 @@ final class UpdateStorefrontSettingsRequest extends FormRequest
         $localizedLong = ['nullable', 'string', 'max:2000'];
 
         return [
+            'launch_feedback_enabled' => ['sometimes', 'boolean'],
             'hero_kicker_nb' => $localizedShort, 'hero_title_nb' => $localizedShort, 'hero_text_nb' => $localizedLong,
             'hero_primary_label_nb' => $localizedShort, 'hero_secondary_label_nb' => $localizedShort,
             'hero_kicker_ru' => $localizedShort, 'hero_title_ru' => $localizedShort, 'hero_text_ru' => $localizedLong,

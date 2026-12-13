@@ -11,11 +11,18 @@
     $mobileRequestHref = route($requestRouteName, ['slug' => $service->slug, 'fulfilment' => 'mobile']);
     $workshopRequestHref = route($requestRouteName, ['slug' => $service->slug, 'fulfilment' => 'workshop']);
     $primaryCtaHref = route($requestRouteName, $service->slug);
-    $isOilPilot = $service->oilDetails !== null;
+    $isOilPilot = $service->slug === \App\Modules\Content\OilServiceDetails::SLUG;
+    $hasPhotoSections = $service->seoDetails !== null;
+    if ($hasPhotoSections && ! $heroUrl) {
+        // An actual EasyTire location, not a stock photo of a specific repair.
+        $heroUrl = asset('/brand/workshop.webp');
+        $heroAlt = '';
+        $serviceMedia = ['crop' => 'workshop-wide', 'kind' => 'repository', 'source' => 'customer-local-workshop-photo'];
+    }
     $lightHero = config('storefront.design_profile') !== 'classic';
     $heroSecondaryButton = $lightHero ? 'et-btn--outline' : 'et-btn--ghost';
     $primaryCtaLabel = $isOilPilot ? __('pro.home.service_book_now') : __('services.request_cta');
-    $bodySections = $service->body
+    $bodySections = ! $hasPhotoSections && $service->body
         ? preg_split('/(?=^##\s+)/m', trim($service->body), -1, PREG_SPLIT_NO_EMPTY)
         : [];
     $introBody = array_shift($bodySections);
@@ -34,7 +41,7 @@
         <x-storefront.service-hero :title="$service->title" :kicker="__('pro.services.kicker')" :lead="$service->excerpt"
             :image-url="$heroUrl" :image-alt="$heroAlt" :crop="$serviceMedia['crop']" :media-kind="$serviceMedia['kind']"
             :media-source="$serviceMedia['source']" image-loading="eager" :light-panel="$lightHero"
-            :class="$isOilPilot ? 'et-oil-hero' : ''">
+            :class="$hasPhotoSections ? 'et-oil-hero et-seo-hero' : ''">
             <x-slot:breadcrumbs><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span><a href="{{ route($prefix.'services.index') }}">{{ __('pro.nav.services') }}</a></span><span>{{ $service->title }}</span></x-slot:breadcrumbs>
             <x-slot:actions>
                 @if ($hasSeasonalIntentChoice)
@@ -60,8 +67,8 @@
 
         <section class="et-section et-section--white et-service-detail" id="service-details">
             <div class="et-container">
-                @if ($isOilPilot)
-                    @include('storefront.services._oil-details', ['details' => $service->oilDetails])
+                @if ($hasPhotoSections)
+                    @include('storefront.services._seo-details', ['details' => $service->seoDetails])
                 @else
                     <div class="et-service-detail__top">
                         <div class="et-service-detail__intro">
@@ -75,9 +82,9 @@
                     </div>
                 @endif
 
-                @if ((! $isOilPilot && $remainingBody) || ($servicePrices ?? collect())->isNotEmpty())
+                @if ($remainingBody || ($servicePrices ?? collect())->isNotEmpty())
                     <div class="et-service-detail__continuation">
-                        @if (! $isOilPilot && $remainingBody)
+                        @if ($remainingBody)
                             <div class="et-richtext et-service-detail__copy">{!! \Illuminate\Support\Str::markdown($remainingBody, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                         @endif
                         @if (($servicePrices ?? collect())->isNotEmpty())

@@ -5,6 +5,58 @@ import { ensureAdminLocale, expectNoGlobalOverflow, loginAdmin } from './helpers
 
 const evidenceDirectory = path.resolve(process.cwd(), '..', 'evidence', 'issue-46');
 const compositionEvidenceDirectory = path.resolve(process.cwd(), '..', 'evidence', 'issue-47');
+
+test('launch feedback can be switched on and off and never overlaps cookie choices', async ({ page, browser, baseURL }) => {
+    test.setTimeout(90000);
+    if (!baseURL || new URL(baseURL).hostname !== '127.0.0.1') throw new Error('Local disposable fixture only');
+    await loginAdmin(page);
+    const edit = async (enabled: boolean) => {
+        await page.goto('/admin/storefront-settings');
+        const toggle = page.locator('#launch-feedback input[type=checkbox]');
+        await toggle.setChecked(enabled);
+        await page.locator('form[data-dirty-form] button[type=submit]').click();
+        await page.waitForLoadState('domcontentloaded');
+        await page.reload();
+        await expect(toggle).toBeChecked({ checked: enabled });
+    };
+    await edit(true);
+    try {
+        for (const width of [1440, 390, 320]) {
+            const buyer = await browser.newPage({ baseURL, viewport: {width, height: 730} });
+            buyer.setDefaultTimeout(6500);
+            try {
+                const prefix = width === 390 ? '/ru' : '';
+                await buyer.goto(prefix || '/');
+                const dialog = buyer.locator('#et-launch-dialog');
+                const badge = buyer.locator('[data-launch-trigger]');
+                const banner = buyer.getByTestId('cookie-banner');
+                await expect(dialog).toBeHidden();
+                await expect(badge).toBeHidden();
+                await banner.locator('[data-cookie-choice="deny"]').click();
+                await expect(dialog).toBeVisible();
+                await expect(dialog.getByRole('link')).toHaveAttribute('href', /^mailto:.+@/);
+                await expect(dialog).toContainText('500');
+                await expect(dialog.locator('h2')).toContainText(prefix ? 'Мы продолжаем' : 'Vi jobber');
+                await expectNoGlobalOverflow(buyer);
+                await buyer.keyboard.press('Escape');
+                await expect(badge).toBeFocused();
+                await buyer.goto(prefix + '/dekkhotell-tromso');
+                await expect(badge).toBeVisible();
+                await expect(dialog).toBeHidden();
+                await badge.click();
+                await expect(dialog).toBeVisible();
+                await dialog.locator('[data-launch-close]').click();
+                await buyer.getByTestId('cookie-footer-settings').click();
+                await expect(badge).toBeHidden();
+                await banner.locator('[data-cookie-back]').click();
+                await expect(badge).toBeVisible();
+                await expect(dialog).toBeHidden();
+            } finally { await buyer.close(); }
+        }
+    } finally { await edit(false); }
+    await page.goto('/');
+    await expect(page.locator('#et-launch-dialog')).toHaveCount(0);
+});
 const requiredViewports = [
     { width: 1920, height: 1080 },
     { width: 1440, height: 1000 },

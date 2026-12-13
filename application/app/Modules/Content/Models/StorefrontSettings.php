@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * blocks that are not already managed as pages, services, promotions or reviews.
  */
 #[Fillable([
+    'launch_feedback_enabled',
     'hero_kicker_nb', 'hero_title_nb', 'hero_text_nb', 'hero_primary_label_nb', 'hero_secondary_label_nb',
     'hero_kicker_ru', 'hero_title_ru', 'hero_text_ru', 'hero_primary_label_ru', 'hero_secondary_label_ru',
     'hero_primary_url', 'hero_secondary_url', 'hero_media_asset_id',
@@ -38,6 +39,7 @@ final class StorefrontSettings extends Model
     {
         return [
             'customer_homepage_composition_manifest' => 'array',
+            'launch_feedback_enabled' => 'boolean',
         ];
     }
 

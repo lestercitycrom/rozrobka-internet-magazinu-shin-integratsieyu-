@@ -52,10 +52,10 @@ final class ServicePageController
             'statuses' => ServicePagePublicationStatus::cases(),
             'requestFlows' => ServiceRequestFlow::cases(),
             'oilDetails' => $this->oilDetails($service),
-            'oilImages' => $service->slug === OilServiceDetails::SLUG
+            'oilImages' => OilServiceDetails::supports($service)
                 ? OilServiceDetails::scopeImages(MediaAsset::query())->latest()->get()
                 : collect(),
-            'oilAssignments' => $service->slug === OilServiceDetails::SLUG
+            'oilAssignments' => OilServiceDetails::supports($service)
                 ? $service->mediaAssignments()->where('role', 'like', 'oil-%')->pluck('media_asset_id', 'role')
                 : collect(),
         ]);
@@ -64,9 +64,6 @@ final class ServicePageController
     public function update(Request $request, ServicePage $service)
     {
         $original = $this->oilDetails($service);
-        if ($request->input('slug') !== OilServiceDetails::SLUG) {
-            $original = [];
-        }
         $values = $this->validated($request, $service, $original);
 
         DB::transaction(function () use ($service, $original, $values): void {
@@ -123,7 +120,7 @@ final class ServicePageController
 
     private function oilDetails(ServicePage $page): array
     {
-        if ($page->slug !== OilServiceDetails::SLUG) {
+        if (! OilServiceDetails::supports($page)) {
             return [];
         }
 

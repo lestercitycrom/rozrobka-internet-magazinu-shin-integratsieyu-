@@ -425,5 +425,12 @@
             <button type="button" class="et-cookie-footer-link" data-cookie-settings data-testid="cookie-footer-settings" aria-controls="cookie-preferences" aria-expanded="false" hidden>{{ __('cookies.settings') }}</button>
         </div>
     </footer>
+    @if (($storefrontSettings?->launch_feedback_enabled ?? config('storefront.launch_feedback'))
+        && ! request()->routeIs('*.checkout.*', '*.cart.*', '*.payments.*', '*.requests.*', '*.wheel-requests.*', '*.cookies.show')
+        && ! (request()->routeIs('*.easybps') && request()->has('book'))
+        && ! $errors->any()
+        && ! in_array(request()->route('slug'), ['personvern', 'kjopsvilkar'], true))
+        <x-storefront.launch-feedback :email="$contactEmail" />
+    @endif
 </body>
 </html>

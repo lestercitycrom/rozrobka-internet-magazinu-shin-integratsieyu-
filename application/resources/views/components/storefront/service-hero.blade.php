@@ -8,7 +8,8 @@
     <div class="et-service-hero__content">
         <div class="et-breadcrumbs">{{ $breadcrumbs }}</div>
         <p @class(['et-eyebrow', 'et-eyebrow--light' => ! $lightPanel])>{{ $kicker }}</p>
-        <h1 class="et-h1">{{ $title }}</h1>
+        @php($wordLength = max(array_map('mb_strlen', preg_split('/[\s-]+/u', $title))))
+        <h1 class="et-h1" @if ($wordLength >= 10) data-long-title="{{ $wordLength >= 14 ? 'long' : 'medium' }}" @endif>{{ $title }}</h1>
         @if (filled($lead))<p @class(['et-lead', 'et-lead--light' => ! $lightPanel])>{{ $lead }}</p>@endif
         @isset($actions)<div class="et-page-actions et-page-actions--hero">{{ $actions }}</div>@endisset
     </div>

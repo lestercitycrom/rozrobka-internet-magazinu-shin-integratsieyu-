@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'service_editor' => 'Innhold og bilder på tjenestesiden',
     'heading' => 'Om tjenesten',
     'call' => 'Ring oss',
     'final_heading' => 'Velg ønsket dato og bestill oljeskift til bilen din.',

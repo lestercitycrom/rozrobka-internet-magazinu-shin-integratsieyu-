@@ -12,6 +12,38 @@ async function owner(page:Page){
     await page.locator('button[type=submit]').click();
     await expect(page).toHaveURL(/\/admin\/?$/);
 }
+test('EasyBPS cards and booking show the same SUV from-price and XL on-request quote in both languages', async ({ page }) => {
+    for (const { prefix, from, quote } of [
+        { prefix: '', from: 'fra', quote: 'Pris på forespørsel' },
+        { prefix: '/ru', from: 'от', quote: 'Цена по запросу' },
+    ]) {
+        await page.goto(prefix + '/easybps');
+        await page.locator('[data-open="interior"]').click();
+        const interior = page.locator('[data-panel="interior"]');
+        await interior.locator('[data-car="suv"]').click();
+        await expect(interior.locator('[data-price="plus"]')).toHaveText(/^5\s190 kr$/);
+        await interior.locator('[data-car="xl"]').click();
+        await expect(interior.locator('[data-price="plus"]')).toHaveText(/^6\s690 kr$/);
+
+        await page.locator('[data-open="polishing"]').click();
+        const polishing = page.locator('[data-panel="polishing"]');
+        await polishing.locator('[data-car="suv"]').click();
+        const three = new RegExp('^' + from + ' 9\\s200 kr$');
+        await expect(polishing.locator('[data-price="three"]')).toHaveText(three);
+        await polishing.locator('[data-book="three"]').click();
+        const form = page.locator('dialog[data-booking] form');
+        await expect(form.locator('[name="category"]')).toHaveValue('suv');
+        await expect(form.locator('[data-total]')).toHaveText(three);
+        await form.locator('[name="category"]').selectOption('xl');
+        await expect(form.locator('[name="package"] option[value="three"]')).toContainText(quote);
+        await expect(form.locator('[data-total]')).toHaveText(quote);
+        await form.locator('[name="coating"][value="wax"]').check();
+        await expect(form.locator('[data-total]')).toHaveText(quote);
+        await page.keyboard.press('Escape');
+        await expect(polishing.locator('[data-price="three"]')).toHaveText(quote);
+    }
+});
+
 test('EasyBPS quote, invalid phone, receipt and persisted request match across buyer and owner',async({page,browser,baseURL},info)=>{
     const prefix=localePrefix(info.project.name);
     await page.goto(prefix+'/easybps?book=polishing');
@@ -22,7 +54,7 @@ test('EasyBPS quote, invalid phone, receipt and persisted request match across b
     await f.locator('[name=coating][value=wax]').check();
     await expect(f.locator('[data-total]')).toContainText(/5\s?000/);
     await f.locator('[name=category]').selectOption('suv');
-    await expect(f.locator('[data-total]')).not.toContainText(/5\s?000/);
+    await expect(f.locator('[data-total]')).toHaveText(/^6\s000 kr$/);
     await f.locator('[name=category]').selectOption('car');
     await f.locator('[name=name]').fill('QA Browser Service');
     await f.locator('[name=phone]').fill('111');

@@ -40,6 +40,16 @@
             @csrf
             @method('PUT')
 
+            <section class="easytire-card space-y-2 rounded-2xl p-5 sm:p-8" id="launch-feedback">
+                <input type="hidden" name="launch_feedback_enabled" value="0">
+                <label class="flex items-start gap-3 text-base font-bold">
+                    <input type="checkbox" class="mt-1 size-5 shrink-0" name="launch_feedback_enabled" value="1"
+                        @checked(old('launch_feedback_enabled', $settings->launch_feedback_enabled ?? config('storefront.launch_feedback')))>
+                    {{ __('launch_feedback.admin_title') }}
+                </label>
+                <p class="text-sm text-easytire-muted">{{ __('launch_feedback.admin_hint') }}</p>
+            </section>
+
             <section class="easytire-card space-y-6 rounded-2xl p-5 sm:p-8" aria-labelledby="storefront-hero-heading">
                 <div><h2 id="storefront-hero-heading" class="text-xl font-black">{{ __('storefront_settings.hero') }}</h2><p class="mt-1 text-sm text-easytire-muted">{{ __('storefront_settings.hero_hint') }}</p></div>
                 <div class="grid gap-5 lg:grid-cols-2">

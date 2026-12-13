@@ -1,7 +1,7 @@
 @use(App\Modules\Content\OilServiceDetails)
 
 <fieldset class="space-y-4 rounded-lg border border-easytire-border p-4">
-    <legend class="px-2 text-base font-bold">{{ __('oil_service.editor') }} — {{ $label }}</legend>
+    <legend class="px-2 text-base font-bold">{{ $page->slug === OilServiceDetails::SLUG ? __('oil_service.editor') : __('oil_service.service_editor') }} — {{ $label }}</legend>
     <p class="text-sm text-easytire-muted">
         <a class="underline underline-offset-2" href="{{ route('admin.media.index') }}">{{ __('oil_service.media_library') }}</a>
     </p>
