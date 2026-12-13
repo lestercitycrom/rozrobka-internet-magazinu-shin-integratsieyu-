@@ -5,6 +5,65 @@ if (dialog && typeof dialog.showModal === 'function') {
     const key = 'easytire-launch-dismissed-v1';
     let dismissed = false;
 
+    // Keep booking and telephone controls clickable even when they land in the
+    // badge's corner. Measure from its resting position, not its last offset.
+    let lift = 0;
+    let frame = 0;
+    const visible = new Set();
+    function positionBadge() {
+        frame = 0;
+        if (trigger.hidden || dialog.open) return;
+        const badge = trigger.getBoundingClientRect();
+        const bottom = badge.bottom + lift;
+        const controls = [...visible].map(el => el.getBoundingClientRect())
+            .filter(rect => rect.width && rect.height && rect.right > badge.left - 6 &&
+                rect.left < badge.right + 6 && rect.top < bottom + 6 && rect.height < innerHeight / 3)
+            .sort((a, b) => b.bottom - a.bottom);
+        let next = bottom;
+        for (const rect of controls) {
+            if (rect.bottom + 6 < next - badge.height) break;
+            if (rect.top < next + 6) next = rect.top - 8;
+        }
+        const offset = next > innerHeight / 2 ? Math.ceil(bottom - next) : 0;
+        if (lift !== offset) {
+            lift = offset;
+            trigger.style.translate = '0 -' + lift + 'px';
+        }
+    }
+    const schedulePosition = () => {
+        if (!frame && !trigger.hidden) frame = requestAnimationFrame(positionBadge);
+    };
+    const controls = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) visible.add(entry.target);
+            else visible.delete(entry.target);
+        }
+        schedulePosition();
+    });
+    const action = 'a,button,summary,input,select,textarea,[role="button"]';
+    const main = document.querySelector('#innhold');
+    main.querySelectorAll(action).forEach(el => controls.observe(el));
+    new MutationObserver(records => {
+        for (const record of records) {
+            for (const node of record.removedNodes) {
+                if (!(node instanceof Element)) continue;
+                for (const el of [node, ...node.querySelectorAll(action)]) {
+                    controls.unobserve(el);
+                    visible.delete(el);
+                }
+            }
+            for (const node of record.addedNodes) {
+                if (!(node instanceof Element)) continue;
+                if (node.matches(action)) controls.observe(node);
+                node.querySelectorAll(action).forEach(el => controls.observe(el));
+            }
+        }
+        schedulePosition();
+    }).observe(main, { childList: true, subtree: true });
+    window.addEventListener('scroll', schedulePosition, { passive: true });
+    window.addEventListener('resize', schedulePosition);
+    new ResizeObserver(schedulePosition).observe(trigger);
+
     const previouslyClosed = () => {
         try { return localStorage.getItem(key) === '1'; }
         catch { return false; }
@@ -16,6 +75,7 @@ if (dialog && typeof dialog.showModal === 'function') {
         catch { /* Keep the current visit usable even with browser storage blocked. */ }
         dialog.close();
         trigger.hidden = false;
+        schedulePosition();
         trigger.focus({ preventScroll: true });
     }
 
@@ -28,6 +88,7 @@ if (dialog && typeof dialog.showModal === 'function') {
         }
         if (dismissed || previouslyClosed()) {
             trigger.hidden = false;
+            schedulePosition();
             return;
         }
         if (!dialog.open && !document.querySelector('dialog[open]')) dialog.showModal();

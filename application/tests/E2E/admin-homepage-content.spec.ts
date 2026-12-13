@@ -43,6 +43,16 @@ test('launch feedback can be switched on and off and never overlaps cookie choic
                 await buyer.goto(prefix + '/dekkhotell-tromso');
                 await expect(badge).toBeVisible();
                 await expect(dialog).toBeHidden();
+                const call = buyer.locator('.et-seo-hero a[href^="tel:"]');
+                if (width <= 390) {
+                    await buyer.evaluate(() => document.fonts.ready);
+                    await call.evaluate(el => window.scrollBy({top: el.getBoundingClientRect().bottom - innerHeight + 8, behavior:'instant'}));
+                    await expect.poll(() => call.evaluate(el => {
+                        const button = el.getBoundingClientRect();
+                        const chip = document.querySelector('[data-launch-trigger]')!.getBoundingClientRect();
+                        return chip.right <= button.left || chip.left >= button.right || chip.bottom <= button.top || chip.top >= button.bottom;
+                    })).toBe(true);
+                }
                 await badge.click();
                 await expect(dialog).toBeVisible();
                 await dialog.locator('[data-launch-close]').click();
