@@ -9,12 +9,13 @@ if (dialog && typeof dialog.showModal === 'function') {
     // badge's corner. Measure from its resting position, not its last offset.
     let lift = 0;
     let frame = 0;
+    let settled = 0;
     const visible = new Set();
     function positionBadge() {
         frame = 0;
         if (trigger.hidden || dialog.open) return;
         const badge = trigger.getBoundingClientRect();
-        const bottom = badge.bottom + lift;
+        const bottom = document.documentElement.clientHeight - parseFloat(getComputedStyle(trigger).bottom);
         const controls = [...visible].map(el => el.getBoundingClientRect())
             .filter(rect => rect.width && rect.height && rect.right > badge.left - 6 &&
                 rect.left < badge.right + 6 && rect.top < bottom + 6 && rect.height < innerHeight / 3)
@@ -32,6 +33,13 @@ if (dialog && typeof dialog.showModal === 'function') {
     }
     const schedulePosition = () => {
         if (!frame && !trigger.hidden) frame = requestAnimationFrame(positionBadge);
+    };
+    // Sticky-header transitions and the closing dialog can finish after the last
+    // scroll event. Recheck once after layout settles, including in older WebKit.
+    const afterLayout = () => {
+        schedulePosition();
+        clearTimeout(settled);
+        settled = setTimeout(schedulePosition, 220);
     };
     const controls = new IntersectionObserver(entries => {
         for (const entry of entries) {
@@ -60,9 +68,9 @@ if (dialog && typeof dialog.showModal === 'function') {
         }
         schedulePosition();
     }).observe(main, { childList: true, subtree: true });
-    window.addEventListener('scroll', schedulePosition, { passive: true });
-    window.addEventListener('resize', schedulePosition);
-    new ResizeObserver(schedulePosition).observe(trigger);
+    window.addEventListener('scroll', afterLayout, { passive: true });
+    window.addEventListener('resize', afterLayout);
+    new ResizeObserver(afterLayout).observe(trigger);
 
     const previouslyClosed = () => {
         try { return localStorage.getItem(key) === '1'; }
@@ -75,7 +83,7 @@ if (dialog && typeof dialog.showModal === 'function') {
         catch { /* Keep the current visit usable even with browser storage blocked. */ }
         dialog.close();
         trigger.hidden = false;
-        schedulePosition();
+        afterLayout();
         trigger.focus({ preventScroll: true });
     }
 
