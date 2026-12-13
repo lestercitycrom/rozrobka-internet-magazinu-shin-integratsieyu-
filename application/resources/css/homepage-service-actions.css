@@ -27,8 +27,8 @@
 
 @media (max-width: 767px) {
     .storefront .et-home-hero {
-        --home-photo-height: clamp(16rem, 80vw, 23rem);
-        padding-top: clamp(9.5rem, 47vw, 14rem);
+        --home-photo-height: clamp(16rem, 78vw, 23rem);
+        padding-top: clamp(9.5rem, 49vw, 14rem);
     }
 
     .storefront .et-home-hero > picture,
@@ -38,11 +38,11 @@
     }
 
     .storefront .et-home-hero .et-v3-hero__photo {
-        object-position: center 57%;
+        object-position: center 55%;
     }
 
     .storefront .et-home-hero .et-v3-hero__shade {
         background: linear-gradient(to bottom,
-            rgb(16 16 16 / .05) 24%, rgb(16 16 16 / .25) 46%, rgb(16 16 16 / .76) 63%, var(--v3-ink) 100%);
+            transparent 39%, rgb(16 16 16 / .12) 50%, rgb(16 16 16 / .84) 75%, var(--v3-ink) 94%);
     }
 }

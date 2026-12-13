@@ -47,7 +47,7 @@ for (const locale of ['nb', 'ru']) {
         }
     });
 
-    test(`oil has a dark hero, a bright separate photo, and four softly rounded dark cards (${locale})`, async ({ page, isMobile }) => {
+    test(`oil blends the mobile hero, keeps the desktop split and four rounded cards (${locale})`, async ({ page, isMobile }) => {
         await page.setViewportSize(isMobile ? { width: 320, height: 844 } : { width: 1440, height: 900 });
         await page.goto(`${prefix}/oljeskift-tromso`);
 
@@ -62,9 +62,17 @@ for (const locale of ['nb', 'ru']) {
         await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
         expect(await media.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
         const copy = (await hero.locator('.et-service-hero__content').boundingBox())!;
-        const image = (await photo.boundingBox())!;
-        expect(isMobile ? image.y + image.height : copy.x + copy.width)
-            .toBeLessThanOrEqual(isMobile ? copy.y + 1 : image.x + 1);
+        const image = (await media.boundingBox())!;
+        if (isMobile) {
+            const heading = (await hero.locator('h1').boundingBox())!;
+            expect(image.height / image.width).toBeCloseTo(.68, 2);
+            expect(image.y + image.height - copy.y).toBeGreaterThan(24);
+            expect(image.y + image.height).toBeLessThan(heading.y);
+            await expect(media).toHaveCSS('mask-image', /linear-gradient/);
+        } else {
+            expect(copy.x + copy.width).toBeLessThanOrEqual(image.x + 1);
+            await expect(media).toHaveCSS('mask-image', 'none');
+        }
 
         for (const text of await hero.locator('.et-eyebrow, .et-lead, .et-breadcrumbs a, .et-btn').all()) {
             const { color, background } = await text.evaluate(el => {
@@ -124,7 +132,7 @@ test('oil page shares the home display type and keeps booking and telephone acti
     await expect(page.getByTestId('service-hero-call')).toHaveAttribute('href',/^tel:/);
 });
 
-test('oil descriptions stay visible beside alternating photos; individual FAQs toggle by keyboard or click, never hover', async ({ page, isMobile }, testInfo) => {
+test('oil descriptions preview without moving cards; only individual FAQs toggle by keyboard or click', async ({ page, isMobile }, testInfo) => {
     test.skip(isMobile);
 
     await page.goto('/oljeskift-tromso');
@@ -134,13 +142,27 @@ test('oil descriptions stay visible beside alternating photos; individual FAQs t
     const photo = first.locator('img');
     const left = (locator: ReturnType<typeof page.locator>) => locator.evaluate((element) => element.getBoundingClientRect().left);
 
-    for (const answer of await pairs.locator('.et-oil-pair__copy > .et-oil-pair__answer').all()) {
-        await expect(answer).toBeVisible();
+    const previews = pairs.filter({ has: page.locator('.et-oil-pair__preview') });
+    await expect(previews).toHaveCount(3);
+    for (const preview of await previews.all()) {
+        const description = preview.locator('.et-oil-pair__answer');
+        await page.mouse.move(2, 2);
+        await expect(description).toHaveCSS('opacity', '0');
+        const before = await preview.boundingBox();
+        await preview.locator('img').hover();
+        await expect(description).toHaveCSS('opacity', '1');
+        expect((await preview.boundingBox())!.height).toBe(before!.height);
+        await page.mouse.move(2, 2);
+        await expect(description).toHaveCSS('opacity', '0');
+        await preview.getByRole('heading').focus();
+        await expect(description).toHaveCSS('opacity', '1');
+        await preview.getByRole('heading').blur();
+        await expect(description).toHaveCSS('opacity', '0');
     }
     expect(await left(photo)).toBeGreaterThan(await left(first.getByRole('heading')));
     expect(await left(second.locator('img'))).toBeLessThan(await left(second.getByRole('heading')));
     await photo.hover();
-    await expect(first.locator('.et-oil-pair__answer')).toBeVisible();
+    await expect(first.locator('.et-oil-pair__answer')).toHaveCSS('opacity', '1');
     if (process.env.PLAYWRIGHT_CAPTURE_OIL === '1') {
         await page.screenshot({ path: testInfo.outputPath('oil-desktop-description.png') });
     }
@@ -179,6 +201,9 @@ test('phone shows each description before its photo and tapping opens only the c
         const top = (locator: ReturnType<typeof page.locator>) => locator.evaluate((element) => element.getBoundingClientRect().top);
 
         await expect(firstAnswer).toBeVisible();
+        for (const description of await pairs.locator('.et-oil-pair__preview > .et-oil-pair__answer').all()) {
+            await expect(description).toHaveCSS('opacity', '1');
+        }
         expect(await top(first.getByRole('heading'))).toBeLessThan(await top(firstAnswer));
         expect(await top(firstAnswer)).toBeLessThan(await top(first.locator('img')));
         expect(await top(first.locator('img'))).toBeLessThan(await top(second.getByRole('heading')));

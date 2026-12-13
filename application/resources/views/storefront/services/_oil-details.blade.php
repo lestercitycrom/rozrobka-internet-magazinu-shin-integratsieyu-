@@ -13,8 +13,9 @@
     @foreach ($details['blocks'] as $block)
         <div @class(['et-oil-pair', 'et-oil-pair--reverse' => $loop->even]) data-oil-pair>
             @php($parts = preg_split('/^###\h+(.+?)\h*$/m', $block['answer'], -1, PREG_SPLIT_DELIM_CAPTURE))
-            <div class="et-oil-pair__copy">
-                <h3 class="et-oil-pair__group-title">{{ html_entity_decode(strip_tags(Str::inlineMarkdown($block['question'], $markdownOptions)), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</h3>
+            @php($preview = count($parts) === 1 && trim($parts[0]) !== '')
+            <div @class(['et-oil-pair__copy', 'et-oil-pair__preview' => $preview])>
+                <h3 class="et-oil-pair__group-title" @if ($preview) tabindex="0" @endif>{{ html_entity_decode(strip_tags(Str::inlineMarkdown($block['question'], $markdownOptions)), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</h3>
                 @if (trim($parts[0]) !== '')
                     <div class="et-richtext et-oil-pair__answer">{!! Str::markdown($parts[0], $markdownOptions) !!}</div>
                 @endif
