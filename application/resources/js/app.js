@@ -14,3 +14,4 @@ import './cookie-preferences';
 import './service-directory';
 import './service-fragments';
 import './wheel-labour';
+import './booking-selects';

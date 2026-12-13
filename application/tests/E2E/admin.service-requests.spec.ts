@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
-import { ensureAdminLocale, expectNoGlobalOverflow, loginOperations } from './helpers';
+import { ensureAdminLocale, expectNoGlobalOverflow, loginOperations, pickOpenDay } from './helpers';
 
 function surface(projectName: string): 'DESKTOP' | 'MOBILE-390' | 'MOBILE-320' {
     if (projectName.includes('320')) return 'MOBILE-320';
@@ -72,7 +72,7 @@ test('operations completes the real Russian intake public follow-up and safe his
     await oilForm.locator('[name="fulfilment"]').selectOption('workshop');
     await oilForm.locator('[data-oil-make]').selectOption('manual');
     await oilForm.locator('[name="registration_number"]').fill('QA12345');
-    await oilForm.locator('[name="preferred_date"]').fill('2037-06-15');
+    await expect(oilForm.locator('[name="preferred_date"]')).toHaveValue(await pickOpenDay(page));
     await oilForm.locator('[name="name"]').fill(publicName);
     await oilForm.locator('[name="phone"]').fill('91234567');
     await oilForm.locator('input[name="consent"]').check();

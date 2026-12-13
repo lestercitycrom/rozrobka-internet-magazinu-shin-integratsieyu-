@@ -43,12 +43,14 @@
 
 .et-service-page {
     --et-service-nav-height: 3.625rem;
-    --et-service-anchor-offset: calc(var(--et-header-h) + var(--et-service-nav-height) + 1rem);
 }
 
 .et-service-page .et-service-anchor__inner { min-height: var(--et-service-nav-height); }
-.et-service-anchor + .et-service-detail,
-.et-service-anchor + .et-service-detail .et-service-final-action {
+.et-service-page > .et-service-detail {
+    --et-service-anchor-offset: calc(var(--et-header-h) + var(--et-service-anchor-nav-offset, 0px) + 1rem);
+}
+.et-service-anchor + .et-service-detail { --et-service-anchor-nav-offset: var(--et-service-nav-height); }
+.et-service-page :is(.et-service-detail, .et-service-final-action) {
     scroll-margin-block-start: var(--et-service-anchor-offset);
 }
 

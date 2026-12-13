@@ -6,6 +6,7 @@ use App\Modules\Content\EasyBps;
 use App\Modules\ServiceBooking\CustomerPhoneNormalizer;
 use App\Modules\ServiceBooking\Models\ServiceRequest;
 use App\Rules\CustomerPhone;
+use App\Rules\OpenBookingDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ final class EasyBpsController extends Controller
             'phone' => ['required', 'string', 'max:32', new CustomerPhone],
             'email' => ['nullable', 'email', 'max:255'],
             'registration' => ['required', 'string', 'max:32', 'regex:/^[\pL\d][\pL\d -]*$/u'],
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now('Europe/Oslo')->toDateString()],
+            'date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.now('Europe/Oslo')->toDateString(), new OpenBookingDay],
             'note' => ['nullable', 'string', 'max:2000'], 'consent' => ['accepted'],
         ]);
         $token = Uuid::uuid5(Uuid::NAMESPACE_URL, $request->session()->getId().':easybps:'.$selection['token'])->toString();

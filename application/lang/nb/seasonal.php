@@ -25,6 +25,8 @@ return [
     'terms' => 'Avbestilling eller endring mindre enn 24 timer før avtalt tid: gebyr 50 %. Dersom kunden ikke er til stede innen 10 minutter etter avtalt tid, belastes full pris!',
     'count' => 'Hvor mange biler skal ha dekkskift på samme adresse?',
     'hotel' => 'Ønsker du dekkhotell?',
+    'hotel_booking_title' => 'Dekkskift og dekkhotell',
+    'hotel_booking_intro' => 'Dekkhotell bestilles sammen med dekkskift. I prisoverslaget legges lagring til for hver bil du velger dekkhotell for. Summen oppdateres etter valgt sted, hjulstørrelse, antall biler og dekkhotellvalg.',
     'new' => 'Ja, jeg ønsker dekkhotell',
     'none' => 'Nei, jeg oppbevarer hjulene selv',
     'last' => 'Nei, hent hjulene hos EasyTire uten ny lagring',

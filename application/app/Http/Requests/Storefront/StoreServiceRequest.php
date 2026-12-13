@@ -6,6 +6,7 @@ use App\Modules\Content\Enums\ServiceRequestFlow;
 use App\Modules\Content\Models\ServicePage;
 use App\Modules\ServiceBooking\ServiceRequestVehiclePayload;
 use App\Rules\CustomerPhone;
+use App\Rules\OpenBookingDay;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -38,7 +39,7 @@ class StoreServiceRequest extends FormRequest
             'submission_token' => ['required', 'uuid'],
             'service_variant' => [Rule::requiredIf($isMounting), 'nullable', 'string', Rule::in(['mounting_balancing', 'balancing_only'])],
             'fulfilment' => ['required', Rule::in($workshopOnly ? ['workshop'] : ['workshop', 'mobile'])],
-            'preferred_date' => [Rule::requiredIf($isSeasonal || $isMounting || $isBattery || $requiresStructuredDate), 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.$bookingToday],
+            'preferred_date' => ['bail', Rule::requiredIf($isSeasonal || $isMounting || $isBattery || $requiresStructuredDate), 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.$bookingToday, new OpenBookingDay],
             'preferred_window' => ['nullable', 'string', 'max:64'],
             'booking_mode' => ['nullable', Rule::in(['period', 'exact'])],
             'preferred_time_start' => [Rule::requiredIf($bookingMode === 'period'), 'nullable', 'date_format:H:i'],

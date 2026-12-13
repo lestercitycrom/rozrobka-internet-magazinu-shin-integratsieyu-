@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {addCatalogProduct,localePrefix} from './helpers';
+import {addCatalogProduct,localePrefix,pickOpenDay} from './helpers';
 
 // Writes go only to the local disposable fixture; no hosted form, payment or notification.
 test.beforeEach(async({baseURL})=>{
@@ -27,7 +27,7 @@ test('EasyBPS quote, invalid phone, receipt and persisted request match across b
     await f.locator('[name=name]').fill('QA Browser Service');
     await f.locator('[name=phone]').fill('111');
     await f.locator('[name=registration]').fill('QA12345');
-    await f.locator('[name=date]').fill(new Date(Date.now()+4*86400000).toISOString().slice(0,10));
+    await expect(f.locator('[name=date]')).toHaveValue(await pickOpenDay(page));
     await f.locator('[name=address]').fill('QA gate 12');
     await f.locator('[name=consent]').check();
     await f.locator('[type=submit]').click();

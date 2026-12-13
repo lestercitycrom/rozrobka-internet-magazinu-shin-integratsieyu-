@@ -71,6 +71,19 @@ test('mounting uses the trusted set rate and preserves its quote after an unrela
     expect(OutboxMessage::query()->where('aggregate_type', 'service_request')->sole()->payload_encrypted['quote_min_minor'])->toBe(156500);
 });
 
+test('Sunday wheel requests are rejected without spending the submission token', function () {
+    $url = '/tjenester/omlegging-balansering/foresporsel?variant=balancing_only';
+    $body = wheelLabourPayload(WheelLabourBooking::BALANCING, [
+        'submission_token' => $this->get($url)->viewData('submissionToken'),
+    ]);
+    $day = now('Europe/Oslo')->next('Sunday');
+    $this->post($url, ['preferred_date' => $day->toDateString()] + $body)
+        ->assertSessionHasErrors(['preferred_date' => 'Stengt på søndager. Velg en annen dag.']);
+    expect(ServiceRequest::count())->toBe(0);
+    $this->post($url, ['preferred_date' => $day->addDay()->toDateString()] + $body)->assertSessionHasNoErrors();
+    expect(ServiceRequest::count())->toBe(1);
+});
+
 test('one to four balancing wheels receive the same server quote in either position', function (string $position, int $count, int $expected): void {
     $url = '/tjenester/omlegging-balansering/foresporsel';
     $opened = $this->get($url.'?variant=balancing_only')->assertOk()->assertSee('200 kr per bestilling');
@@ -229,7 +242,7 @@ function wheelLabourPayload(string $variant, array $overrides = []): array
         'name' => 'Test Person',
         'phone' => '91234567',
         'registration_number' => 'ab12345',
-        'preferred_date' => now('Europe/Oslo')->addDays(3)->toDateString(),
+        'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(),
         'consent' => 1,
         ...$overrides,
     ];

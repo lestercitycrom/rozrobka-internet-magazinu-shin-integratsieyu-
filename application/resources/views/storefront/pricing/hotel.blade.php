@@ -15,9 +15,12 @@
                     <strong class="et-public-price-row__amount"><x-storefront-money :minor="$rate->price_minor" :currency="$rate->currency" :decimals="$rate->price_minor % 100 ? 2 : 0" /></strong>
                 </div>
             @endforeach
-            <footer class="et-rate-action"><a class="et-action-link" href="{{ route($prefix.'requests.create', ['slug' => 'dekkhotell', 'fulfilment' => $place]) }}">
-                <span class="et-action-link__label">{{ __('services.request_cta') }}</span> <x-icon name="arrow" :size="16" />
-            </a></footer>
+            <footer class="et-rate-action">
+                <p class="et-copy" id="price-hotel-booking-{{ $place }}">{{ __('public_pricing.hotel_booking_note') }}</p>
+                <a class="et-action-link" href="{{ route($prefix.'requests.create', ['slug' => 'dekkhotell', 'fulfilment' => $place]) }}" aria-describedby="price-hotel-booking-{{ $place }}">
+                    <span class="et-action-link__label">{{ __('public_pricing.hotel_booking_cta') }}</span> <x-icon name="arrow" :size="16" />
+                </a>
+            </footer>
         </div>
     @endforeach
 </div>

@@ -8,6 +8,16 @@ use App\Modules\ServiceBooking\Models\ServiceRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
+test('optional public dates also exclude Sundays in the Russian preview', function () {
+    config(['storefront.ru_preview_enabled' => true]);
+    ServicePage::create(['slug' => 'day-test', 'sort_order' => 1, 'publication_status' => ServicePagePublicationStatus::Published, 'title_nb' => 'Test', 'title_ru' => 'Тест']);
+    $this->post('/ru/tjenester/day-test/foresporsel', [
+        'preferred_date' => now('Europe/Oslo')->next('Sunday')->toDateString(),
+        'fulfilment' => 'workshop', 'name' => 'Test', 'phone' => '90000000', 'consent' => '1',
+    ])->assertSessionHasErrors(['preferred_date' => 'Воскресенье — выходной. Выберите другой день.']);
+    expect(ServiceRequest::count())->toBe(0);
+});
+
 test('buyer submits a non-binding service request with a public reference', function () {
     ServicePage::create(['slug' => 'test', 'sort_order' => 1, 'publication_status' => ServicePagePublicationStatus::Published, 'title_nb' => 'Test', 'title_ru' => 'Тест']);
     $this->post('/tjenester/test/foresporsel', ['fulfilment' => 'workshop', 'vehicle' => 'Tesla Model Y', 'registration_number' => 'AB12345', 'tire_size' => '205/55 R16', 'dekkhotell' => '1', 'name' => 'Buyer', 'email' => 'buyer@example.test', 'phone' => '90000000', 'consent' => '1'])->assertRedirect();
@@ -94,7 +104,7 @@ test('wheel booking requires structured choices and records the requested number
         ->assertSessionHasErrors(['service_variant', 'diameter', 'wheel_position']);
     $this->post('/tjenester/omlegging-balansering/foresporsel', [
         ...$payload, 'service_variant' => 'balancing_only', 'wheel_count' => '2', 'diameter' => 16,
-        'wheel_position' => 'loose', 'registration_number' => 'AB12345', 'preferred_date' => now()->addDay()->format('Y-m-d'),
+        'wheel_position' => 'loose', 'registration_number' => 'AB12345', 'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(),
     ])->assertSessionHasNoErrors()->assertRedirect();
 
     $stored = ServiceRequest::query()->latest('id')->firstOrFail();

@@ -17,8 +17,15 @@ beforeEach(function () {
         'token' => (string) Str::uuid(), 'version' => EasyBps::version(EasyBps::catalog()),
         'service' => 'polishing', 'package' => 'one', 'category' => 'car', 'coating' => 'wax',
         'name' => 'Test', 'phone' => '+47 91234567', 'registration' => 'AB12345',
-        'date' => now()->addDays(3)->toDateString(), 'address' => 'Testveien 1', 'consent' => 1,
+        'date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(), 'address' => 'Testveien 1', 'consent' => 1,
     ];
+});
+
+test('EasyBPS rejects a closed Sunday even when submitted directly', function () {
+    $this->postJson('/easybps', ['date' => now('Europe/Oslo')->next('Sunday')->toDateString()] + $this->payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('date')
+        ->assertJsonPath('errors.date.0', 'Stengt på søndager. Velg en annen dag.');
+    expect(ServiceRequest::count())->toBe(0);
 });
 
 test('EasyBPS renders both languages and the full comparison', function () {

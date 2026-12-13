@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectNoGlobalOverflow, localePrefix } from './helpers';
+import { expectNoGlobalOverflow, localePrefix, pickOpenDay } from './helpers';
 
 test.beforeEach(async ({ page }) => {
     await page.addLocatorHandler(page.getByTestId('cookie-banner'), async banner => {
@@ -42,6 +42,33 @@ async function openSeasonalVehicleStep(page: Page): Promise<Locator> {
 
     return vehicleStep;
 }
+
+test('dekkhotell prices explain the combined booking before the customer follows the link', async ({ page }, testInfo) => {
+    const prefix = localePrefix(testInfo.project.name);
+    await page.goto(`${prefix}/priser`);
+
+    const hotel = page.locator('#price-category-hotel');
+    const cta = prefix ? 'Заказать замену колёс с хранением' : 'Bestill dekkskift med dekkhotell';
+    const links = hotel.getByRole('link', { name: cta });
+    await expect(links).toHaveCount(2);
+    const [mobile, workshop] = ['mobile', 'workshop'].map(place => links.and(hotel.locator(`a[href$="?fulfilment=${place}"]`)));
+    const storageOnly = prefix ? /только за хранение.*стоимость замены колёс/ : /bare lagring.*prisen for dekkskift/;
+    await expect(mobile).toHaveAccessibleDescription(storageOnly);
+    await expect(workshop).toHaveAccessibleDescription(storageOnly);
+    await workshop.click();
+
+    await expect(page.getByRole('heading', { level: 1, name: prefix ? 'Замена и хранение колёс' : 'Dekkskift og dekkhotell' })).toBeVisible();
+    await expect(page.locator('.et-request-intro .et-lead')).toContainText(prefix ? 'Хранение оформляется вместе с заменой колёс.' : 'Dekkhotell bestilles sammen med dekkskift.');
+    await expect(page.locator('[name=fulfilment][value=workshop]')).toBeChecked();
+    const price = page.locator('[data-seasonal-summary-price]');
+    await expect(price).toContainText(/1\s*250\s*[–-]\s*1\s*550\s*kr/);
+    await openSeasonalVehicleStep(page);
+    const storage = vehicleField(page, 0, 'storage_plan');
+    await expect(storage).toHaveValue('new');
+    await storage.selectOption('none');
+    await expect(price).toContainText(/550\s*[–-]\s*650\s*kr/);
+    await expectNoGlobalOverflow(page);
+});
 
 test('seasonal quote updates to the exact public price for one car', async ({ page }, testInfo) => {
     const prefix = localePrefix(testInfo.project.name);
@@ -455,7 +482,7 @@ test('generic request renders natural localized server errors with accessible fo
 async function submitOther(page: Page) {
     const form = page.locator('[data-other-form]');
     await field(page,'registration_number').fill('QA12345');
-    await field(page,'preferred_date').fill('2030-10-15');
+    await expect(field(page,'preferred_date')).toHaveValue(await pickOpenDay(page));
     await field(page,'name').fill('Synthetic QA');
     await field(page,'phone').fill('90000000');
     await field(page,'consent').check();
@@ -496,21 +523,45 @@ test('other service: oil selector prices the chosen variant and resets dependent
     await expect(variant.locator('option[value=qa-unknown]')).toContainText('QA-20');
     await variant.selectOption('qa-fill');
     await expect(work).toContainText('4,255 l');
+    await expectNoGlobalOverflow(page);
     await expect(work.locator('[data-quote-total]')).toHaveText(/3 114,75 kr/);
     await field(page, 'fulfilment').selectOption('mobile');
     await expect(page.locator('[data-other-place=mobile] [data-quote-total]')).toHaveText(/3 614,75 kr/);
     await variant.selectOption('qa-unknown');
     await expect(page.locator('[data-other-place=mobile] [data-manual-total]')).toBeVisible();
     await expect(page.locator('[data-other-place=mobile] [data-quote-total]')).toBeHidden();
+    await make.focus();
     await make.selectOption('manual');
+    await expect(make).toBeFocused();
+    await expectNoGlobalOverflow(page);
+    if (page.viewportSize()!.width <= 320) {
+        const text = make.locator('option:checked');
+        await expect(make.locator('..').locator('span[aria-hidden=true]')).toHaveText(await text.innerText());
+    }
     await expect(variant).toBeDisabled();
     await make.selectOption('900001');
+    await expect(make).not.toHaveClass(/et-select--wrap/);
     await expect(model).toHaveValue('');
     await expect(variant).toHaveValue('');
     await model.selectOption('900002');
     await variant.selectOption('qa-fill');
     await field(page, 'fulfilment').selectOption('workshop');
     await submitOther(page);
+});
+
+test('public date-only requests skip Sundays and optional dates can be cleared', async ({page}, testInfo) => {
+    const prefix = localePrefix(testInfo.project.name);
+    for (const slug of ['omlegging-balansering', 'oljeskift', 'dekk-felg-og-hjulpakker']) {
+        await page.goto(prefix + '/tjenester/' + slug + '/foresporsel');
+        const date = field(page, 'preferred_date');
+        await expect(date).toHaveValue(await pickOpenDay(page));
+        if (slug === 'dekk-felg-og-hjulpakker') {
+            await page.locator('.et-date-choice').click();
+            await page.locator('[data-clear-date]').click();
+            await expect(date).toHaveValue('');
+        }
+        await expectNoGlobalOverflow(page);
+    }
 });
 
 test('other service: oil manual fallback stays available without JavaScript', async ({ browser, baseURL }, testInfo) => {
@@ -578,5 +629,14 @@ test('other service: battery requires a task, plate and preferred date', async (
     });
     await expect(form.locator('[role=alert]')).toBeVisible();
     await expect(field(page,'detail')).toHaveValue('test');
+    await expect(form.locator('.et-date-choice')).toHaveAttribute('aria-invalid', 'true');
+    await field(page,'registration_number').fill('QA12345');
+    await field(page,'name').fill('Synthetic QA');
+    await field(page,'phone').fill('90000000');
+    await field(page,'consent').check();
+    await form.locator('button[type=submit]').click();
+    await expect(page.locator('.et-date-picker[open]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.et-date-picker[open]')).toHaveCount(0);
     await submitOther(page);
 });

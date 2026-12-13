@@ -5,6 +5,7 @@
         <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/>
     </svg>
 </button>
+<noscript><small>{{ __('booking_calendar.public.closed_sunday') }}</small></noscript>
 <dialog id="seasonal-calendar" class="et-date-picker" aria-labelledby="seasonal-month">
     <div class="et-date-picker__bar">
         <strong>{{ __('booking_calendar.public.pick_date') }}</strong>
@@ -17,5 +18,6 @@
     </div>
     <div class="et-date-picker__week" aria-hidden="true"></div>
     <div class="et-date-picker__days" role="group" aria-labelledby="seasonal-month"></div>
+    <button type="button" hidden data-clear-date>{{ __('booking_calendar.public.clear_date') }}</button>
     <p id="seasonal-closed-day">{{ __('booking_calendar.public.closed_sunday') }}</p>
 </dialog>

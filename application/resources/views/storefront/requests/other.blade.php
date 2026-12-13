@@ -50,7 +50,12 @@ $value=fn($key)=>is_string(old($key))?old($key):'';
 <label class="et-other-check"><input type="checkbox" name="filters[]" value="{{ $filter }}" @checked(in_array($filter,(array)old('filters',[]),true))>{{ __('other.'.$filter) }}</label>
 @endforeach<small>{{ __('other.extras') }}</small></fieldset>
 @endif
-<x-storefront.request-field :label="__('booking.date')" required><input class="et-input" required name="preferred_date" type="date" min="{{ now('Europe/Oslo')->toDateString() }}" value="{{ $value('preferred_date') }}" aria-describedby="other-date-hint" @error('preferred_date') aria-invalid="true" @enderror><small id="other-date-hint">{{ __('other.date_hint') }}</small></x-storefront.request-field>
+<div class="et-field et-request-field">
+    <label class="et-label" for="other-date">{{ __('booking.date') }} <span class="et-required" aria-hidden="true">*</span></label>
+    <input id="other-date" class="et-input" required name="preferred_date" type="date" min="{{ now('Europe/Oslo')->toDateString() }}" value="{{ $value('preferred_date') }}" aria-describedby="other-date-hint" @error('preferred_date') aria-invalid="true" @enderror>
+    @include('storefront.requests.seasonal-calendar')
+    <small id="other-date-hint">{{ __('other.date_hint') }}</small>
+</div>
 @foreach(['name'=>'text','phone'=>'tel','email'=>'email'] as $key=>$input)
 <x-storefront.request-field :label="__('booking.'.$key).($key==='email'?' ('.__('other.optional').')':'')" :required="$key!=='email'">
 <input class="et-input" name="{{ $key }}" type="{{ $input }}" autocomplete="{{ $key==='phone'?'tel':$key }}" @required($key!=='email') value="{{ $value($key) }}" @error($key) aria-invalid="true" @enderror></x-storefront.request-field>

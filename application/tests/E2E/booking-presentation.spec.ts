@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { expectNoGlobalOverflow } from './helpers';
+import { expectNoGlobalOverflow, pickOpenDay } from './helpers';
 
 const geometry = (control: Locator) => control.evaluate(el => {
     const s = getComputedStyle(el);
@@ -67,7 +67,7 @@ for (const prefix of ['', '/ru']) {
         await expect(name).toHaveAccessibleName(prefix ? 'Имя' : 'Navn');
         expect(await name.evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true);
         await expect(name.locator('..').locator('.et-label')).toHaveCSS('font-size', '17px');
-        await expectDateFits(dialog.locator('input[name="date"]'));
+        await expectDateFits(dialog.locator('.et-date-choice'));
         await expect(dialog.locator('.et-form-grid').last()).toHaveCSS('row-gap', '24px');
         await expect(dialog.locator('[type="submit"]')).toBeEnabled();
 
@@ -93,7 +93,7 @@ for (const prefix of ['', '/ru']) {
         await phone.fill('12345678');
         await dialog.locator('[name="registration"]').fill('TEST123');
         const date = dialog.locator('[name="date"]');
-        await date.fill((await date.getAttribute('min'))!);
+        await expect(date).toHaveValue(await pickOpenDay(page));
         const address = dialog.locator('[name="address"]');
         if (await address.isEnabled()) await address.fill('Test');
         await dialog.locator('[name="consent"]').check();
@@ -132,7 +132,8 @@ for (const prefix of ['', '/ru']) {
                 expect(Math.min(...sizes.controlFonts)).toBeGreaterThanOrEqual(16);
                 expect(Math.min(...sizes.selectMinimums)).toBeGreaterThanOrEqual(44);
                 expect(Math.max(...sizes.selectMinimums)).toBeLessThanOrEqual(46);
-                for (const date of await form.locator('input[type="date"]:visible').all()) {
+                await expect(form.locator('.et-date-choice')).toHaveCount(1);
+                for (const date of await form.locator('.et-date-choice:visible').all()) {
                     await expectDateFits(date);
                 }
                 await expectNoGlobalOverflow(page);

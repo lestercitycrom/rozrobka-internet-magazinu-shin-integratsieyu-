@@ -57,5 +57,5 @@ test('lockout remains mobile-only and its 2500 price is not charged a second cal
 function confirmedOtherServicePayload(string $version): array
 {
     return ['version' => $version, 'submission_token' => (string) Str::uuid(), 'name' => 'Test', 'phone' => '90000000',
-        'consent' => '1', 'registration_number' => 'AB12345', 'preferred_date' => now('Europe/Oslo')->addDays(2)->toDateString()];
+        'consent' => '1', 'registration_number' => 'AB12345', 'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString()];
 }

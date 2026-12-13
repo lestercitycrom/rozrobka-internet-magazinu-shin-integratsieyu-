@@ -102,6 +102,7 @@
                             <div class="et-field">
                                 <label class="et-label" for="wheel-date">{{ __('booking.date') }} <span class="et-required">*</span></label>
                                 <input class="et-input easytire-input" id="wheel-date" name="preferred_date" type="date" min="{{ $today }}" value="{{ old('preferred_date') }}" required>
+                                @include('storefront.requests.seasonal-calendar')
                             </div>
                             <div class="et-field">
                                 <label class="et-label" for="wheel-name">{{ __('booking.name') }} <span class="et-required">*</span></label>

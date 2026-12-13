@@ -8,6 +8,7 @@ use App\Modules\ServiceBooking\OilCatalog;
 use App\Modules\ServiceBooking\OtherRates;
 use App\Modules\ServiceBooking\ServiceRequestCreator;
 use App\Rules\CustomerPhone;
+use App\Rules\OpenBookingDay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -72,7 +73,7 @@ class OtherServiceController extends Controller
                 'registration_number' => 'required|string|max:32', 'name' => 'required|string|max:120',
                 'phone' => ['required', 'string', 'max:40', new CustomerPhone],
                 'email' => 'nullable|email|max:190', 'note' => 'nullable|string|max:1200',
-                'preferred_date' => 'required|date_format:Y-m-d|after_or_equal:'.now('Europe/Oslo')->toDateString(),
+                'preferred_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.now('Europe/Oslo')->toDateString(), new OpenBookingDay],
                 'address' => $mobile ? 'required|string|max:255' : 'exclude',
             ];
             if ($type === 'oil') {

@@ -1,5 +1,5 @@
 import { seasonalForm } from './seasonal-form.js';
-import { seasonalCalendar } from './seasonal-calendar.js';
+import { bookingCalendar } from './seasonal-calendar.js';
 const one = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -377,7 +377,7 @@ const initBookingFlow = () => {
 
         if (hasServerErrors) root.dataset.serverErrors = 'true';
 
-        const datePicker = seasonalCalendar(root);
+        const datePicker = one('.et-date-choice:not([hidden])', root);
         const updateSeasonalQuote = seasonalForm(root);
         const updateSummary = () => {
             all('[data-summary-field]', root).forEach((target) => {
@@ -1016,6 +1016,7 @@ initHeaderCatalogSearch();
 initFooterGroups();
 initProductionFilters();
 initTabs();
+all('.et-date-choice').forEach(trigger => bookingCalendar(trigger.form));
 initBookingFlow();
 initConditionalAddress();
 initRequestErrorFocus();

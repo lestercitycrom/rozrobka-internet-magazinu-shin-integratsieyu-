@@ -5,6 +5,7 @@ return [
     'locations' => ['workshop' => 'Verksted', 'mobile' => 'Hjemme hos kunden', 'both' => 'Begge steder'],
     'public' => [
         'pick_date' => 'Velg dato',
+        'clear_date' => 'Fjern dato',
         'closed_sunday' => 'Stengt på søndager. Velg en annen dag.',
         'prev_month' => 'Forrige måned',
         'next_month' => 'Neste måned',

@@ -331,6 +331,37 @@
 .storefront .et-booking-flow label.et-label > :is(.et-input, .et-select) {
     margin-block-start: .375rem;
 }
+.storefront .et-booking-flow label.et-label > .et-long-choice { margin-block-start: .375rem; }
+.et-long-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    color: var(--et-color-ink);
+}
+.bps .et-long-choice { color: white; }
+.et-long-choice > * { grid-area: 1 / 1; }
+.et-long-choice > span:not([hidden]) {
+    position: relative;
+    pointer-events: none;
+    align-self: center;
+    padding: .55rem 2.25rem .55rem .85rem;
+    font-size: 1rem;
+    line-height: 1.375;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+.storefront select.et-select.et-select--wrap {
+    /* WebKit includes the invisible single-line value in the page's scroll width. */
+    contain: paint;
+    block-size: 100%;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-overflow: ellipsis;
+}
+.storefront select.et-select--wrap option { color: CanvasText; background: Canvas; -webkit-text-fill-color: currentColor; }
+@media (forced-colors: active) {
+    .storefront select.et-select--wrap { forced-color-adjust: none; background-color: Canvas; border-color: ButtonText; }
+}
 .storefront [data-seasonal-quote-text] { text-wrap: balance; }
 @media (max-width: 640px) {
     .storefront .et-seasonal-vehicle .et-check:has([data-stored]):not([hidden]) ~ .et-check:has([data-known]) {

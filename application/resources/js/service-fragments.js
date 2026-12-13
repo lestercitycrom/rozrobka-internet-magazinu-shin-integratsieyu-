@@ -1,7 +1,9 @@
 /* A direct hash can be positioned before webfonts finish. Only repair an
    obscured target; never pull the visitor back after manual scrolling. */
-const nav = document.querySelector('.et-service-anchor');
-if (nav) {
+const servicePage = document.querySelector('.et-service-page');
+const nav = servicePage?.querySelector('.et-service-anchor');
+const sticky = servicePage && (nav ?? document.querySelector('[data-site-header]'));
+if (sticky) {
     const ids = new Set(['#service-details', '#service-request-final']);
     let interrupted = false;
     const stop = () => { interrupted = true; };
@@ -15,12 +17,12 @@ if (nav) {
         if (interrupted || !ids.has(location.hash)) return;
         const target = document.getElementById(location.hash.slice(1));
         if (!target) return;
-        const top = target.getBoundingClientRect().top, bottom = nav.getBoundingClientRect().bottom;
+        const top = target.getBoundingClientRect().top, bottom = sticky.getBoundingClientRect().bottom;
         if (bottom <= 0 || bottom > window.innerHeight / 2 || top < -16 || top > bottom + 7) return;
         window.scrollBy({top: top - bottom - 16, behavior: 'instant'});
     });
     window.addEventListener('hashchange', () => { interrupted = false; repair(); });
-    nav.addEventListener('click', event => {
+    nav?.addEventListener('click', event => {
         if (event.target.closest('a[href^="#"]')) { interrupted = false; repair(); }
     });
     window.addEventListener('load', repair, {once: true});

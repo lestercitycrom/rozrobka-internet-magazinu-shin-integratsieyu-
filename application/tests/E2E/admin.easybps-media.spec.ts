@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile, readdir, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
-import { loginAdmin, loginOperations } from './helpers';
+import { loginAdmin, loginOperations, pickOpenDay } from './helpers';
 
 test.describe.configure({ timeout: 90_000 });
 test.beforeEach(async ({ baseURL, context }) => {
@@ -48,7 +48,7 @@ async function contact(form: Locator) {
     await form.locator('[name="phone"]').fill('+47 91234567');
     await form.locator('[name="registration"]').fill('QA12345');
     const date = form.locator('[name="date"]');
-    await date.fill((await date.getAttribute('min'))!);
+    await expect(date).toHaveValue(await pickOpenDay(form.page()));
     await form.locator('[name="consent"]').check();
 }
 async function submit(page: Page, form: Locator) {

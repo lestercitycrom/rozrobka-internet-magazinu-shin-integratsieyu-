@@ -41,7 +41,11 @@
                 <x-storefront.request-field :label="$ui['phone']" required><input class="et-input" required type="tel" name="phone" autocomplete="tel" maxlength="32" placeholder="+47 123 45 678"></x-storefront.request-field>
                 <x-storefront.request-field :label="$ui['email']"><input class="et-input" type="email" name="email" autocomplete="email" maxlength="255"></x-storefront.request-field>
                 <x-storefront.request-field :label="$ui['registration']" required><input class="et-input" required name="registration" maxlength="32" placeholder="AB 12345"></x-storefront.request-field>
-                <x-storefront.request-field :label="$ui['date']" required><input class="et-input" required type="date" name="date" min="{{ $today }}"></x-storefront.request-field>
+                <div class="et-field et-request-field">
+                    <label class="et-label" for="bps-date">{{ $ui['date'] }} <span class="et-required" aria-hidden="true">*</span></label>
+                    <input class="et-input" id="bps-date" required type="date" name="date" min="{{ $today }}">
+                    @include('storefront.requests.seasonal-calendar')
+                </div>
                 <x-storefront.request-field :label="$ui['address']" required><input class="et-input" required name="address" autocomplete="street-address" maxlength="255"></x-storefront.request-field>
             </div>
             <x-storefront.request-field :label="$ui['photos']"><input class="et-input" type="file" multiple name="photos[]" accept="image/jpeg,image/png,image/webp"></x-storefront.request-field>

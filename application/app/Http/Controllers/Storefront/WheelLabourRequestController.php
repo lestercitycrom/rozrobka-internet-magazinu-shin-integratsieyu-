@@ -10,6 +10,7 @@ use App\Modules\ServiceBooking\ServiceRequestCreator;
 use App\Modules\ServiceBooking\WheelLabourBooking;
 use App\Modules\ServiceBooking\WheelLabourRates;
 use App\Rules\CustomerPhone;
+use App\Rules\OpenBookingDay;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +120,7 @@ final class WheelLabourRequestController
             'phone' => ['required', 'string', 'max:24', new CustomerPhone],
             'registration_number' => ['required', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:255'],
-            'preferred_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$this->today()],
+            'preferred_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.$this->today(), new OpenBookingDay],
             'note' => ['nullable', 'string', 'max:2000'],
             'damage_photo' => [
                 Rule::prohibitedIf($variant !== WheelLabourBooking::REPAIR), 'nullable', 'image', 'mimes:jpg,jpeg,png,webp',

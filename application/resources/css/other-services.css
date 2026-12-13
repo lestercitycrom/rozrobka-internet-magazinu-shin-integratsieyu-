@@ -11,5 +11,6 @@
 .et-container.et-other .et-h1 {min-inline-size:0;overflow-wrap:anywhere;hyphens:auto}
 .et-oil-vehicle { min-inline-size:0; padding:16px; border:1px solid #ded8d0 }
 .et-oil-vehicle legend { padding-inline:6px; font-weight:700 }
-.et-oil-vehicle [data-oil-selects] { display:grid; gap:14px; margin-top:14px }
+.et-oil-vehicle [data-oil-selects] { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px }
+.et-oil-vehicle [data-oil-selects] .et-request-field { grid-template-columns:minmax(0,1fr); }
 @media(max-width:800px){.et-container.et-other {grid-template-columns:minmax(0,1fr)}}

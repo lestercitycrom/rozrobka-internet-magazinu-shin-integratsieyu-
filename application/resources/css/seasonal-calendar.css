@@ -1,4 +1,4 @@
-.storefront .et-booking-flow .et-date-choice:not([hidden]) {
+.storefront .et-field .et-date-choice:not([hidden]) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -6,6 +6,9 @@
     text-align: start;
     cursor: pointer;
 }
+.storefront .et-date-choice[hidden], .et-date-picker [hidden] { display: none; }
+.et-date-choice span { min-width: 0; overflow-wrap: anywhere; }
+.et-date-picker [data-clear-date] { text-decoration: underline; text-underline-offset: .2em; }
 .et-date-choice svg { flex: none; }
 .et-date-picker {
     position: fixed;

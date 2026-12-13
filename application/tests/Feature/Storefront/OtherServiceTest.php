@@ -29,8 +29,15 @@ beforeEach(function () {
         ServicePage::create(['slug' => $slug, 'publication_status' => 'published', 'title_nb' => $slug, 'title_ru' => $slug, 'excerpt_nb' => 'intro', 'excerpt_ru' => 'intro', 'sort_order' => 1]);
     }
     $this->seed(OtherServiceFormSeeder::class);
-    $this->payload = fn ($slug) => ['version' => OtherRates::version(ServicePage::whereSlug($slug)->first()->other_form, 500), 'submission_token' => Str::uuid()->toString(), 'name' => 'Test', 'phone' => '90000000', 'consent' => '1', 'registration_number' => 'TEST', 'preferred_date' => now()->addDays(2)->toDateString(), 'fulfilment' => 'mobile', 'address' => 'Test'];
+    $this->payload = fn ($slug) => ['version' => OtherRates::version(ServicePage::whereSlug($slug)->first()->other_form, 500), 'submission_token' => Str::uuid()->toString(), 'name' => 'Test', 'phone' => '90000000', 'consent' => '1', 'registration_number' => 'TEST', 'preferred_date' => now('Europe/Oslo')->addWeek()->nextWeekday()->toDateString(), 'fulfilment' => 'mobile', 'address' => 'Test'];
 });
+test('manual oil assessment still observes the Sunday closure', function () {
+    $data = ['preferred_date' => now('Europe/Oslo')->next('Sunday')->toDateString(), 'garage' => 'yes', 'oil_make' => 'manual'] + ($this->payload)('oljeskift');
+    $this->post('/andre-tjenester/oljeskift', $data)
+        ->assertSessionHasErrors(['preferred_date' => 'Stengt på søndager. Velg en annen dag.']);
+    expect(ServiceRequest::count())->toBe(0);
+});
+
 test('other bookings validate conditional inputs, retain estimates, prevent duplicate submissions and allow missing oil volume', function () {
     $slug = 'oljeskift';
     $url = '/andre-tjenester/'.$slug;

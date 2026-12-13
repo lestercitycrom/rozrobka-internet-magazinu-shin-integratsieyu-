@@ -2,21 +2,54 @@ import { expect, test } from '@playwright/test';
 import { expectNoGlobalOverflow } from './helpers';
 
 function contrast(first: string, second: string) {
-    const luminance = (color: string) => {
-        const channels = color.match(/[\d.]+/g)!.slice(0, 3).map((component) => {
-            const value = Number(component) / 255;
+    const rgb = (color: string) => color.match(/[\d.]+/g)!.map(Number);
+    const backdrop = rgb(second).slice(0, 3);
+    const [r, g, b, alpha = 1] = rgb(first);
+    const ink = [r, g, b].map((channel, i) => channel * alpha + backdrop[i] * (1 - alpha));
+    const luminance = (color: number[]) => {
+        const channels = color.map((component) => {
+            const value = component / 255;
             return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
         });
         return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
     };
-    const levels = [luminance(first), luminance(second)].sort((a, b) => b - a);
+    const levels = [luminance(ink), luminance(backdrop)].sort((a, b) => b - a);
     return (levels[0] + .05) / (levels[1] + .05);
 }
 
 for (const locale of ['nb', 'ru']) {
+    const prefix = locale === 'ru' ? '/ru' : '';
+
+    test(`the direct oil booking fragment clears the sticky header (${locale})`, async ({ page, isMobile }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const path = `${prefix}/oljeskift-tromso#service-request-final`;
+        for (const width of isMobile ? [320, 390] : [1440]) {
+            await page.setViewportSize({ width, height: 844 });
+            if (page.url().endsWith(path)) await page.reload();
+            else await page.goto(path);
+            await page.evaluate(() => document.fonts.ready.then(() => undefined));
+            const section = page.locator('#service-request-final');
+            await expect.poll(() => section.evaluate(el => Math.round(
+                el.getBoundingClientRect().top - document.querySelector('[data-site-header]')!.getBoundingClientRect().bottom
+            ))).toBeGreaterThanOrEqual(8);
+            await expect(section.getByRole('heading')).toBeInViewport({ ratio: 1 });
+        }
+    });
+
+    test(`service directory breadcrumbs have readable contrast (${locale})`, async ({ page }) => {
+        await page.goto(`${prefix}/tjenester`);
+        const crumbs = page.locator('[data-directory] .et-breadcrumbs');
+        await expect(crumbs).toBeVisible();
+        const background = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+        for (const part of [crumbs, crumbs.getByRole('link')]) {
+            const foreground = await part.evaluate(el => getComputedStyle(el).color);
+            expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+        }
+    });
+
     test(`oil has a dark hero, a bright separate photo, and four softly rounded dark cards (${locale})`, async ({ page, isMobile }) => {
         await page.setViewportSize(isMobile ? { width: 320, height: 844 } : { width: 1440, height: 900 });
-        await page.goto(`${locale === 'ru' ? '/ru' : ''}/oljeskift-tromso`);
+        await page.goto(`${prefix}/oljeskift-tromso`);
 
         const hero = page.locator('.et-oil-hero');
         const surface = 'rgb(24, 24, 24)';

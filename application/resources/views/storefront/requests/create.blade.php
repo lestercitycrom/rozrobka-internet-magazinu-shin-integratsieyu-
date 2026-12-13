@@ -17,6 +17,10 @@
     $isSeasonal = in_array($persistedFlow, ['seasonal', 'generic'], true)
         ? $persistedFlow === 'seasonal'
         : in_array($serviceSlug, $seasonalSlugs, true);
+    $isHotelBooking = $isSeasonal && $serviceSlug === 'dekkhotell';
+    $pageHeading = $isHotelBooking
+        ? __('seasonal.hotel_booking_title')
+        : ($isSeasonal ? __('pro.booking.seasonal_title') : $service->title);
     $requestedFulfilment = old('fulfilment', request()->query('fulfilment', $serviceSlug === 'mobilt-dekkskift' ? 'mobile' : 'workshop'));
     $requestedFulfilment = in_array($requestedFulfilment, ['workshop', 'mobile'], true) ? $requestedFulfilment : 'workshop';
     $requestedBookingMode = old('booking_mode', ($scheduleConfigured ?? false) ? 'exact' : 'period');
@@ -56,14 +60,14 @@
     $seasonalVehicleCount = max(1, count($seasonalVehicles));
 @endphp
 
-<x-layouts.storefront :title="__('booking.title')" active-section="services">
+<x-layouts.storefront :title="$isHotelBooking ? $pageHeading : __('booking.title')" active-section="services">
     <section class="et-page-hero et-page-hero--light et-page-hero--transactional et-request-intro">
         <div class="et-container et-page-hero__inner">
             <div class="et-page-hero__content">
                 <div class="et-breadcrumbs"><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span><a href="{{ route($prefix.($service->canonicalPath ? 'seo-services.show' : 'services.show'), $service->canonicalPath ?: $service->slug) }}">{{ $service->title }}</a></span><span>{{ __('booking.title') }}</span></div>
                 <p class="et-eyebrow">{{ __('pro.booking.kicker') }}</p>
-                <h1 class="et-h1">{{ $isSeasonal ? __('pro.booking.seasonal_title') : $service->title }}</h1>
-                <p class="et-lead">{{ $isSeasonal ? __('seasonal.timing') : __('pro.booking.generic_intro') }}</p>
+                <h1 class="et-h1">{{ $pageHeading }}</h1>
+                <p class="et-lead">{{ $isHotelBooking ? __('seasonal.hotel_booking_intro') : ($isSeasonal ? __('seasonal.timing') : __('pro.booking.generic_intro')) }}</p>
             </div>
         </div>
     </section>
@@ -296,7 +300,8 @@
                                 </div>
                                 <div class="et-field">
                                     <label class="et-label" for="booking-preferred-date">{{ __('booking.date') }} @if($isMountingService || $isBatteryService)<span class="et-required">*</span>@endif</label>
-                                    <input class="et-input easytire-input" id="booking-preferred-date" name="preferred_date" type="date" value="{{ old('preferred_date') }}" min="{{ now()->toDateString() }}" @required($isMountingService || $isBatteryService) @if($isBatteryService) aria-describedby="booking-preferred-date-hint @error('preferred_date') booking-preferred-date-error @enderror" @endif aria-invalid="{{ $errors->has('preferred_date') ? 'true' : 'false' }}">
+                                    <input class="et-input easytire-input" id="booking-preferred-date" name="preferred_date" type="date" value="{{ old('preferred_date') }}" min="{{ now('Europe/Oslo')->toDateString() }}" @required($isMountingService || $isBatteryService) @if($isBatteryService) aria-describedby="booking-preferred-date-hint @error('preferred_date') booking-preferred-date-error @enderror" @endif aria-invalid="{{ $errors->has('preferred_date') ? 'true' : 'false' }}">
+                                    @include('storefront.requests.seasonal-calendar')
                                     @if($isBatteryService)<p class="et-help" id="booking-preferred-date-hint">{{ __('service_requests.form.battery_date_hint') }}</p>@endif
                                     @error('preferred_date')<p class="et-form-error" id="booking-preferred-date-error">{{ $message }}</p>@enderror
                                 </div>
