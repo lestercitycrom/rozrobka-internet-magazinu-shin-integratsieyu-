@@ -114,6 +114,26 @@ for (const locale of ['nb', 'ru']) {
     });
 }
 
+test('Russian mobile hero text stays inside the visible column even when the hero clips overflow', async ({ page, isMobile }) => {
+    test.skip(!isMobile);
+    for (const url of ['/ru', '/ru/oljeskift-tromso']) {
+        await page.goto(url);
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        for (const width of [320, 390]) {
+            await page.setViewportSize({ width, height: 800 });
+            const fits = await page.locator('h1').evaluate(title => {
+                const bounds = title.parentElement!.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(title);
+                const lines = Array.from(range.getClientRects()).filter(rect => rect.width > 0);
+                return lines.length > 0 && lines.every(line => line.width > 40 &&
+                    line.left >= Math.max(bounds.left, 0) - 1 && line.right <= Math.min(bounds.right, innerWidth) + 1);
+            });
+            expect(fits, url + ' at ' + width).toBe(true);
+        }
+    }
+});
+
 test('oil page shares the home display type and keeps booking and telephone actions distinct', async ({page}) => {
     const type = (selector: string) => page.locator(selector).first().evaluate(el => {
         const s = getComputedStyle(el);

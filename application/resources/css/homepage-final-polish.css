@@ -399,6 +399,15 @@ body.storefront[data-storefront-design='modern'] {
         line-height: .88;
     }
 
+    /* The Cyrillic fallback is wider than the condensed Norwegian display face. */
+    .storefront[data-storefront-design='modern']:lang(ru) :is(.et-v3-hero .et-v3-display, .et-oil-hero .et-h1) {
+        max-width: 100%;
+        font-size: clamp(2rem, 11vw, 4rem);
+        line-height: 1;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+
     .storefront[data-storefront-design='modern'] .et-v3-logistics-card__content {
         grid-template-rows: auto auto auto auto;
     }
