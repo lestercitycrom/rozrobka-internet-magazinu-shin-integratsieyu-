@@ -1,0 +1,1 @@
+<span class="bp-photo {{ $images[$key] ? 'custom' : 'bp-'.$service.' bp-pos-'.$position }}"><img width="1536" height="1024" loading="lazy" alt="" src="{{ $images[$key] ?: asset('brand/bps-'.$service.'.png') }}"></span>

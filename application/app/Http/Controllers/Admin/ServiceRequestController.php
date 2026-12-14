@@ -44,7 +44,7 @@ class ServiceRequestController extends Controller
                 'date_format:Y-m-d',
                 ...($input->filled('date_from') ? ['after_or_equal:date_from'] : []),
             ],
-            'service' => ['nullable', 'string', Rule::exists('service_pages', 'slug')],
+            'service' => ['nullable', 'string', $input->input('service') === 'easybps' ? Rule::in(['easybps']) : Rule::exists('service_pages', 'slug')],
             'fulfilment' => ['nullable', Rule::in(['workshop', 'mobile'])],
             'status' => ['nullable', Rule::in(['new', 'contacted', 'closed', 'cancelled'])],
             'district' => ['nullable', 'string', 'max:120'],
@@ -121,7 +121,7 @@ class ServiceRequestController extends Controller
         return view('admin.requests.index', [
             'requests' => $requests,
             'filters' => $filters,
-            'serviceOptions' => $this->services(includeUnpublished: true),
+            'serviceOptions' => $this->services(includeUnpublished: true)->push((object) ['slug' => 'easybps', 'title_nb' => 'EasyBPS', 'title_ru' => 'EasyBPS']),
             'serviceTitles' => $this->serviceTitles($slugs),
             'activeView' => $filters['view'] ?? 'all',
             'selectedRequest' => $selectedRequest,
@@ -255,7 +255,7 @@ class ServiceRequestController extends Controller
             'request' => $request,
             'serviceOptions' => $this->services($request->service_slug),
             'seasonalPrices' => $quotes->publicMatrix(),
-            'detailsLocked' => filled($request->booking_slot_key),
+            'detailsLocked' => filled($request->booking_slot_key) || filled($request->easybps_details),
             'clientOptions' => $clientOptions,
         ];
     }
@@ -286,6 +286,7 @@ class ServiceRequestController extends Controller
             ->mapWithKeys(fn (ServicePage $page): array => [
                 $page->slug => $locale === 'ru' && filled($page->title_ru) ? $page->title_ru : $page->title_nb,
             ])
+            ->put('easybps', 'EasyBPS')
             ->all();
     }
 

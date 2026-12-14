@@ -39,7 +39,9 @@ test('production seed data removes rejected wording without changing the technic
         ->implode("\n");
 
     expect(ServicePage::query()->where('slug', 'mobilt-dekkskift')->exists())->toBeTrue()
-        ->and($copy)
+        ->and(ContentPage::query()->where('slug', 'om-oss')->value('body_nb'))->toContain('med én servicebil')
+        // The later About copy expressly asks for «én» in this one phrase.
+        ->and(str_replace('med én servicebil', '', $copy))
         ->toContain('dekkskift hjemme')
         ->not->toContain('Mobilt dekkskift')
         ->not->toContain('mobilt dekkskift')

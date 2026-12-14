@@ -66,6 +66,30 @@
                 </section>
             @endforeach
 
+            @if ($page->slug === 'om-oss')
+                <section class="easytire-card space-y-4 rounded-2xl p-5 sm:p-6" aria-labelledby="about-images-title">
+                    <h2 class="text-lg font-black" id="about-images-title">{{ __('about_page.media_title') }}</h2>
+                    <p class="text-sm text-easytire-muted"><a class="font-bold underline" href="{{ route('admin.media.index') }}">{{ __('about_page.media_link') }}</a></p>
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        @foreach (\App\Modules\Content\Models\ContentPage::ABOUT_MEDIA_FIELDS as $field => $role)
+                            @php($selected = old($field, $aboutAssignments->get($role)))
+                            <label class="block text-sm font-bold" for="{{ $field }}">
+                                {{ __('about_page.'.$role.'_image') }}
+                                <select class="easytire-input mt-2 min-h-11 w-full rounded-lg px-3" id="{{ $field }}" name="{{ $field }}">
+                                    <option value="">{{ __('about_page.default_image') }}</option>
+                                    @if ($selected && ! $aboutImages->contains('id', $selected))
+                                        <option value="{{ $selected }}" selected>{{ __('about_page.unavailable_image') }}</option>
+                                    @endif
+                                    @foreach ($aboutImages as $asset)
+                                        <option value="{{ $asset->id }}" @selected($selected === $asset->id)>{{ $asset->original_name }}{{ $asset->alt_nb ? ' — '.$asset->alt_nb : '' }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             <button class="min-h-11 rounded-lg bg-easytire-brand px-5 text-sm font-bold text-white shadow-sm transition hover:bg-easytire-brand-strong" type="submit">
                 {{ __('admin.content.save') }}
             </button>

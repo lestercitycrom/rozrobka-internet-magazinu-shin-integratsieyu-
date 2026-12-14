@@ -24,6 +24,16 @@
             <path d="M3 10 12 4l9 6v10H3V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
             <path d="M7 20v-7h10v7M7 16h10" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
             @break
+        @case('seasonal-wipers')
+            <path d="M2 7Q12 3 22 7l-2 11Q12 15 4 18L2 7Z" fill="#e4f4ff" stroke="currentColor" stroke-width="1.3"/>
+            <path d="m6 17 5-5m-3 1 6-2m-1 6 4-4m-2 1 5-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            @break
+        @case('seasonal-hubs')
+            <circle cx="10" cy="14" r="8" fill="#e2e8f0" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="10" cy="14" r="3" fill="white" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 8v1m0 10v1m-6-6h1m10 0h1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="m18 1 1.4 3.6L23 6l-3.6 1.4L18 11l-1.4-3.6L13 6l3.6-1.4Z" fill="#eab308"/>
+            @break
         @case('tire')
             <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
             <circle cx="12" cy="12" r="4.25" stroke="currentColor" stroke-width="1.7"/>

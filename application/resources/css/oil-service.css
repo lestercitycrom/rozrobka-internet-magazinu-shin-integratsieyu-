@@ -1,0 +1,243 @@
+/* Use the shared split hero on desktop and blend the mobile photo into the copy. */
+.storefront .et-service-hero.et-oil-hero {
+    --et-focus-color: var(--et-focus-color-dark);
+    background: #181818;
+    color: var(--et-color-text-on-dark);
+}
+
+.storefront .et-oil-hero :is(.et-breadcrumbs, .et-lead) {
+    color: var(--et-color-text-on-dark);
+}
+
+.storefront .et-oil-hero .et-eyebrow {
+    color: var(--et-color-brand-accent-soft);
+}
+
+.storefront .et-oil-hero .et-btn--outline:not(:hover, :active) {
+    color: var(--et-color-text-on-dark);
+}
+
+.storefront .et-oil-hero .et-service-hero__media::after {
+    content: none;
+}
+
+.storefront .et-oil-hero .et-h1 {
+    font-size: clamp(3.15rem, 6vw, 5.6rem);
+    line-height: .9;
+    text-transform: uppercase;
+    text-wrap: balance;
+}
+
+.storefront .et-service-hero__media--oil > img {
+    object-position: 54% 48%;
+}
+
+@media (max-width: 900px) {
+    .storefront .et-oil-hero .et-service-hero__media:has(> img) {
+        height: min(68vw, 23rem);
+        overflow: hidden;
+        mask-image: linear-gradient(#000 48%, rgb(0 0 0 / .94) 59%, rgb(0 0 0 / .18) 85%, transparent);
+    }
+    .storefront .et-oil-hero .et-service-hero__media > img {
+        object-position: 49% 100%;
+        height: 124%;
+        top: -24%;
+        bottom: auto;
+    }
+    .et-oil-hero:has(.et-service-hero__media > img) .et-service-hero__content {
+        position: relative;
+        z-index: 1;
+        row-gap: .4375rem;
+        padding-top: .375rem;
+        padding-inline: max(1.25rem, calc(var(--et-container-gutter) / 2));
+    }
+    @supports (mask-image: linear-gradient(black, transparent)) {
+        .et-oil-hero:has(.et-service-hero__media > img) .et-service-hero__content {
+            margin-top: max(-13vw, -4rem);
+        }
+    }
+    .et-oil-hero .et-service-hero__content > .et-page-actions { margin-top: .25rem; }
+}
+
+.et-oil-details {
+    display: grid;
+    gap: clamp(1.25rem, 3.5vw, 2.5rem);
+    margin-bottom: clamp(2.5rem, 6vw, 5rem);
+}
+
+.storefront .et-oil-details__title {
+    font-size: clamp(3rem, 6.5vw, 5.2rem);
+    line-height: .95;
+    max-width: 17ch;
+    text-wrap: balance;
+}
+
+.et-oil-details > header .et-eyebrow { color: var(--et-red, #c71920); }
+.et-oil-details .et-service-detail__intro { max-width: min(100%, 56rem); }
+.et-oil-details .et-seo-sections {
+    display: grid;
+    gap: inherit;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    border: 0;
+    padding: 0;
+    max-width: none;
+}
+.et-oil-details { grid-template-columns: minmax(0, 1fr); }
+.et-oil-pair__group-title, .et-oil-pair__summary, .et-oil-pair__answer { overflow-wrap: anywhere; }
+.et-oil-pair__answer :is(p, strong, li, ol, ul) { color: inherit; }
+.et-oil-pair__answer > * + * { margin-top: .8rem; }
+.et-oil-pair__answer ul { list-style: disc; }
+.et-oil-pair__answer ol { list-style: decimal; }
+.et-oil-pair__answer li::marker { color: var(--et-color-brand-accent-soft); font-weight: 700; }
+.et-oil-pair__group-title, .et-oil-pair__summary { scroll-margin-top: calc(var(--et-header-h) + 5rem); }
+.storefront[data-storefront-design='modern'] .et-seo-hero .et-h1 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+.et-seo-hero .et-service-hero__content { container-type: inline-size; }
+.storefront[data-storefront-design='modern'] .et-seo-hero .et-h1[data-long-title] {
+    --seo-title-size: 15cqi;
+    font-size: clamp(1.5rem, var(--seo-title-size), 5.625rem);
+    line-height: .97;
+}
+.storefront[data-storefront-design='modern'] .et-seo-hero .et-h1[data-long-title='long'] { --seo-title-size: 11.4cqi; }
+.storefront[data-storefront-design='modern']:lang(ru) .et-seo-hero .et-h1[data-long-title] { --seo-title-size: 10cqi; }
+.storefront[data-storefront-design='modern']:lang(ru) .et-seo-hero .et-h1[data-long-title='long'] { --seo-title-size: 8.1cqi; }
+.et-oil-fallback-note { margin-block-start: .5rem; color: inherit; font-size: .95rem; }
+
+.et-oil-details__intro {
+    max-width: 68ch;
+}
+
+.et-oil-pair {
+    --et-focus-color: var(--et-focus-color-dark);
+    align-items: center;
+    background: #181818;
+    border-radius: clamp(.75rem, 1.5vw, 1rem);
+    color: var(--et-color-text-on-dark);
+    display: grid;
+    gap: clamp(1rem, 4vw, 4rem);
+    grid-template-areas: 'question photo';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: clamp(1.2rem, 4vw, 3.5rem);
+}
+
+.et-oil-pair--reverse {
+    grid-template-areas: 'photo question';
+}
+
+.et-oil-pair__copy {
+    grid-area: question;
+    min-width: 0;
+}
+
+.et-oil-pair__summary {
+    align-items: start;
+    cursor: pointer;
+    display: grid;
+    font-family: var(--et-font-display, inherit);
+    font-size: clamp(1.55rem, 3.4vw, 2.85rem);
+    font-weight: 800;
+    gap: .65rem;
+    line-height: 1.05;
+    list-style: none;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+.et-oil-pair__summary::-webkit-details-marker {
+    display: none;
+}
+
+.et-oil-pair__chevron {
+    border-bottom: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    color: var(--et-color-brand-accent-soft);
+    height: .55rem;
+    margin: .15rem .2rem .35rem;
+    transform: rotate(45deg);
+    width: .55rem;
+}
+
+.et-oil-pair details[open] > summary .et-oil-pair__chevron {
+    transform: rotate(225deg);
+}
+
+.et-oil-pair__answer {
+    color: inherit;
+    margin-top: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.et-oil-pair__answer :is(h2, h3) { color: inherit; }
+.storefront .et-oil-pair__answer a { color: var(--et-color-brand-accent-soft); }
+
+.et-oil-pair__group-title { font-family: var(--et-font-display-system); font-size: clamp(1.8rem,3.2vw,2.75rem); line-height: 1.05; margin-bottom: 1rem; }
+.et-oil-faq { border-block-start: 1px solid currentColor; padding-block: .65rem; }
+.et-oil-faq .et-oil-pair__summary { grid-template-columns: minmax(0,1fr) auto; align-items: center; font: inherit; font-weight: 700; }
+
+.et-oil-pair__photo {
+    aspect-ratio: 16 / 10;
+    background: #202020;
+    border-radius: .5rem;
+    grid-area: photo;
+    overflow: hidden;
+}
+
+.et-oil-pair__photo img {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    transition: filter .3s ease, transform .3s ease;
+    width: 100%;
+}
+
+/* Keep the full text in the layout, so even a long answer cannot move the
+   next card. Only standalone descriptions participate, never the FAQ. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+    .et-oil-pair__preview .et-oil-pair__group-title { margin-bottom: 0; }
+    .et-oil-pair__preview .et-oil-pair__group-title:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: .375rem;
+    }
+    .et-oil-pair:not(:hover, :focus-within) .et-oil-pair__preview {
+        translate: 0 50%;
+    }
+    .et-oil-pair:not(:hover, :focus-within) .et-oil-pair__preview .et-oil-pair__group-title {
+        translate: 0 -50%;
+    }
+    .et-oil-pair:not(:hover, :focus-within) .et-oil-pair__preview .et-oil-pair__answer {
+        opacity: 0;
+        pointer-events: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .et-oil-pair__preview,
+        .et-oil-pair__preview .et-oil-pair__group-title { transition: translate .22s ease-out; }
+        .et-oil-pair__preview .et-oil-pair__answer { transition: opacity .2s ease-out; }
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .et-oil-pair:hover .et-oil-pair__photo img { filter: brightness(.93); transform: scale(1.015); }
+}
+
+@media (max-width: 767px) {
+    .et-oil-pair,
+    .et-oil-pair--reverse {
+        grid-template-areas: 'question' 'photo';
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .et-oil-pair__photo img {
+        transition: none;
+    }
+
+    .et-oil-pair:has(details[open]) .et-oil-pair__photo img {
+        transform: none;
+    }
+}

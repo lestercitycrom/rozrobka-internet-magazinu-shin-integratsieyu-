@@ -12,6 +12,7 @@ if (filter_var($canonicalOrigin, FILTER_VALIDATE_URL) === false || parse_url($ca
 
 return [
     'design_profile' => $designProfile,
+    'launch_feedback' => (bool) env('STOREFRONT_LAUNCH_FEEDBACK', env('APP_ENV') === 'staging'),
     'canonical_origin' => $canonicalOrigin,
     'ru_preview_enabled' => (bool) env('STOREFRONT_RU_PREVIEW_ENABLED', false),
     'stock_max_age_minutes' => (int) env('STOREFRONT_STOCK_MAX_AGE_MINUTES', 180),

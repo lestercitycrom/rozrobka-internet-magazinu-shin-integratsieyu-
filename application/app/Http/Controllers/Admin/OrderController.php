@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Modules\Orders\AdminOrderFilters;
 use App\Modules\Orders\Enums\OrderStatus;
+use App\Modules\Orders\Exceptions\InvalidOrderTransition;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\TransitionOrder;
 use Illuminate\Http\Request;
@@ -39,7 +40,13 @@ final class OrderController
             return back()->withErrors(['note' => __('orders.note_required')]);
         }
 
-        $t->execute($order, $to, $r->user(), $d['note'] ?? null);
+        try {
+            $t->executeLocal($order, $to, $r->user(), $d['note'] ?? null);
+        } catch (InvalidOrderTransition) {
+            $message = $to === OrderStatus::Refunded ? 'order_ui.refund_via_payment' : 'order_ui.transition_blocked';
+
+            return back()->with('transition_input', $d)->withErrors(['status' => __($message)]);
+        }
 
         return back()->with('status', __('orders.saved'));
     }

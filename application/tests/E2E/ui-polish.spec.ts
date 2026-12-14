@@ -56,7 +56,8 @@ test.describe('UI polish: finder composition', () => {
                 });
                 const columns = new Set(cards.map((card) => card.left)).size;
                 expect(columns).not.toBe(3);
-                if (finderContentWidth < 14 * 16) expect(columns).toBe(1);
+                // Narrow phones use the readable one-column layout independently of container width.
+                if (viewport.width <= 380 || finderContentWidth <= 14 * 16) expect(columns).toBe(1);
                 else if (finderContentWidth < 720) expect(columns).toBe(2);
                 else expect(columns).toBe(4);
             }

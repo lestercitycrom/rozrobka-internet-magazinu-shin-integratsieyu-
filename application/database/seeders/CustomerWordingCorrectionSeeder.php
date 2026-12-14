@@ -48,19 +48,16 @@ final class CustomerWordingCorrectionSeeder extends Seeder
         });
 
         ContentPage::query()->each(function (ContentPage $page): void {
+            // About has its own later, verbatim customer revision, including «én servicebil».
+            if ($page->slug === 'om-oss') {
+                return;
+            }
+
             $replacements = [
                 'Én' => 'En',
                 'én' => 'en',
                 'en ordresammendrag' => 'et ordresammendrag',
             ];
-
-            if ($page->slug === 'om-oss') {
-                $replacements += [
-                    'både mobil service og eget verksted' => 'dekkskift hjemme hos deg og eget verksted',
-                    'ved verkstedet eller som mobil tjeneste når forholdene og oppdraget gjør det mulig' => 'hjemme hos deg, på jobb eller på verkstedet når forholdene gjør det mulig',
-                    'med mobil service, verksted og bedriftsløsninger' => 'med dekkskift hjemme hos deg, verksted og bedriftsløsninger',
-                ];
-            }
 
             $this->replaceInFields($page, self::CONTENT_FIELDS, $replacements);
         });

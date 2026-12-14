@@ -25,9 +25,8 @@ test('public seasonal period district and storage status survive through the adm
     $date = now('Europe/Oslo')->addDays(3)->format('Y-m-d');
 
     $this->post(route('storefront.requests.store', $service->slug), issue59SeasonalPayload($date, [
-        'booking_mode' => 'period',
-        'preferred_time_start' => '13:15',
-        'preferred_time_end' => '15:45',
+        'seasonal_time' => '12:00-17:00',
+        'seasonal_version' => app(\App\Modules\ServiceBooking\SeasonalQuoteCalculator::class)->tariffs()->signature(),
         'fulfilment' => 'mobile',
         'address' => 'Sommervegen 10',
         'district' => 'Tromsdalen',
@@ -38,15 +37,15 @@ test('public seasonal period district and storage status survive through the adm
     $request = ServiceRequest::query()->sole();
     expect($request->booking_slot_key)->toBeNull()
         ->and($request->booking_starts_at)->toBeNull()
-        ->and($request->preferred_period_starts_at->setTimezone('Europe/Oslo')->format('Y-m-d H:i'))->toBe("{$date} 13:15")
-        ->and($request->preferred_period_ends_at->setTimezone('Europe/Oslo')->format('Y-m-d H:i'))->toBe("{$date} 15:45")
-        ->and($request->preferred_window)->toBe('13:15–15:45')
+        ->and($request->preferred_period_starts_at->setTimezone('Europe/Oslo')->format('Y-m-d H:i'))->toBe("{$date} 12:00")
+        ->and($request->preferred_period_ends_at->setTimezone('Europe/Oslo')->format('Y-m-d H:i'))->toBe("{$date} 17:00")
+        ->and($request->preferred_window)->toBe('12:00–17:00')
         ->and($request->district)->toBe('Tromsdalen')
         ->and($request->dekkhotell)->toBeTrue()
         ->and($request->vehicles[0]['storage_plan'])->toBe('renew');
 
     $this->actingAs($operations)->get(route('admin.service-requests.show', $request))
-        ->assertOk()->assertSee('Tromsdalen')->assertSee('13:15–15:45');
+        ->assertOk()->assertSee('Tromsdalen')->assertSee('12:00–17:00');
 });
 
 test('storage requires a registration for every selected seasonal vehicle', function (): void {

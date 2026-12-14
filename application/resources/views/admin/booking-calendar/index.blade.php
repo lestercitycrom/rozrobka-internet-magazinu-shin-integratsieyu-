@@ -8,6 +8,10 @@
 
         @if (session('status'))<p class="border border-green-200 bg-green-50 p-4 text-sm font-bold text-green-800" role="status">{{ session('status') }}</p>@endif
 
+        @if(auth()->user()?->isOwner())
+            @include('admin.booking-calendar.seasonal')
+        @endif
+
         @unless(auth()->user()?->isOwner())
             <p class="border border-easytire-border bg-easytire-soft p-4 text-sm text-easytire-muted" data-testid="booking-calendar-read-only">{{ __('booking_calendar.admin.read_only_notice') }}</p>
         @endunless

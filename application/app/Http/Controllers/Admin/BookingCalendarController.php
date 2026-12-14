@@ -8,6 +8,7 @@ use App\Modules\ServiceBooking\Models\BookingScheduleInterval;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -21,6 +22,19 @@ final class BookingCalendarController extends Controller
             'blackouts' => BookingBlackout::query()->orderByDesc('starts_at')->paginate(25),
             'timezone' => $this->timezone(),
         ]);
+    }
+
+    public function seasonal(Request $request): RedirectResponse
+    {
+        $rules = $request->validate([
+            'evening' => ['required', 'integer', 'between:0,100'],
+            ...array_fill_keys(['pair', 'group', 'early', 'early_hotel'], ['required', 'integer', 'between:0,10000']),
+            'early_workshop' => ['sometimes', 'boolean'],
+        ]);
+        $rules['early_workshop'] = $request->boolean('early_workshop');
+        DB::table('seasonal_rules')->updateOrInsert(['id' => 1], $rules);
+
+        return back()->with('status', __('seasonal.saved'));
     }
 
     public function createInterval(): View

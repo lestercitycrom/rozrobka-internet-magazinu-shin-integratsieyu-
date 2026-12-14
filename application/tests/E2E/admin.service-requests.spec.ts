@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
-import { ensureAdminLocale, expectNoGlobalOverflow, loginOperations } from './helpers';
+import { ensureAdminLocale, expectNoGlobalOverflow, loginOperations, pickOpenDay } from './helpers';
 
 function surface(projectName: string): 'DESKTOP' | 'MOBILE-390' | 'MOBILE-320' {
     if (projectName.includes('320')) return 'MOBILE-320';
@@ -68,13 +68,15 @@ test('operations completes the real Russian intake public follow-up and safe his
     await expect(page.locator('[data-request-drawer] [name="admin_note"]')).toHaveValue('Клиенту перезвонили.');
 
     await page.goto('/ru/tjenester/oljeskift/foresporsel');
-    await page.locator('#booking-fulfilment').selectOption('workshop');
-    await page.locator('#booking-preferred-window').fill('После 16:00');
-    await page.locator('#booking-name').fill(publicName);
-    await page.locator('#booking-email').fill('');
-    await page.locator('#booking-phone').fill('91234567');
-    await page.locator('input[name="consent"]').check();
-    await page.getByTestId('generic-submit').click();
+    const oilForm = page.locator('[data-other-form]');
+    await oilForm.locator('[name="fulfilment"]').selectOption('workshop');
+    await oilForm.locator('[data-oil-make]').selectOption('manual');
+    await oilForm.locator('[name="registration_number"]').fill('QA12345');
+    await expect(oilForm.locator('[name="preferred_date"]')).toHaveValue(await pickOpenDay(page));
+    await oilForm.locator('[name="name"]').fill(publicName);
+    await oilForm.locator('[name="phone"]').fill('91234567');
+    await oilForm.locator('input[name="consent"]').check();
+    await oilForm.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/ru\/foresporsel\/SR-[^/]+\/takk$/);
 
     await page.goto('/admin/service-requests');
@@ -125,6 +127,38 @@ test('operations completes the real Russian intake public follow-up and safe his
     await page.getByTestId('request-edit').click();
     await expect(page.getByTestId('booked-storage-number-0')).toHaveValue('00042-A');
     await expectNoGlobalOverflow(page);
+});
+
+test('oil estimate follows the public request into the admin drawer in both languages', async ({ page }, testInfo) => {
+    const name = 'Oil estimate ' + surface(testInfo.project.name);
+    await page.goto('/ru/tjenester/oljeskift/foresporsel');
+    const form = page.locator('[data-other-form]');
+    await form.locator('[name="fulfilment"]').selectOption('workshop');
+    await form.locator('[data-oil-make]').selectOption('900001');
+    await form.locator('[name=oil_model]').selectOption('900002');
+    await form.locator('[name=oil_vehicle]').selectOption('qa-estimate');
+    await expect(form.locator('[data-quote-total]:visible')).toContainText('Ориентировочно с НДС 3 630 kr');
+    await form.locator('[name=registration_number]').fill('QA12345');
+    await pickOpenDay(page);
+    await form.locator('[name=name]').fill(name);
+    await form.locator('[name=phone]').fill('91234567');
+    await form.locator('[name=consent]').check();
+    await form.locator('button[type=submit]').click();
+    await expect(page).toHaveURL(/\/ru\/foresporsel\/SR-[^/]+\/takk$/);
+    const reference = page.url().split('/').at(-2)!;
+    await loginOperations(page);
+    for (const lang of ['ru', 'nb'] as const) {
+        await ensureAdminLocale(page, lang);
+        await page.goto('/admin/service-requests?q=' + encodeURIComponent(reference));
+        const rows = page.locator('article:visible, table:visible');
+        await rows.getByRole('link', { name: reference }).first().click();
+        const drawer = page.locator('[data-request-drawer]');
+        await expect(drawer).toContainText(name);
+        await expect(drawer).toContainText(lang === 'ru' ? 'Ориентировочно с НДС: 3 630 NOK' : 'Anslått pris inkl. mva.: 3 630 NOK');
+        await expect(drawer).toContainText('5,4 l');
+        await expectNoGlobalOverflow(page);
+        await page.goto('/admin/service-requests');
+    }
 });
 
 test('operations stores and reopens five vehicles with an internal hotel number', async ({ page }, testInfo) => {
@@ -354,6 +388,8 @@ test('request workspace preserves context protects dirty input and works as a mo
     await expect(page.getByTestId('request-version-conflict')).toBeVisible();
     await noteForm.locator('input[name="resolve_conflict"]').check();
     await noteForm.getByRole('button', { name: 'Lagre intern merknad' }).click();
+    await expect(page.getByTestId('request-version-conflict')).toHaveCount(0);
+    await expect(drawer.getByRole('link', { name: 'Lukk', exact: true }).last()).toBeFocused();
     await expect(note).toHaveValue(`Stale input retained ${currentSurface}`);
 
     await page.keyboard.press('Escape');

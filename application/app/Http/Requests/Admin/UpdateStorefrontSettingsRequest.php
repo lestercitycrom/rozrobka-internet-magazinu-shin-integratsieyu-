@@ -21,6 +21,7 @@ final class UpdateStorefrontSettingsRequest extends FormRequest
         $localizedLong = ['nullable', 'string', 'max:2000'];
 
         return [
+            'launch_feedback_enabled' => ['sometimes', 'boolean'],
             'hero_kicker_nb' => $localizedShort, 'hero_title_nb' => $localizedShort, 'hero_text_nb' => $localizedLong,
             'hero_primary_label_nb' => $localizedShort, 'hero_secondary_label_nb' => $localizedShort,
             'hero_kicker_ru' => $localizedShort, 'hero_title_ru' => $localizedShort, 'hero_text_ru' => $localizedLong,
@@ -29,6 +30,7 @@ final class UpdateStorefrontSettingsRequest extends FormRequest
             'hero_secondary_url' => ['nullable', 'string', 'max:2048', $this->safeLink()],
             'hero_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'home_store_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
+            'store_hero_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'story_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'hotel_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),
             'mobile_media_asset_id' => $this->mediaRule(['image/jpeg', 'image/png', 'image/webp']),

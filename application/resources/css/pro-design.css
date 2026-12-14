@@ -846,3 +846,18 @@
   .et-admin-user > form:last-child .et-btn { min-width: 42px; padding-inline: .55rem; font-size: 0; }
   .et-admin-user > form:last-child .et-btn::before { content: "↪"; font-size: 1rem; }
 }
+
+.et-seasonal-review {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1rem;
+    overflow-wrap: anywhere;
+}
+.et-seasonal-review [data-itinerary] { font-weight: 700; }
+.et-seasonal-edit { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.et-seasonal-edit button { text-decoration: underline; text-underline-offset: .2em; min-height: 2.75rem; }
+.et-seasonal-review [data-lines] { white-space: pre-line; line-height: 1.7; margin-bottom: 1rem; }
+.et-seasonal-review [data-extras] { min-width: 0; padding: 1rem; border: 1px solid #ddd9d3; }
+.et-seasonal-review .et-check { align-items: center; padding-block: .6rem; border-top: 1px solid #ddd9d3; }
+.et-seasonal-review .et-icon { flex: 0 0 2.25rem; }
+.et-seasonal-review [data-total] { font-size: 1.2rem; }

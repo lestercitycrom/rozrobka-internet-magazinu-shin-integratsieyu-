@@ -9,6 +9,7 @@ use App\Modules\Content\Models\HomepageServiceCard;
 use App\Modules\Content\Models\MediaAsset;
 use App\Modules\Content\Models\ServicePage;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
@@ -27,7 +28,9 @@ final class CustomerHomepageCollectionsSeeder extends Seeder
         $assets = $this->seedApprovedMedia();
 
         foreach ($this->promotions($assets) as $promotion) {
-            $promotion['manifest_hash'] = $this->manifestHash($promotion);
+            // Keep the original copy fingerprint stable; scheduling does not
+            // change ownership of the editorial content.
+            $promotion['manifest_hash'] = $this->manifestHash(Arr::except($promotion, ['starts_on', 'ends_on']));
             $this->seedPromotion($promotion);
         }
 
@@ -208,6 +211,7 @@ final class CustomerHomepageCollectionsSeeder extends Seeder
         return [
             [
                 'content_key' => 'issue-46-offer-early-booking', 'sort_order' => 10, 'publication_status' => ContentPageStatus::Published,
+                'ends_on' => '2026-09-24',
                 'title_nb' => 'Bestill i god tid – spar opptil 100 kr', 'short_body_nb' => 'Bestill dekkskift hjemme før 25. september.',
                 'body_nb' => 'Få 50 kr rabatt på dekkskift hjemme hos deg, eller 100 kr total rabatt når du bestiller dekkskift hjemme sammen med dekkhotell. Rabattene summeres ikke – ved bestilling av begge tjenestene er samlet rabatt 100 kr.', 'cta_label_nb' => 'Bestill nå',
                 'title_ru' => 'Закажите заранее — сэкономьте до 100 крон', 'short_body_ru' => 'Закажите замену колёс на дому до 25 сентября.',
@@ -224,6 +228,7 @@ final class CustomerHomepageCollectionsSeeder extends Seeder
             ],
             [
                 'content_key' => 'issue-46-offer-hotel-collection', 'sort_order' => 30, 'publication_status' => ContentPageStatus::Published,
+                'starts_on' => '2026-09-01', 'ends_on' => '2026-09-20',
                 'title_nb' => 'Gratis henting til dekkhotellet', 'short_body_nb' => 'Vi henter hjulene dine kostnadsfritt fra 1. til 20. september.',
                 'body_nb' => 'Fra 1. til 20. september henter vi hjulene hjemme hos deg eller på et annet avtalt sted og frakter dem kostnadsfritt til dekkhotellet vårt.', 'cta_label_nb' => 'Bestill henting',
                 'title_ru' => 'Бесплатная доставка в шинный отель', 'short_body_ru' => 'С 1 по 20 сентября мы бесплатно заберём ваши колёса.',

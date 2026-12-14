@@ -31,7 +31,7 @@
                 @endforeach
             </div>
 
-            <label class="flex min-h-11 items-center gap-3 rounded-lg border border-easytire-border bg-easytire-surface px-4 text-sm font-bold"><input class="size-5 rounded" type="checkbox" name="is_active" value="1" @checked(old('is_active', $price->is_active ?? true))>{{ __('public_service_prices.active') }}</label>
+            <label class="flex min-h-11 items-center gap-3 rounded-lg border border-easytire-border bg-easytire-surface px-4 text-sm font-bold"><input class="size-5 rounded" type="checkbox" name="is_active" value="1" @checked(old('is_active', session()->hasOldInput() ? false : ($price->is_active ?? true)))>{{ __('public_service_prices.active') }}</label>
             <button class="min-h-11 rounded-lg bg-easytire-brand px-5 text-sm font-bold text-white" type="submit">{{ __('public_service_prices.save') }}</button>
         </form>
 

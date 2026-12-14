@@ -3,6 +3,7 @@
 namespace App\Modules\Content\Models;
 
 use App\Modules\Content\Enums\ContentPageStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'manifest_hash',
     'sort_order',
     'publication_status',
+    'starts_on',
+    'ends_on',
     'title_nb',
     'short_body_nb',
     'body_nb',
@@ -37,9 +40,34 @@ final class HomepagePromotion extends Model
         ];
     }
 
+    public function publicExcerpt(string $locale): ?string
+    {
+        $copy = $this->getAttribute('short_body_'.$locale);
+        if ($this->content_key !== 'issue-46-offer-early-booking' || ! filled($this->ends_on)) {
+            return $copy;
+        }
+        $seed = $locale === 'ru' ? 'Закажите замену колёс на дому до 25 сентября.' : 'Bestill dekkskift hjemme før 25. september.';
+        if ($copy !== $seed) {
+            return $copy;
+        }
+        $date = CarbonImmutable::parse($this->ends_on)->format('d.m.Y');
+
+        return $locale === 'ru' ? "Закажите выездную замену колёс по {$date} включительно." : "Bestill dekkskift hjemme senest {$date}.";
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('publication_status', ContentPageStatus::Published->value);
+    }
+
+    public function scopeVisibleOnHomepage(Builder $query): Builder
+    {
+        $today = now('Europe/Oslo')->toDateString();
+
+        return $query->published()
+            ->where(fn (Builder $q) => $q->whereNull('content_key')->orWhere('content_key', '!=', 'issue-46-offer-early-booking')->orWhereNotNull('ends_on'))
+            ->where(fn (Builder $dates): Builder => $dates->whereNull('starts_on')->orWhere('starts_on', '<=', $today))
+            ->where(fn (Builder $dates): Builder => $dates->whereNull('ends_on')->orWhere('ends_on', '>=', $today));
     }
 
     /**

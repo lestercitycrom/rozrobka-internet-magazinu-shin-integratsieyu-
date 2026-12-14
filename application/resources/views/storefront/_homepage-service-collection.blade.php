@@ -15,11 +15,8 @@
                     @php
                         $featured = $loop->index < 2;
                         $media = $featured ? $serviceCardMedia($card) : null;
-                        $destination = $serviceCardUrl($card);
-                        $external = \App\Support\PublicEditorialUrl::isExternal($destination);
                         $title = $card->getAttribute('title_'.$homepageLocale);
                         $cardDescription = $card->getAttribute('description_'.$homepageLocale);
-                        $cta = $card->getAttribute('cta_label_'.$homepageLocale);
                     @endphp
                     <article @class(['et-v3-service', 'et-v3-service--feature' => $featured]) data-testid="homepage-service-card" data-card-key="{{ $card->content_key ?: $card->id }}">
                         @if ($featured)
@@ -38,7 +35,7 @@
                             @endif
                             <h3>{{ $title }}</h3>
                             <p>{{ $cardDescription }}</p>
-                            <a class="et-action-link" href="{{ $destination }}" @if($external) target="_blank" rel="noopener" @endif aria-label="{{ $cta }}: {{ $title }}"><span class="et-action-link__label">{{ $cta }}</span><x-icon name="arrow" :size="16" /></a>
+                            @include('storefront._homepage-service-actions', ['actions' => $serviceCardActions->forCard($card)])
                         </div>
                     </article>
                 @endforeach

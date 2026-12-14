@@ -3,6 +3,7 @@
         'markup_percent' => ($rule->markup_basis_points ?? 0) / 100,
         'fixed_markup_nok' => ($rule->fixed_markup_minor ?? 0) / 100,
         'rounding_nok' => ($rule->rounding_increment_minor ?? 1) / 100,
+        'starts_at', 'ends_at' => $rule->{$field}?->toDateString(),
         default => $rule->$field,
     });
 @endphp
@@ -51,7 +52,7 @@
                     @error('scope')<p id="scope-error" class="mt-2 text-sm font-semibold text-red-700">{{ $message }}</p>@enderror
                 </div>
                 <div class="flex items-end">
-                    <label class="flex min-h-11 w-full items-center gap-3 rounded-lg border border-easytire-border bg-easytire-surface px-4 text-sm font-bold"><input id="is_active" type="checkbox" name="is_active" value="1" @checked(old('is_active', $rule->is_active)) class="size-5 rounded border-easytire-border text-easytire-brand focus:ring-easytire-brand">{{ __('pricing.active') }}</label>
+                    <label class="flex min-h-11 w-full items-center gap-3 rounded-lg border border-easytire-border bg-easytire-surface px-4 text-sm font-bold"><input id="is_active" type="checkbox" name="is_active" value="1" @checked(old('is_active', session()->hasOldInput() ? false : ($rule->is_active))) class="size-5 rounded border-easytire-border text-easytire-brand focus:ring-easytire-brand">{{ __('pricing.active') }}</label>
                 </div>
             </fieldset>
 

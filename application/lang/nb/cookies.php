@@ -1,12 +1,21 @@
 <?php
 
 return [
+    'launch_storage' => 'Når du lukker meldingen om den nye nettsiden, husker denne nettleseren valget i lokal lagring til du sletter nettstedsdataene. Ingen tilbakemelding lagres der.',
     'title' => 'Informasjonskapsler på EasyTire',
-    'summary' => 'Nødvendige informasjonskapsler brukes til handlekurven og sikkerhet. Tillater du det innebygde kartet, får Google Maps IP-adressen din og kan bruke egne informasjonskapsler.',
+    'banner_title' => 'Vi respekterer personvernet ditt',
+    'summary' => 'Nødvendige informasjonskapsler husker handlekurven og beskytter skjemaene. Det innebygde Google Maps-kartet er valgfritt. Hvis du tillater kartet, får Google IP-adressen din og kan bruke egne informasjonskapsler.',
     'details_link' => 'Les om informasjonskapsler',
     'settings' => 'Innstillinger for informasjonskapsler',
-    'allow' => 'Tillat kartet',
-    'deny' => 'Avvis kartet',
+    'customize' => 'Tilpass',
+    'deny' => 'Avvis',
+    'allow' => 'Aksepter alt',
+    'back' => 'Tilbake',
+    'save' => 'Lagre valget',
+    'necessary_label' => 'Nødvendige informasjonskapsler',
+    'necessary_description' => 'Alltid aktive. De husker handlekurven og beskytter skjemaene.',
+    'map_label' => 'Tillat innebygd Google Maps (valgfritt)',
+    'map_description' => 'Hvis du tillater kartet, får Google IP-adressen din og kan bruke egne informasjonskapsler.',
     'allowed_status' => 'Det innebygde kartet er på i denne nettleseren.',
     'denied_status' => 'Det innebygde kartet er av i denne nettleseren.',
     'storage_error' => 'Nettleseren kunne ikke lagre valget. Det innebygde kartet er av.',
@@ -24,5 +33,5 @@ return [
     'optional_details' => 'Kartet på forsiden og kontaktsiden lastes bare hvis du tillater det. Google mottar IP-adressen og tekniske opplysninger om nettleseren og kan lese eller lagre egne informasjonskapsler. Disse styres av Google. Hvis du i stedet åpner lenken til veibeskrivelsen, forlater du EasyTire og går til Google Maps.',
     'google_policy' => 'Slik bruker Google informasjonskapsler',
     'change_title' => 'Endre eller trekk tilbake valget',
-    'change_details' => 'Åpne innstillingene nedenfor eller nederst på en hvilken som helst side. Velg «Avvis kartet» for å slå av det innebygde kartet. Handlekurven, bestilling og lenken til veibeskrivelsen fungerer uansett.',
+    'change_details' => 'Åpne innstillingene nedenfor eller nederst på en hvilken som helst side. Fjern avhukingen for Google Maps og velg «Lagre valget» for å slå av det innebygde kartet. Handlekurven, bestilling og lenken til veibeskrivelsen fungerer uansett.',
 ];

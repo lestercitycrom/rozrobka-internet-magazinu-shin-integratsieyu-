@@ -92,6 +92,16 @@ const initCardOverlay = (root) => {
         opener.setAttribute('aria-expanded', 'true');
         notify(true);
         closer.focus({ preventScroll: true });
+        // show() and the header's compact state can shift independently of the
+        // card's initial scrollIntoView (especially with a touch viewport).
+        const revealOverlayTop = () => {
+            if (!overlay.open || !stickyHeader) return;
+            const edge = Math.max(stickyHeader.getBoundingClientRect().bottom, stickyHeader.offsetHeight);
+            const top = overlay.getBoundingClientRect().top;
+            if (top < edge + safeGap) window.scrollBy({top: top - edge - safeGap, behavior:'instant'});
+        };
+        revealOverlayTop();
+        requestAnimationFrame(revealOverlayTop);
     };
 
     opener.addEventListener('click', open);

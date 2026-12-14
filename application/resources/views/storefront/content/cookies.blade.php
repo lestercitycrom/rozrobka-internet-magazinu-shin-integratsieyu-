@@ -16,6 +16,7 @@
                 <li><code>XSRF-TOKEN</code> — {{ __('cookies.xsrf', ['minutes' => config('session.lifetime')]) }}</li>
                 <li><code>easytire-cookie-preferences-v1</code> — {{ __('cookies.preference_storage') }}</li>
             </ul>
+            <p><code>easytire-launch-dismissed-v1</code> — {{ __('cookies.launch_storage') }}</p>
             <h2>{{ __('cookies.optional_title') }}</h2>
             <p>{{ __('cookies.optional_details') }} <a href="https://policies.google.com/technologies/cookies?hl={{ app()->getLocale() === 'ru' ? 'ru' : 'no' }}" target="_blank" rel="noopener noreferrer">{{ __('cookies.google_policy') }}</a></p>
             <h2>{{ __('cookies.change_title') }}</h2>

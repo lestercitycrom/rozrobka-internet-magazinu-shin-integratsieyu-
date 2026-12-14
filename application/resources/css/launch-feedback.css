@@ -1,0 +1,84 @@
+.et-launch-dialog:not([open]), .et-launch-badge[hidden] { display: none; }
+html:has(.et-launch-dialog[open]) { overflow: hidden; }
+/* At the bottom of the document the privacy control cannot scroll past a fixed badge. */
+.storefront:has(.et-launch-badge:not([hidden])) .et-footer {
+    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+.et-launch-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(39rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: clamp(1.35rem, 4vw, 2.5rem);
+    background: #fff;
+    color: #161616;
+    border: 0;
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 80px #0003;
+    font-size: 1rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.et-launch-dialog::backdrop { background: rgb(10 10 10 / .65); }
+.et-launch-dialog h2 {
+    font: 800 clamp(1.85rem, 5vw, 2.8rem)/1.04 var(--et-font-display-system);
+    padding-right: 2rem;
+    margin: 0 0 1.25rem;
+    text-wrap: balance;
+}
+.et-launch-dialog p { margin: .85rem 0 0; }
+.et-launch-dialog .et-launch-thanks {
+    border-top: 1px solid #dedbd8;
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+}
+.et-launch-close {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    top: .625rem;
+    right: .625rem;
+    cursor: pointer;
+}
+.et-launch-close:hover { color: var(--et-color-brand-strong); }
+.et-launch-dialog .et-btn { margin: 1.3rem .75rem 0 0; }
+.et-launch-email { display: inline-block; margin-top: .6rem; font-size: .94rem; user-select: all; }
+.et-launch-badge {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 24;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .7rem 1rem;
+    min-height: 44px;
+    color: #171717;
+    background: #fff;
+    border: 1px solid #dadada;
+    border-radius: .85rem;
+    font-size: .875rem;
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+    box-shadow: 0 4px 24px #0002;
+}
+.et-launch-badge strong { display: block; font-size: 1rem; }
+.et-launch-badge svg { color: var(--et-color-brand-strong); }
+.et-launch-badge:hover { border-color: var(--et-color-brand-strong); }
+.et-launch-badge:focus-visible, .et-launch-close:focus-visible {
+    outline: 3px solid var(--et-color-brand-strong);
+    outline-offset: 2px;
+}
+@media (max-width: 767px) {
+    .et-launch-badge { padding: .5rem .75rem; gap: .45rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+    .et-launch-badge span span { display: none; }
+    .et-launch-badge svg { width: 20px; height: 20px; }
+    .et-launch-badge strong { font-size: .875rem; }
+    .et-launch-dialog .et-btn { margin-right: 0; }
+}

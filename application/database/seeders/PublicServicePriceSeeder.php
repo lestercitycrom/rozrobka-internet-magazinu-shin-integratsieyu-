@@ -12,6 +12,8 @@ class PublicServicePriceSeeder extends Seeder
         foreach ($this->prices() as $price) {
             PublicServicePrice::query()->firstOrCreate(['code' => $price['code']], $price);
         }
+        $this->call(HotelLocationPriceSeeder::class);
+        $this->call(SeasonalExtrasSeeder::class);
     }
 
     /** @return array<int, array<string, mixed>> */

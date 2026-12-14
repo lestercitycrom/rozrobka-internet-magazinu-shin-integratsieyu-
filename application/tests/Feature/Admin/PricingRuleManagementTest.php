@@ -109,6 +109,22 @@ test('pricing rule screens expose accessible controls and responsive status pres
         ->assertSee('type="date"', false)
         ->assertSee('easytire-input', false);
 });
+test('saved rule dates render in the native date format and an unchecked rule stays unchecked after validation', function (): void {
+    $owner = User::factory()->owner()->create();
+    $payload = pricingPayload(['is_active' => '1', 'starts_at' => '2037-06-01', 'ends_at' => '2037-06-15']);
+    $this->actingAs($owner)->post(route('admin.pricing-rules.store'), $payload)->assertSessionHasNoErrors();
+    $rule = PricingRule::sole();
+    $edit = route('admin.pricing-rules.edit', $rule);
+    $this->get($edit)->assertOk()
+        ->assertSee('type="date" value="2037-06-01"', false)->assertSee('type="date" value="2037-06-15"', false);
+    unset($payload['is_active']);
+    $this->from($edit)->put(route('admin.pricing-rules.update', $rule), [...$payload, 'rounding_nok' => '0'])
+        ->assertSessionHasErrors('rounding_nok');
+    $this->withSession(['_old_input' => $payload])->get($edit)->assertOk()
+        ->assertDontSee('name="is_active" value="1" checked', false);
+    expect($rule->refresh()->is_active)->toBeTrue();
+});
+
 function pricingPayload(array $overrides = []): array
 {
     return [...['name' => 'Base', 'scope' => 'global', 'scope_key' => 'ignored', 'source_price_list_code' => 'ndi-file-current', 'source_tax_mode' => 'gross', 'currency' => 'nok', 'markup_percent' => '0', 'fixed_markup_nok' => '0', 'rounding_nok' => '0.01', 'priority' => 1, 'starts_at' => null, 'ends_at' => null], ...$overrides];

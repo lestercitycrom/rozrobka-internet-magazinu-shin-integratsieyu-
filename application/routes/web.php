@@ -12,6 +12,7 @@ use App\Http\Controllers\Storefront\ServiceController;
 use App\Http\Controllers\Storefront\ServiceRequestController;
 use App\Http\Controllers\Storefront\SiteSearchController;
 use App\Http\Controllers\Storefront\VehicleFitmentController;
+use App\Http\Controllers\Storefront\WheelLabourRequestController;
 use App\Modules\Catalog\Enums\ProductType;
 use App\Modules\Catalog\ReadModel\CatalogReadService;
 use App\Modules\Content\Enums\ServicePageLocale;
@@ -19,6 +20,8 @@ use App\Modules\Content\Models\ContentPage;
 use App\Modules\Content\Models\ServicePage;
 use App\Modules\Content\ReadModel\PublishedServicePageReadService;
 use App\Modules\Content\ReadModel\StorefrontSettingsReadService;
+use App\Modules\ServiceBooking\WheelLabourBooking;
+use App\Modules\ServiceBooking\OilCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +50,9 @@ Route::get('/sitemap.xml', function (CatalogReadService $catalog) {
 });
 
 Route::middleware('public.locale')->group(function (): void {
+    Route::get('/booking/oil-catalog/{make}/{model?}', fn (int $make, ?int $model = null) =>
+        response()->json($model === null ? OilCatalog::models($make) : OilCatalog::modifications($make, $model))
+    )->where(['make' => '[0-9]{1,10}', 'model' => '[0-9]{1,10}'])->middleware('throttle:120,1')->name('storefront.oil-catalog');
     Route::get('/', function (PublishedServicePageReadService $services, StorefrontSettingsReadService $settings) {
         return view('welcome', ['services' => $services->list(ServicePageLocale::NorwegianBokmal), 'settings' => $settings->current()]);
     })->name('storefront.home');
@@ -64,9 +70,15 @@ Route::middleware('public.locale')->group(function (): void {
     Route::get('/priser', PricingPageController::class)->name('storefront.pricing.index');
     Route::view('/informasjonskapsler', 'storefront.content.cookies')->name('storefront.cookies.show');
     Route::get('/sok', SiteSearchController::class)->name('storefront.site-search.index');
+    Route::get('/easybps', [\App\Http\Controllers\EasyBpsController::class, 'show'])->name('storefront.easybps');
+    Route::post('/easybps', [\App\Http\Controllers\EasyBpsController::class, 'store'])->middleware('throttle:10,1')->name('storefront.easybps.store');
     Route::get('/tjenester', [ServiceController::class, 'index'])->name('storefront.services.index');
+    Route::post('/andre-tjenester/{slug}', [\App\Http\Controllers\OtherServiceController::class, 'store'])->middleware('throttle:10,1')->name('storefront.other.store');
     Route::get('/tjenester/{slug}', [ServiceController::class, 'show'])->name('storefront.services.show');
     Route::get('/{slug}', [ContentPageController::class, 'show'])->whereIn('slug', ContentPage::ROUTABLE_SLUGS)->name('storefront.content.show');
+    Route::get('/tjenester/{wheelService}/foresporsel', [WheelLabourRequestController::class, 'create'])->whereIn('wheelService', WheelLabourBooking::SLUGS)->name('storefront.wheel-requests.create');
+    Route::post('/tjenester/{wheelService}/foresporsel', [WheelLabourRequestController::class, 'store'])->whereIn('wheelService', WheelLabourBooking::SLUGS)->middleware('throttle:10,1')->name('storefront.wheel-requests.store');
+    Route::get('/foresporsel/hjul/{reference}/takk', [WheelLabourRequestController::class, 'thanks'])->name('storefront.wheel-requests.thanks');
     Route::get('/tjenester/{slug}/foresporsel', [ServiceRequestController::class, 'create'])->name('storefront.requests.create');
     Route::get('/booking/availability', BookingAvailabilityController::class)->middleware('throttle:60,1')->name('storefront.booking.availability');
     Route::post('/tjenester/{slug}/foresporsel', [ServiceRequestController::class, 'store'])->middleware('throttle:10,1')->name('storefront.requests.store');
@@ -103,9 +115,15 @@ Route::prefix('ru')->as('storefront.preview.')->middleware('public.preview.ru')-
     Route::get('/priser', PricingPageController::class)->name('pricing.index');
     Route::view('/informasjonskapsler', 'storefront.content.cookies')->name('cookies.show');
     Route::get('/sok', SiteSearchController::class)->name('site-search.index');
+    Route::get('/easybps', [\App\Http\Controllers\EasyBpsController::class, 'show'])->name('easybps');
+    Route::post('/easybps', [\App\Http\Controllers\EasyBpsController::class, 'store'])->middleware('throttle:10,1')->name('easybps.store');
     Route::get('/tjenester', [ServiceController::class, 'index'])->name('services.index');
+    Route::post('/andre-tjenester/{slug}', [\App\Http\Controllers\OtherServiceController::class, 'store'])->middleware('throttle:10,1')->name('other.store');
     Route::get('/tjenester/{slug}', [ServiceController::class, 'show'])->name('services.show');
     Route::get('/{slug}', [ContentPageController::class, 'show'])->whereIn('slug', ContentPage::ROUTABLE_SLUGS)->name('content.show');
+    Route::get('/tjenester/{wheelService}/foresporsel', [WheelLabourRequestController::class, 'create'])->whereIn('wheelService', WheelLabourBooking::SLUGS)->name('wheel-requests.create');
+    Route::post('/tjenester/{wheelService}/foresporsel', [WheelLabourRequestController::class, 'store'])->whereIn('wheelService', WheelLabourBooking::SLUGS)->middleware('throttle:10,1')->name('wheel-requests.store');
+    Route::get('/foresporsel/hjul/{reference}/takk', [WheelLabourRequestController::class, 'thanks'])->name('wheel-requests.thanks');
     Route::get('/tjenester/{slug}/foresporsel', [ServiceRequestController::class, 'create'])->name('requests.create');
     Route::get('/booking/availability', BookingAvailabilityController::class)->middleware('throttle:60,1')->name('booking.availability');
     Route::post('/tjenester/{slug}/foresporsel', [ServiceRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');

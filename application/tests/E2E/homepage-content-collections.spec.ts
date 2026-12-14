@@ -215,6 +215,58 @@ test('four offers use manual non-autoplay navigation and stay clamped after resi
     await expectNoGlobalOverflow(page);
 });
 
+test('promotion cards stay compact landscape across active counts in NB and RU', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'buyer-desktop', 'Serial desktop geometry probe covers both locales and all campaign counts');
+
+    for (const route of ['/', '/ru']) {
+        for (const count of [1, 2, 3, 4]) {
+            await limitHomepageOffers(page, count);
+
+            await page.setViewportSize({ width: 1440, height: 1000 });
+            await page.goto(route);
+            await page.evaluate(() => document.fonts.ready);
+            const section = page.getByTestId('homepage-promotions');
+            const carousel = section.locator('[data-promotion-carousel]');
+            const cards = section.getByTestId('homepage-promotion');
+            await expect(cards).toHaveCount(count);
+            if (count === 1) {
+                await expect(carousel).not.toHaveClass(/is-enhanced/);
+            } else {
+                await expect(carousel).toHaveClass(/is-enhanced/);
+                await expect.poll(() => carousel.evaluate((element) => element.style.getPropertyValue('--cards-visible')))
+                    .toBe(String(Math.min(count, 3)));
+            }
+
+            for (let index = 0; index < Math.min(count, 3); index += 1) {
+                const card = cards.nth(index);
+                const dimensions = await card.evaluate((element) => {
+                    const box = element.getBoundingClientRect();
+                    return {
+                        ratio: box.width / box.height,
+                        height: box.height,
+                        titleInset: element.querySelector('h3')!.getBoundingClientRect().top - box.top,
+                        contentFits: element.scrollHeight <= element.clientHeight + 1,
+                        ctaInside: element.querySelector('.et-v3-promotion__cta')!.getBoundingClientRect().bottom <= box.bottom + 2,
+                    };
+                });
+                expect(dimensions.titleInset).toBeGreaterThanOrEqual(15);
+                expect(dimensions.height).toBeLessThanOrEqual(360);
+                expect(dimensions.ratio).toBeGreaterThan(count === 2 ? 1.7 : 1.1);
+                expect(dimensions.contentFits).toBe(true);
+                expect(dimensions.ctaInside).toBe(true);
+            }
+            const hasMoreThanThree = count === 4;
+            if (hasMoreThanThree) {
+                await expect(section.locator('[data-promotion-next]')).toBeVisible();
+            } else {
+                await expect(section.locator('[data-promotion-next]')).not.toBeVisible();
+            }
+            await expectNoGlobalOverflow(page);
+            await page.unrouteAll();
+        }
+    }
+});
+
 test('homepage collections retain a coherent responsive layout at required intermediate and mobile widths', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'buyer-desktop', 'One serial multi-viewport contract avoids duplicate heavy browser work');
 

@@ -21,10 +21,25 @@ test('cookie consent gates requests, persists across pages, and can be withdrawn
     const banner = page.getByTestId('cookie-banner');
     const deny = banner.locator('[data-cookie-choice="deny"]');
     const allow = banner.locator('[data-cookie-choice="allow"]');
+    const customize = banner.locator('[data-cookie-customize]');
+    const mapChoice = banner.getByRole('checkbox');
+    const saveChoice = banner.locator('button[form="cookie-preference-form"]');
     const footerSettings = page.getByTestId('cookie-footer-settings');
     const details = banner.getByRole('link');
     await expect(banner).toBeVisible();
-    await expect(banner.getByRole('heading')).toHaveText(prefix ? 'Файлы cookie на EasyTire' : 'Informasjonskapsler på EasyTire');
+    await expect(banner.getByRole('heading', { level: 2 })).toHaveText(prefix ? 'Мы уважаем вашу конфиденциальность' : 'Vi respekterer personvernet ditt');
+    await expect(customize).toHaveText(prefix ? 'Настроить' : 'Tilpass');
+    await expect(deny).toHaveText(prefix ? 'Отклонить' : 'Avvis');
+    await expect(allow).toHaveText(prefix ? 'Принять все' : 'Aksepter alt');
+    const choiceStyle = (button: Element) => {
+        const style = getComputedStyle(button);
+        return [style.backgroundColor, style.color, style.fontWeight];
+    };
+    expect(await deny.evaluate(choiceStyle)).toEqual(await allow.evaluate(choiceStyle));
+    const rejectBox = await deny.boundingBox();
+    const acceptBox = await allow.boundingBox();
+    expect(rejectBox!.width).toBeCloseTo(acceptBox!.width, 0);
+    expect(rejectBox!.height).toBe(acceptBox!.height);
     await expect(details).toHaveAttribute('href', new RegExp(`${prefix}/informasjonskapsler$`));
     await expect(iframe).toHaveCount(0);
     await expect(card.getByTestId('map-external-only')).toHaveAttribute('href', exactMapUrl);
@@ -35,6 +50,19 @@ test('cookie consent gates requests, persists across pages, and can be withdrawn
         await page.screenshot({ path: testInfo.outputPath('cookie-banner.png'), animations: 'disabled' });
     }
 
+    await customize.focus();
+    await page.keyboard.press('Enter');
+    await expect(banner.getByRole('heading', { level: 2 })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(mapChoice).toBeFocused();
+    await expect(mapChoice).not.toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(mapChoice).toBeChecked();
+    await expect(iframe).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(customize).toBeFocused();
+    await expect(mapChoice).toBeHidden();
+
     await deny.click();
     await expect(banner).toBeHidden();
     await page.goto(`${prefix}/kontakt`);
@@ -44,9 +72,11 @@ test('cookie consent gates requests, persists across pages, and can be withdrawn
 
     await footerSettings.click();
     await expect(footerSettings).toHaveAttribute('aria-expanded', 'true');
-    await expect(banner.getByRole('heading')).toBeFocused();
+    await expect(banner.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(banner.locator('[data-cookie-status="deny"]')).toBeVisible();
-    await allow.click();
+    await expect(mapChoice).not.toBeChecked();
+    await mapChoice.check();
+    await saveChoice.click();
     await expect(banner).toBeHidden();
     await expect(footerSettings).toBeFocused();
     await expect(iframe).toBeVisible();
@@ -65,7 +95,17 @@ test('cookie consent gates requests, persists across pages, and can be withdrawn
 
     await footerSettings.click();
     await expect(banner.locator('[data-cookie-status="allow"]')).toBeVisible();
-    await deny.click();
+    await expect(mapChoice).toBeChecked();
+    await mapChoice.uncheck();
+    await banner.locator('[data-cookie-back]').click();
+    await expect(banner).toBeHidden();
+    await expect(footerSettings).toBeFocused();
+    await expect(iframe).toBeVisible();
+
+    await footerSettings.click();
+    await expect(mapChoice).toBeChecked();
+    await mapChoice.uncheck();
+    await saveChoice.click();
     await expect(iframe).toHaveCount(0);
     await expect(secondTab.getByTestId('map-iframe')).toHaveCount(0);
     await secondTab.close();

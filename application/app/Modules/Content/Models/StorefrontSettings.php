@@ -11,12 +11,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * blocks that are not already managed as pages, services, promotions or reviews.
  */
 #[Fillable([
+    'launch_feedback_enabled',
     'hero_kicker_nb', 'hero_title_nb', 'hero_text_nb', 'hero_primary_label_nb', 'hero_secondary_label_nb',
     'hero_kicker_ru', 'hero_title_ru', 'hero_text_ru', 'hero_primary_label_ru', 'hero_secondary_label_ru',
     'hero_primary_url', 'hero_secondary_url', 'hero_media_asset_id',
     'phone_display', 'phone_href', 'email', 'business_address', 'map_pin_address', 'map_url', 'map_embed_url',
     'instagram_url', 'snapchat_url', 'facebook_url',
     'store_heading_nb', 'store_lead_nb', 'store_heading_ru', 'store_lead_ru',
+    'store_hero_media_asset_id',
     'store_benefit_1_title_nb', 'store_benefit_1_text_nb', 'store_benefit_2_title_nb', 'store_benefit_2_text_nb', 'store_benefit_3_title_nb', 'store_benefit_3_text_nb',
     'store_benefit_1_title_ru', 'store_benefit_1_text_ru', 'store_benefit_2_title_ru', 'store_benefit_2_text_ru', 'store_benefit_3_title_ru', 'store_benefit_3_text_ru',
     'home_store_media_asset_id', 'story_media_asset_id', 'hotel_media_asset_id', 'mobile_media_asset_id', 'hotel_video_media_asset_id',
@@ -37,6 +39,7 @@ final class StorefrontSettings extends Model
     {
         return [
             'customer_homepage_composition_manifest' => 'array',
+            'launch_feedback_enabled' => 'boolean',
         ];
     }
 
@@ -48,6 +51,12 @@ final class StorefrontSettings extends Model
     public function homeStoreMedia(): BelongsTo
     {
         return $this->belongsTo(MediaAsset::class, 'home_store_media_asset_id')->where('is_active', true);
+    }
+
+    public function storeHeroMedia(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'store_hero_media_asset_id')->where('is_active', true)
+            ->whereIn('mime', ['image/jpeg', 'image/png', 'image/webp']);
     }
 
     public function storyMedia(): BelongsTo

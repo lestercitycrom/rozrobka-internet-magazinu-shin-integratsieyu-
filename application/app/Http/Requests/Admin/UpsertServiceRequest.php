@@ -97,7 +97,7 @@ final class UpsertServiceRequest extends FormRequest
             'command_id' => [$isCreate ? 'prohibited' : 'required', 'uuid'],
             'return_to' => ['nullable', 'string', 'max:2048'],
             'client_id' => ['sometimes', 'nullable', 'integer', Rule::exists('clients', 'id')],
-            'service_slug' => [$detailsLocked ? 'sometimes' : Rule::requiredIf($operationalUpdate), 'string', $serviceExists],
+            'service_slug' => $requestModel?->easybps_details ? ['missing'] : [$detailsLocked ? 'sometimes' : Rule::requiredIf($operationalUpdate), 'string', $serviceExists],
             'service_variant' => [...$serviceContractPresence, Rule::requiredIf($isMounting), 'nullable', 'string', Rule::in(['mounting_balancing', 'balancing_only'])],
             'fulfilment' => [$detailsLocked ? 'sometimes' : Rule::requiredIf($operationalUpdate), Rule::in($workshopOnly ? ['workshop'] : ['workshop', 'mobile'])],
             'booking_mode' => [$detailsLocked ? 'sometimes' : Rule::requiredIf($operationalUpdate), Rule::in(['manual', 'period', 'exact'])],
@@ -125,7 +125,9 @@ final class UpsertServiceRequest extends FormRequest
             'legacy_storage_clear' => ['nullable', 'boolean'],
             'car_count' => [...$serviceContractPresence, Rule::requiredIf($isSeasonal && $operationalUpdate), 'nullable', 'integer', 'between:1,'.ServiceRequestVehiclePayload::MAX_VEHICLES],
             'vehicles' => [...$serviceContractPresence, Rule::requiredIf($isSeasonal && $operationalUpdate), Rule::prohibitedIf(! $isSeasonal), 'nullable', 'array', 'min:1', 'max:'.ServiceRequestVehiclePayload::MAX_VEHICLES],
-            'vehicles.*' => ['array:vehicle,registration_number,tire_size,vehicle_type,rim_band,storage_plan,storage_number'],
+            'vehicles.*' => ['array:vehicle,registration_number,tire_size,vehicle_type,rim_band,storage_plan,storage_number,addons'],
+            'vehicles.*.addons'=>['sometimes','array','list','max:2'],
+            'vehicles.*.addons.*'=>[Rule::in(['wipers','hubs'])],
             'vehicles.*.vehicle' => ['required', 'string', 'max:120'],
             'vehicles.*.registration_number' => ['nullable', 'string', 'max:32'],
             'vehicles.*.tire_size' => ['nullable', 'string', 'max:64'],
@@ -156,7 +158,7 @@ final class UpsertServiceRequest extends FormRequest
                 'max:255',
             ],
             'district' => ['nullable', 'string', 'max:120'],
-            'note' => [($requiresProblem && $serviceChanged) ? 'required' : 'nullable', 'string', 'max:2000'],
+            'note' => [($requiresProblem && $serviceChanged) ? 'required' : 'nullable', 'string', $requestModel?->other_quote !== null ? 'max:12000' : 'max:2000'],
             'admin_note' => ['nullable', 'string', 'max:4000'],
             'status' => $isCreate
                 ? ['prohibited']

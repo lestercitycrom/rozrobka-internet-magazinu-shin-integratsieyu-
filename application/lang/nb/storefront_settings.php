@@ -6,6 +6,7 @@ return [
     'hero' => 'Første seksjon på forsiden', 'hero_hint' => 'Tomt felt bruker den nåværende godkjente teksten. Lenker må være en intern sti eller en vanlig http/https-lenke.',
     'contact' => 'Kontakt og kart', 'contact_hint' => 'Kartets innebyggingsadresse må være en https-adresse. Hvis feltet er tomt, brukes dagens standardkart.',
     'store' => 'Dekk- og felgbutikken', 'store_hint' => 'Dette gjelder introduksjonen og de tre fordelene under oppslaget. SEO-tittel og SEO-beskrivelse styres fortsatt av den godkjente SEO-planen.',
+    'store_hero_media' => 'Toppbilde på butikkens inngangsside',
     'locale_nb' => 'Norsk innhold', 'locale_ru' => 'Russisk testoversettelse', 'save' => 'Lagre butikkfront', 'saved' => 'Butikkfronten er lagret.',
     'hero_kicker_nb' => 'Overtekst', 'hero_title_nb' => 'Hovedtittel', 'hero_text_nb' => 'Introduksjon', 'hero_primary_label_nb' => 'Primær knapp', 'hero_secondary_label_nb' => 'Sekundær knapp',
     'hero_kicker_ru' => 'Overtekst', 'hero_title_ru' => 'Hovedtittel', 'hero_text_ru' => 'Introduksjon', 'hero_primary_label_ru' => 'Primær knapp', 'hero_secondary_label_ru' => 'Sekundær knapp',

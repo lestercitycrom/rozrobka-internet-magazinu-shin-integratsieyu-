@@ -112,7 +112,7 @@
 
 .storefront[data-storefront-design='classic'] :where(.et-input, .et-select, .et-textarea) {
     border-radius: 2px;
-    background: #fff;
+    background-color: #fff;
 }
 
 .storefront[data-storefront-design='classic'] :where(.et-card, .et-panel, .et-form-section, .et-booking-card, .et-order-summary, .et-cart-item, .et-product-card) {

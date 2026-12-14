@@ -67,13 +67,15 @@ test('Markdown is rendered safely without allowing editor HTML', function (): vo
         ->assertDontSee('href="javascript:', false);
 });
 
-test('tire repair uses the customer approved phone call action', function (): void {
+test('tire repair books directly and keeps the phone link as a secondary action', function (): void {
     $this->get('/dekkreparasjon-tromso')
         ->assertOk()
         ->assertSee('Ring oss')
         ->assertSee('href="tel:+4793958270"', false)
         ->assertSee('data-testid="service-hero-call"', false)
-        ->assertDontSee('data-testid="service-hero-request"', false);
+        ->assertSee('data-testid="service-hero-request"', false)
+        ->assertSee('data-testid="service-final-request"', false)
+        ->assertSee(route('storefront.wheel-requests.create', 'dekkreparasjon'));
 });
 
 test('seasonal landing offers the two customer approved fulfilment intents directly', function (): void {
@@ -136,7 +138,7 @@ test('store and pricing landing pages are available in Norwegian and gated Russi
     config()->set('storefront.ru_preview_enabled', true);
     $this->get('/ru/dekk-og-felger')->assertOk()->assertSee('Шины и диски для вашего автомобиля')->assertSee('noindex,nofollow', false);
     $this->get('/ru/dekkskift-tromso')->assertOk()->assertSee('Замена колёс в Тромсё')->assertSee(route('storefront.seo-services.show', 'dekkskift-tromso'), false);
-    $this->get('/ru/priser')->assertOk()->assertSee('Понятные цены без догадок')->assertSee('noindex,nofollow', false);
+    $this->get('/ru/priser')->assertOk()->assertSee('Цены на шинные услуги в Тромсё')->assertSee('noindex,nofollow', false);
 });
 
 test('a published CMS canonical path works without a code whitelist and shop alias is permanent', function (): void {

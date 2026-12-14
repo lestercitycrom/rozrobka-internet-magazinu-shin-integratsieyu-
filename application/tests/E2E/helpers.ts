@@ -4,6 +4,20 @@ export const localePrefix = (projectName: string): string => projectName.include
 export const isRussianProject = (projectName: string): boolean => projectName.includes('ru');
 export const isMobileProject = (projectName: string): boolean => projectName.includes('mobile') || projectName.includes('cart-');
 
+export async function pickOpenDay(page: Page): Promise<string> {
+    await page.locator('.et-date-choice:visible').click();
+    const calendar = page.locator('.et-date-picker[open]');
+    await calendar.locator('[data-month="1"]').click();
+    const days = await calendar.locator('[data-date]').evaluateAll(nodes =>
+        nodes.map(node => ({ day: node.getAttribute('data-date')!, disabled: (node as HTMLButtonElement).disabled })));
+    expect(days.length).toBeGreaterThanOrEqual(28);
+    for (const { day, disabled } of days) expect(disabled).toBe(new Date(day).getUTCDay() === 0);
+    const selected = days.find(d => !d.disabled)!.day;
+    await calendar.locator('[data-date="' + selected + '"]').click();
+    await expect(calendar).toHaveCount(0);
+    return selected;
+}
+
 export async function expectNoGlobalOverflow(page: Page): Promise<void> {
     await expect.poll(async () => page.evaluate(() =>
         document.documentElement.scrollWidth - document.documentElement.clientWidth

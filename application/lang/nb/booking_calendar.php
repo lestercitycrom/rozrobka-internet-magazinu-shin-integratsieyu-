@@ -4,6 +4,12 @@ return [
     'weekdays' => [1 => 'Mandag', 2 => 'Tirsdag', 3 => 'Onsdag', 4 => 'Torsdag', 5 => 'Fredag', 6 => 'Lørdag', 7 => 'Søndag'],
     'locations' => ['workshop' => 'Verksted', 'mobile' => 'Hjemme hos kunden', 'both' => 'Begge steder'],
     'public' => [
+        'pick_date' => 'Velg dato',
+        'clear_date' => 'Fjern dato',
+        'closed_sunday' => 'Stengt på søndager. Velg en annen dag.',
+        'prev_month' => 'Forrige måned',
+        'next_month' => 'Neste måned',
+        'close_calendar' => 'Lukk kalenderen',
         'available_time' => 'Ledig tidspunkt',
         'choose_time' => 'Velg et ledig tidspunkt',
         'select_date' => 'Velg dato for å se ledige tidspunkt.',

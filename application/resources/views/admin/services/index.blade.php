@@ -8,6 +8,7 @@
             <a class="bg-easytire-brand px-4 py-2 text-sm font-semibold text-white hover:bg-easytire-brand-strong focus:outline-2 focus:outline-offset-2 focus:outline-easytire-brand" href="{{ route('admin.services.create') }}">{{ __('admin.services.new') }}</a>
         </header>
 
+        <a class="et-btn et-btn--outline" href="{{ route('admin.easybps.edit') }}">EasyBPS</a>
         @if ($pages->isEmpty())
             <p class="border border-dashed border-easytire-border bg-easytire-panel p-8 text-easytire-muted">{{ __('admin.services.empty') }}</p>
         @else

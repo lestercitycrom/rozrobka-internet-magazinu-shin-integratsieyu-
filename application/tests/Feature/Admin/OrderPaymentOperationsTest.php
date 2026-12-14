@@ -82,6 +82,46 @@ test('capture endpoint rejects an order not accepted by NDI without changing rea
         ->and($gateway->captureCalls)->toBeEmpty();
 });
 
+test('local status edits cannot release a hold or finish cancellation until an owner explicitly voids it', function (): void {
+    config()->set(['payments.enabled' => true, 'payments.provider' => 'fake']);
+    $gateway = new FakePaymentGateway;
+    app()->instance(PaymentGateway::class, $gateway);
+    $owner = User::factory()->owner()->create();
+    $order = adminPayableOrder();
+    $order->update(['ndi_status' => NdiOrderStatus::NotSubmitted]);
+    $attempt = PaymentAttempt::create([
+        'order_id' => $order->id, 'provider' => 'fake', 'idempotency_key' => (string) Str::uuid(),
+        'provider_reference' => 'txn-admin-explicit-void', 'status' => PaymentStatus::Authorized,
+        'amount_minor' => $order->total_minor, 'currency' => 'NOK', 'started_at' => now(), 'authorized_at' => now(),
+    ]);
+    $show = route('admin.orders.show', $order);
+    $void = route('admin.orders.payment.void', $order);
+    $transition = route('admin.orders.transition', $order);
+    foreach ([User::factory()->operations()->create(), User::factory()->editor()->create()] as $other) {
+        $this->actingAs($other)->get($show)->assertForbidden();
+        $this->post($void, ['note' => 'Unauthorized'])->assertForbidden();
+    }
+    foreach (['cancelled', 'failed'] as $status) {
+        $this->actingAs($owner)->from($show)->post($transition, ['status' => $status, 'note' => 'Test note'])
+            ->assertRedirect($show)->assertSessionHasErrors(['status' => __('order_ui.transition_blocked')]);
+    }
+    expect($order->refresh()->status)->toBe(OrderStatus::AwaitingPayment)
+        ->and($order->payment_status)->toBe(PaymentStatus::Authorized)
+        ->and($gateway->voidCalls)->toBeEmpty()
+        ->and($order->statusHistory()->count())->toBe(0);
+
+    $this->get($show)->assertOk()->assertSee('id="order-void"', false)->assertSee(__('order_ui.void_help'));
+    $this->post($void, ['note' => 'Customer requested release'])->assertRedirect()->assertSessionHasNoErrors();
+    expect($order->refresh()->status)->toBe(OrderStatus::AwaitingPayment)
+        ->and($order->payment_status)->toBe(PaymentStatus::Voided)
+        ->and($attempt->operations()->sole()->actor_user_id)->toBe($owner->id)
+        ->and($order->statusHistory()->sole()->note)->toBe('Customer requested release');
+    $this->post($transition, ['status' => 'cancelled', 'note' => 'Hold was released'])->assertRedirect()->assertSessionHasNoErrors();
+    expect($order->refresh()->status)->toBe(OrderStatus::Cancelled)
+        ->and($order->statusHistory()->count())->toBe(2)
+        ->and($gateway->voidCalls)->toHaveCount(1);
+});
+
 function adminPayableOrder(): Order
 {
     $order = Order::create([

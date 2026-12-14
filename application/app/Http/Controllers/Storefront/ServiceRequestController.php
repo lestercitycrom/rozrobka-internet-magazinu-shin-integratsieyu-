@@ -21,13 +21,16 @@ class ServiceRequestController extends Controller
     {
         $service = $services->findBySlug($slug, $this->locale());
         abort_if($service === null, 404);
+        if (\App\Modules\Content\Models\ServicePage::where('slug', $slug)->whereNotNull('other_form')->exists()) {
+            return app(\App\Http\Controllers\OtherServiceController::class)->show($slug);
+        }
 
-        $requestedFulfilment = old('fulfilment', request()->query('fulfilment', 'workshop'));
+        $requestedFulfilment = old('fulfilment', request()->query('fulfilment', $slug === 'mobilt-dekkskift' ? 'mobile' : 'workshop'));
         $requestedFulfilment = in_array($requestedFulfilment, ['workshop', 'mobile'], true) ? $requestedFulfilment : 'workshop';
 
         return view('storefront.requests.create', [
             'service' => $service,
-            'seasonalPrices' => $quotes->publicMatrix(),
+            'seasonalCalculator' => $quotes,
             'scheduleConfigured' => $calendar->hasConfiguredSchedule($requestedFulfilment),
             'submissionToken' => old('submission_token', (string) Str::uuid()),
             'serviceMedia' => $media->for($service),
@@ -37,6 +40,7 @@ class ServiceRequestController extends Controller
     public function store(StoreServiceRequest $request, string $slug, PublishedServicePageReadService $services, ServiceRequestCreator $creator): RedirectResponse
     {
         abort_if($services->findBySlug($slug, $this->locale()) === null, 404);
+        abort_if(\App\Modules\Content\Models\ServicePage::where('slug', $slug)->whereNotNull('other_form')->exists(), 409);
         $scope = $request->session()->get('service_request_scope');
         if (! is_string($scope) || $scope === '') {
             $scope = (string) Str::uuid();
@@ -57,7 +61,7 @@ class ServiceRequestController extends Controller
         $request = ServiceRequest::query()->where('reference', $reference)->first();
         abort_if($request === null, 404);
 
-        return view('storefront.requests.thanks', ['reference' => $request->reference]);
+        return view('storefront.requests.thanks', ['reference' => $request->reference, 'otherBooking'=>$request->other_quote!==null, 'seasonalBooking' => $request->vehicles ? $request : null]);
     }
 
     private function locale(): ServicePageLocale

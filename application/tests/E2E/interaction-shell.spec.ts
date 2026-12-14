@@ -78,6 +78,10 @@ test('semantic hover variants remain flat and dimensionally stable', async ({ pa
     test.skip(testInfo.project.name !== 'buyer-desktop', 'One desktop state contract is sufficient');
 
     await page.goto('/');
+    // Resolve the real first-visit overlay before testing pointer states under it.
+    const banner = page.getByTestId('cookie-banner');
+    await banner.locator('[data-cookie-choice="deny"]').click();
+    await expect(banner).toBeHidden();
     await stableHover(page, page.getByTestId('header-call'));
     await stableActive(page, page.getByTestId('header-call'));
     await expectDisabledState(page.getByTestId('header-call'));

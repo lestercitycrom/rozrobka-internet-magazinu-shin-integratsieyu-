@@ -91,41 +91,26 @@
         </article>
     @elseif ($isAbout)
         <article>
-            <section class="et-page-hero et-page-hero--light et-page-hero--transactional">
-                <div class="et-container et-page-hero__inner">
-                    <div class="et-page-hero__content">
-                        <div class="et-breadcrumbs"><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span>{{ $page->title }}</span></div>
-                        <p class="et-eyebrow">{{ __('pro.content.about_kicker') }}</p>
-                        <h1 class="et-h1">{{ $page->title }}</h1>
-                        @if ($page->excerpt)<p class="et-lead">{{ $page->excerpt }}</p>@endif
-                    </div>
-                </div>
-            </section>
+            <x-storefront.service-hero :title="$page->title" :kicker="__('pro.content.about_kicker')" :lead="$page->excerpt"
+                :image-url="$heroUrl" :image-alt="$heroAlt" :media-kind="$page->hero ? 'assigned' : 'fallback'" :media-source="$page->hero ? 'cms' : 'brand'">
+                <x-slot:breadcrumbs><span><a href="{{ route($prefix.'home') }}">{{ __('pro.content.back_home') }}</a></span><span>{{ $page->title }}</span></x-slot:breadcrumbs>
+                <x-slot:actions>
+                    <a class="et-btn et-btn--primary" href="#about-contact">{{ __('about_page.contact_cta') }}</a>
+                    <a class="et-btn et-btn--ghost" href="{{ route($prefix.'services.index') }}">{{ __('about_page.services_cta') }}</a>
+                </x-slot:actions>
+            </x-storefront.service-hero>
 
-            <section class="et-section et-section--white">
-                <div class="et-container et-split">
-                    <div class="et-photo-pair">
-                        <div class="et-photo-pair__main"><img @if($page->hero) data-testid="page-hero" @endif src="{{ $heroUrl }}" width="1400" height="1050" loading="lazy" alt="{{ $heroAlt }}"></div>
-                        <div class="et-photo-pair__small"><img src="/brand/mobile-service.webp" width="1200" height="900" loading="lazy" alt="{{ __('pro.content.mobile_image_alt') }}"></div>
+            @if ($body)
+                <section class="et-section et-section--white et-about-story">
+                    <div class="et-container et-about-story__layout">
+                        <div class="et-richtext et-about-story__copy">{!! \Illuminate\Support\Str::markdown($body, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
+                        <img class="et-about-story__photo" data-testid="about-story-image" src="{{ $page->aboutStoryImage['url'] ?? '/brand/mobile-service.webp' }}"
+                            alt="{{ $page->aboutStoryImage['alt'] ?? __('pro.content.mobile_image_alt') }}" width="1200" height="900" loading="lazy">
                     </div>
-                    <div>
-                        <p class="et-eyebrow">EasyTire Tromsø</p>
-                        <h2 class="et-h2">{{ __('pro.content.about_heading') }}</h2>
-                        @if ($page->body)
-                            <div class="et-richtext et-content-intro">{!! \Illuminate\Support\Str::markdown($page->body, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
-                        @elseif ($page->excerpt)
-                            <p class="et-lead">{{ $page->excerpt }}</p>
-                        @endif
-                    </div>
-                </div>
-            </section>
+                </section>
+            @endif
 
-            <section class="et-section">
-                <div class="et-container et-grid-2">
-                    <article class="et-media-card"><img src="/brand/workshop.webp" width="1400" height="900" loading="lazy" alt="{{ __('pro.content.workshop_image_alt') }}"><div class="et-media-card__content"><h2 class="et-h2">{{ __('pro.content.workshop_title') }}</h2><p>{{ __('pro.content.workshop_text') }}</p></div></article>
-                    <article class="et-media-card"><img src="/brand/hero-mobile.webp" width="1400" height="1000" loading="lazy" alt="{{ __('pro.content.mobile_image_alt') }}"><div class="et-media-card__content"><h2 class="et-h2">{{ __('pro.content.mobile_title') }}</h2><p>{{ __('pro.content.mobile_text') }}</p></div></article>
-                </div>
-            </section>
+            <x-storefront.contact-section section-id="about-contact" :settings="$storefrontSettings" />
         </article>
     @else
         <article>

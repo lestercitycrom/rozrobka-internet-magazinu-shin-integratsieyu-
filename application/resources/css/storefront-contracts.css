@@ -292,6 +292,109 @@
 .storefront .et-request-mobile-address { margin-block-start: 1.5rem; }
 .storefront .et-booking-card .et-form-grid { gap: 1.5rem; }
 .storefront .et-booking-card .et-label { margin-bottom: .5rem; }
+.storefront .et-request-field { display: grid; align-content: start; gap: .5rem; }
+.storefront .et-request-field > .et-label { margin: 0; }
+.storefront .et-request-field > :is(.et-input, .et-select, .et-textarea) { min-width: 0; max-width: 100%; font-weight: 400; }
+
+/* Booking forms share readable questions and compact touch controls, independently of checkout. */
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking]) {
+    --et-booking-control-height: 44px;
+}
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking])
+    :is(.et-label, .et-check, .et-other-check, .et-oil-vehicle > legend) {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking])
+    :is(fieldset, .et-field, .et-form-grid > *) {
+    min-inline-size: 0;
+}
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking])
+    :is(.et-input, .et-select, .et-textarea) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    font-size: 1rem;
+    line-height: 1.375;
+    font-weight: 400;
+    padding-block: .5rem;
+}
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking])
+    :is(.et-input, .et-select) {
+    min-block-size: var(--et-booking-control-height);
+}
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking]) .et-select {
+    padding-inline: .85rem 2.25rem;
+}
+.storefront .et-booking-flow label.et-label > :is(.et-input, .et-select) {
+    margin-block-start: .375rem;
+}
+.storefront .et-booking-flow label.et-label > .et-long-choice { margin-block-start: .375rem; }
+.et-long-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    color: var(--et-color-ink);
+}
+.bps .et-long-choice { color: white; }
+.et-long-choice > * { grid-area: 1 / 1; }
+.et-long-choice > span:not([hidden]) {
+    position: relative;
+    pointer-events: none;
+    align-self: center;
+    padding: .55rem 2.25rem .55rem .85rem;
+    font-size: 1rem;
+    line-height: 1.375;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+.storefront select.et-select.et-select--wrap {
+    /* WebKit includes the invisible single-line value in the page's scroll width. */
+    contain: paint;
+    block-size: 100%;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-overflow: ellipsis;
+}
+.storefront select.et-select--wrap option { color: CanvasText; background: Canvas; -webkit-text-fill-color: currentColor; }
+@media (forced-colors: active) {
+    .storefront select.et-select--wrap { forced-color-adjust: none; background-color: Canvas; border-color: ButtonText; }
+}
+.storefront [data-seasonal-quote-text] { text-wrap: balance; }
+@media (max-width: 640px) {
+    .storefront .et-seasonal-vehicle .et-check:has([data-stored]):not([hidden]) ~ .et-check:has([data-known]) {
+        border-block-start: 1px solid var(--et-color-border, #dedbd5);
+        padding-block-start: 1rem;
+    }
+}
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking]) .et-radio-card {
+    min-block-size: var(--et-booking-control-height);
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: .625rem;
+    padding: .625rem .75rem;
+    overflow-wrap: anywhere;
+}
+.storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking])
+    input.et-input[type='date'] {
+    display: block;
+}
+/* iOS WebKit's native date widget otherwise contributes its larger intrinsic width. */
+@supports (-webkit-touch-callout: none) {
+    .storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking])
+        input.et-input[type='date'] {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+    .storefront :is(.et-booking-flow, .et-generic-request, .et-other, [data-wheel-booking], .bps [data-booking])
+        input.et-input[type='date']::-webkit-date-and-time-value {
+        min-inline-size: 0;
+        min-block-size: 1.375rem;
+        text-align: start;
+    }
+}
+
 .storefront .et-input:focus-visible,
 .storefront .et-select:focus-visible,
 .storefront .et-textarea:focus-visible { outline: 2px solid var(--et-focus-color-light); outline-offset: 2px; box-shadow: none; }

@@ -141,15 +141,18 @@ test('battery-only requirements do not change generic or mounting contracts', fu
     ]);
     $this->post('/tjenester/oljeskift/foresporsel', $generic)->assertRedirect();
 
+    $token = $this->get('/tjenester/omlegging-balansering/foresporsel')->assertOk()->viewData('submissionToken');
     $this->post('/tjenester/omlegging-balansering/foresporsel', [
         ...batteryRequestPayload([
             'registration_number' => null,
             'preferred_date' => null,
             'note' => null,
         ]),
+        'submission_token' => $token,
         'service_variant' => 'mounting_balancing',
         'wheel_count' => 4,
-        'tire_size' => '205/55 R16',
+        'diameter' => 16,
+        'wheel_position' => 'loose',
     ])->assertSessionHasErrors('preferred_date');
 
     expect(ServiceRequest::query()->count())->toBe(1)

@@ -13,14 +13,16 @@ test('storefront publishes a localized cookie policy and admin login has no stor
         ->assertSee(config('session.cookie'))
         ->assertSee('XSRF-TOKEN')
         ->assertSee('easytire-cookie-preferences-v1')
-        ->assertSee('Tillat kartet')
-        ->assertSee('Avvis kartet');
+        ->assertSeeInOrder(['Tilpass', 'Avvis', 'Aksepter alt'])
+        ->assertSee('Tillat innebygd Google Maps (valgfritt)')
+        ->assertSee('Lagre valget');
 
     $this->get('/ru/informasjonskapsler')
         ->assertOk()
         ->assertSee('Файлы cookie на EasyTire')
-        ->assertSee('Разрешить карту')
-        ->assertSee('Отклонить карту');
+        ->assertSeeInOrder(['Настроить', 'Отклонить', 'Принять все'])
+        ->assertSee('Разрешить встроенную карту Google Maps (необязательно)')
+        ->assertSee('Сохранить выбор');
 
     $this->get('/admin/login')->assertOk()->assertDontSee('id="cookie-preferences"', false);
 });

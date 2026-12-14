@@ -11,6 +11,12 @@
             <section class="easytire-card grid gap-5 rounded-2xl p-5 md:grid-cols-2">
                 <label class="block text-sm font-bold" for="promotion-order">{{ __('admin.homepage_promotions.order') }}<input id="promotion-order" required type="number" min="0" name="sort_order" value="{{ old('sort_order', $promotion->sort_order ?? 0) }}" class="easytire-input mt-2 min-h-11 w-full rounded-lg px-3"></label>
                 <label class="block text-sm font-bold" for="promotion-status">{{ __('admin.homepage_promotions.status') }}<select id="promotion-status" name="publication_status" class="easytire-input mt-2 min-h-11 w-full rounded-lg px-3">@foreach ($statuses as $status)<option value="{{ $status->value }}" @selected(old('publication_status', $promotion->publication_status?->value ?? 'draft') === $status->value)>{{ __('content_ui.status_'.$status->value) }}</option>@endforeach</select></label>
+                @foreach (['starts_on', 'ends_on'] as $field)
+                    <label class="block text-sm font-bold" for="promotion-{{ $field }}">{{ __('admin.homepage_promotions.'.$field) }}
+                        <input id="promotion-{{ $field }}" type="date" min="1000-01-01" max="9999-12-31" name="{{ $field }}" value="{{ old($field, $promotion->{$field}) }}" class="easytire-input mt-2 min-h-11 w-full rounded-lg px-3" aria-describedby="promotion-schedule-help">
+                    </label>
+                @endforeach
+                <p id="promotion-schedule-help" class="text-xs text-easytire-muted md:col-span-2">{{ __('admin.homepage_promotions.schedule_hint') }}</p>
                 <label class="block text-sm font-bold" for="promotion-url">{{ __('admin.homepage_promotions.cta_url') }}<input id="promotion-url" name="cta_url" value="{{ old('cta_url', $promotion->cta_url) }}" class="easytire-input mt-2 min-h-11 w-full rounded-lg px-3" aria-describedby="promotion-url-help"><span id="promotion-url-help" class="mt-2 block text-xs font-normal text-easytire-muted">{{ __('admin.homepage_promotions.cta_url_hint') }}</span></label>
                 <label class="block text-sm font-bold" for="promotion-media">{{ __('admin.homepage_promotions.media') }}
                     <select id="promotion-media" name="media_asset_id" class="easytire-input mt-2 min-h-11 w-full rounded-lg px-3">

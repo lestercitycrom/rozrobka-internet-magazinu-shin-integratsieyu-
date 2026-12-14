@@ -55,7 +55,7 @@ test('services navigation exposes the customer requested direct paths', function
         ->assertSee('href="'.e(route('storefront.requests.create', ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'mobile'])).'"', false)
         ->assertSee('href="'.e(route('storefront.requests.create', ['slug' => 'mobilt-dekkskift', 'fulfilment' => 'workshop'])).'"', false)
         ->assertSee('href="'.route('storefront.seo-services.show', 'dekkhotell-tromso').'"', false)
-        ->assertSee('href="'.route('storefront.services.index').'#service-interior-cleaning"', false);
+        ->assertSee('href="'.route('storefront.easybps').'#interior"', false);
 });
 
 test('the current Russian preview section uses the same accessible navigation state', function (): void {
