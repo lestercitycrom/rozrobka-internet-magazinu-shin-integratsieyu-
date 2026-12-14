@@ -103,7 +103,7 @@ class OtherServiceController extends Controller
                 'preferred_date' => __('booking.date'), 'registration_number' => __('other.plate'), 'detail' => __('other.detail_'.$type),
                 'phone' => __('booking.phone'), 'address' => __('booking.address'), 'name' => __('booking.name'), 'consent' => __('booking.consent')]);
             $vehicle = $type === 'oil' ? OilCatalog::selected($data) : null;
-            $quote = OtherRates::quote($form, $fee, $data['fulfilment'], $vehicle['service_fill_ml'] ?? null);
+            $quote = OtherRates::quote($form, $fee, $data['fulfilment'], $vehicle['service_fill_ml'] ?? $vehicle['estimated_fill_ml'] ?? null);
             if ($type === 'oil') {
                 $quote += ['vehicle' => $vehicle, 'rate_per_litre_minor' => 100 * (int) $form['litre']];
             } else {
@@ -131,7 +131,8 @@ class OtherServiceController extends Controller
             foreach ($quote['lines_minor'] as $k => $amount) {
                 $lines[] = $nb($k).': '.OtherRates::formatMinor($amount).' kr';
             }
-            $lines[] = $quote['total_minor'] === null ? $nb('manual') : $nb('total').': '.OtherRates::formatMinor($quote['total_minor']).' kr';
+            $totalLabel = OilCatalog::isEstimate($quote) ? 'oil_estimated_total' : 'total';
+            $lines[] = $quote['total_minor'] === null ? $nb('manual') : $nb($totalLabel).': '.OtherRates::formatMinor($quote['total_minor']).' kr';
             $lines[] = $data['note'] ?? '';
             $data['note'] = implode("\n", $lines);
             $data['_other_quote'] = $quote + ['type' => $type, 'place' => $data['fulfilment']];

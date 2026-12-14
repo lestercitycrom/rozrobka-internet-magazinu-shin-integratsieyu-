@@ -68,7 +68,10 @@ $value=fn($key)=>is_string(old($key))?old($key):'';
 @if($type==='unlock' && $quote['total_minor']!==null)<p>{{ __('other.unlock_trip_included') }}</p>@endif
 @foreach($quote['lines_minor'] as $k=>$amount)<p data-quote-line="{{ $k }}" data-minor="{{ $amount }}"><span>{{ __('other.'.$k) }}</span> <b>{{ \App\Modules\ServiceBooking\OtherRates::formatMinor($amount) }} kr</b></p>@endforeach
 @if($quote['total_minor']===null)<p data-manual-total>{{ __('other.manual') }}</p>@endif
-<p data-quote-total @if($quote['total_minor']===null) hidden @endif>{{ __('other.total') }} <b>{{ $quote['total_minor'] === null ? '' : \App\Modules\ServiceBooking\OtherRates::formatMinor($quote['total_minor']).' kr' }}</b></p>
+<p data-quote-total @if($quote['total_minor']===null) hidden @endif><span>{{ __('other.total') }}</span> <b>{{ $quote['total_minor'] === null ? '' : \App\Modules\ServiceBooking\OtherRates::formatMinor($quote['total_minor']).' kr' }}</b></p>
+@if($type==='oil')
+<small data-oil-estimate-note hidden>{{ __('other.oil_estimate_note') }}</small>
+@endif
 </section>
 @endforeach
 </div>

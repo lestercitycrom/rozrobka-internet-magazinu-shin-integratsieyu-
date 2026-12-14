@@ -31,6 +31,9 @@ final class HttpTelegramOrderDestination implements TelegramOrderDestination
             $minimum = is_int($payload['quote_min_minor'] ?? null) ? $payload['quote_min_minor'] : null;
             $maximum = is_int($payload['quote_max_minor'] ?? null) ? $payload['quote_max_minor'] : $minimum;
             $quote = $minimum === null ? 'ikke beregnet' : ($minimum === $maximum ? number_format($minimum / 100, 2, '.', '') : number_format($minimum / 100, 2, '.', '').'–'.number_format($maximum / 100, 2, '.', '')).' NOK';
+            if ($minimum !== null && OilCatalog::isEstimate($payload['other_quote'] ?? null)) {
+                $quote = 'ca. '.$quote;
+            }
             $text = sprintf("EasyTire: ny tjenesteforespørsel %s\nTjeneste: %s\nSted: %s\nØnsket dato: %s\nBiler: %d\nDekkhotell: %s\nBeregnet pris: %s\nLeveringsnøkkel: %s", $reference, $service, $fulfilment, $date, $cars, $storage, $quote, $idempotencyKey);
             if (isset($payload['other_quote']['rate_per_litre_minor'])) {
                 $text .= "\n".OilCatalog::summary($payload['other_quote'], 'nb');

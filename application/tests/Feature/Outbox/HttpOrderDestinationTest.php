@@ -150,4 +150,9 @@ test('oil notifications show the submitted engine and volume without contacting 
     app(TelegramOrderDestination::class)->deliver($payload, 'telegram:qa-oil');
     Http::assertSent(fn (Request $r) => str_contains($r['text'], 'QA-16') && str_contains($r['text'], '4,255 l')
         && str_contains($r['text'], '450 kr/l') && str_contains($r['text'], '3114.75 NOK'));
+    $payload['other_quote']['vehicle']['service_fill_ml'] = null;
+    $payload['other_quote']['vehicle']['estimated_fill_ml'] = 4255;
+    app(TelegramOrderDestination::class)->deliver($payload, 'telegram:qa-oil-estimate');
+    Http::assertSent(fn (Request $r) => str_contains($r['text'], 'Anslått oljemengde: 4,255 l')
+        && str_contains($r['text'], 'ca. 3114.75 NOK'));
 });

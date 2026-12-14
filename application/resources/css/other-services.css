@@ -5,6 +5,7 @@
 .et-other label.et-other-check {display:flex;align-items:flex-start;padding-block:6px;gap:12px;cursor:pointer}
 .et-other input[type=checkbox] {width:20px;height:20px;flex:none;accent-color:#cf0808}
 .et-other-price {background:#f5f2ed;padding:18px}
+.et-other-price [data-oil-estimate-note]:not([hidden]) {display:block;margin-top:12px;line-height:1.5}
 .et-other-price p {display:flex;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
 .et-other [hidden] {display:none!important}
 .et-other small {font-weight:400;font-size:.95rem}

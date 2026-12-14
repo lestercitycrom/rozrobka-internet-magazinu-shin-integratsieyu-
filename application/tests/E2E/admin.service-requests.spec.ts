@@ -129,6 +129,38 @@ test('operations completes the real Russian intake public follow-up and safe his
     await expectNoGlobalOverflow(page);
 });
 
+test('oil estimate follows the public request into the admin drawer in both languages', async ({ page }, testInfo) => {
+    const name = 'Oil estimate ' + surface(testInfo.project.name);
+    await page.goto('/ru/tjenester/oljeskift/foresporsel');
+    const form = page.locator('[data-other-form]');
+    await form.locator('[name="fulfilment"]').selectOption('workshop');
+    await form.locator('[data-oil-make]').selectOption('900001');
+    await form.locator('[name=oil_model]').selectOption('900002');
+    await form.locator('[name=oil_vehicle]').selectOption('qa-estimate');
+    await expect(form.locator('[data-quote-total]:visible')).toContainText('Ориентировочно с НДС 3 630 kr');
+    await form.locator('[name=registration_number]').fill('QA12345');
+    await pickOpenDay(page);
+    await form.locator('[name=name]').fill(name);
+    await form.locator('[name=phone]').fill('91234567');
+    await form.locator('[name=consent]').check();
+    await form.locator('button[type=submit]').click();
+    await expect(page).toHaveURL(/\/ru\/foresporsel\/SR-[^/]+\/takk$/);
+    const reference = page.url().split('/').at(-2)!;
+    await loginOperations(page);
+    for (const lang of ['ru', 'nb'] as const) {
+        await ensureAdminLocale(page, lang);
+        await page.goto('/admin/service-requests?q=' + encodeURIComponent(reference));
+        const rows = page.locator('article:visible, table:visible');
+        await rows.getByRole('link', { name: reference }).first().click();
+        const drawer = page.locator('[data-request-drawer]');
+        await expect(drawer).toContainText(name);
+        await expect(drawer).toContainText(lang === 'ru' ? 'Ориентировочно с НДС: 3 630 NOK' : 'Anslått pris inkl. mva.: 3 630 NOK');
+        await expect(drawer).toContainText('5,4 l');
+        await expectNoGlobalOverflow(page);
+        await page.goto('/admin/service-requests');
+    }
+});
+
 test('operations stores and reopens five vehicles with an internal hotel number', async ({ page }, testInfo) => {
     const currentSurface = surface(testInfo.project.name);
     const suffix = currentSurface.toLowerCase();

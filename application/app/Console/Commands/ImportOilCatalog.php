@@ -14,7 +14,7 @@ class ImportOilCatalog extends Command
         {--dry-run : Validate and count without using the application database}
         {--max-mib=1024 : Maximum size of the ZIP and its SQLite member, in MiB (1–16384)}';
 
-    protected $description = 'Import normalized passenger-car selectors and unambiguous engine service fills.';
+    protected $description = 'Import passenger cars with separate service fills and reference estimates.';
 
     public function handle(OilCatalogImport $import, OilSnapshot $snapshot): int
     {
@@ -38,9 +38,9 @@ class ImportOilCatalog extends Command
 
             return self::FAILURE;
         }
-        $this->info(sprintf('%s: %d vehicles, %d known service fills, %d unknown; %d rows changed.',
+        $this->info(sprintf('%s: %d vehicles, %d known service fills, %d estimates, %d unknown; %d rows changed.',
             $this->option('dry-run') ? 'Validated' : 'Imported', $summary['vehicles'], $summary['known'],
-            $summary['vehicles'] - $summary['known'], $summary['changed']));
+            $summary['estimated'], $summary['vehicles'] - $summary['known'] - $summary['estimated'], $summary['changed']));
 
         return self::SUCCESS;
     }

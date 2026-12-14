@@ -8,7 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 final class OilCatalog
 {
-    private const FIELDS = ['id', 'make_id', 'model_id', 'make_name', 'model_name', 'type_name', 'engine_code', 'year_start', 'year_end', 'power_kw', 'fuel', 'service_fill_ml'];
+    private const FIELDS = ['id', 'make_id', 'model_id', 'make_name', 'model_name', 'type_name', 'engine_code', 'year_start', 'year_end', 'power_kw', 'fuel', 'service_fill_ml', 'estimated_fill_ml'];
 
     public static function makes(): Collection
     {
@@ -28,7 +28,8 @@ final class OilCatalog
             ->map(function ($row) {
                 $v = (array) $row;
 
-                return ['id' => $v['id'], 'name' => self::description($v), 'ml' => $v['service_fill_ml'], 'version' => self::version($v)];
+                return ['id' => $v['id'], 'name' => self::description($v), 'ml' => $v['service_fill_ml'],
+                    'estimated_ml' => $v['estimated_fill_ml'], 'version' => self::version($v)];
             });
     }
 
@@ -58,14 +59,20 @@ final class OilCatalog
         return implode(' · ', array_filter([$v['type_name'], $years, $v['engine_code'], $v['power_kw'] ? $v['power_kw'].' kW' : null, $v['fuel']]));
     }
 
+    public static function isEstimate(?array $quote): bool
+    {
+        return ! isset($quote['vehicle']['service_fill_ml']) && isset($quote['vehicle']['estimated_fill_ml']);
+    }
+
     /** Operator-facing summary of the submitted snapshot; never re-read an imported row here. */
     public static function summary(array $quote, string $locale): string
     {
         $v = $quote['vehicle'] ?? null;
-        $ml = $v['service_fill_ml'] ?? null;
+        $ml = $v['service_fill_ml'] ?? $v['estimated_fill_ml'] ?? null;
+        $prefix = self::isEstimate($quote) ? __('other.oil_estimated_volume', [], $locale).': ' : '';
         $parts = [
             $v ? $v['make_name'].' '.$v['model_name'].' · '.self::description($v) : __('other.oil_manual', [], $locale),
-            $ml ? rtrim(rtrim(number_format($ml / 1000, 3, ',', ''), '0'), ',').' l' : __('other.oil_unknown', [], $locale),
+            $ml ? $prefix.rtrim(rtrim(number_format($ml / 1000, 3, ',', ''), '0'), ',').' l' : __('other.oil_unknown', [], $locale),
             OtherRates::formatMinor($quote['rate_per_litre_minor']).' kr/l',
         ];
 

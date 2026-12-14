@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     (require database_path('migrations/2026_12_11_194500_create_oil_catalog_vehicles.php'))->up();
+    (require database_path('migrations/2026_12_14_140000_add_estimated_fill_to_oil_catalog.php'))->up();
     $this->oilArchives = [];
 });
 
@@ -92,7 +93,11 @@ it('validates without writes, merges partial runs by independent watermarks and 
 it('only accepts an unambiguous routine engine fill in litres', function () {
     $examples = [
         [[oilCapacity(), oilCapacity('Dry fill', '5'), oilCapacity('', '0,4', 'liter', 'Filter capacity')], 4250],
-        [[oilCapacity('')], null], [[oilCapacity('Dry fill')], null], [[oilCapacity('Initial fill')], null],
+        [[oilCapacity('')], null, 4250], [[oilCapacity('Dry fill')], null], [[oilCapacity('Initial fill')], null],
+        [[oilCapacity('', '5,4'), oilCapacity('', '0,3', 'liter', 'Filter capacity'), oilCapacity('Dry fill', '5,9')], null, 5400],
+        [[oilCapacity(''), oilCapacity()], null], [[oilCapacity(''), oilCapacity('')], null],
+        [[oilCapacity('', '4-5')], null], [[oilCapacity('', '0')], null], [[oilCapacity('', '5', 'qt')], null],
+        [[array_diff_key(oilCapacity(), ['condition' => true])], null], [[['condition' => false] + oilCapacity()], null],
         [[oilCapacity('Service fill', '4-5')], null], [[oilCapacity('Service fill', '4', 'quart')], null],
         [[oilCapacity(), oilCapacity('Service fill, with oil cooler', '5')], null],
         [[oilCapacity(), oilCapacity()], null], [[oilCapacity(' SeRVICE FILL ', ' 4.25000 ', ' LiTre ', ' CAPACITY ')], 4250],
@@ -106,13 +111,36 @@ it('only accepts an unambiguous routine engine fill in litres', function () {
     foreach (['Transmission', 'Engine/transaxle, manual'] as $name) {
         $id = count($vehicles) + 1;
         $vehicles[] = ['id' => $id];
-        $cards[] = ['id' => $id, 'type' => $id, 'components' => [['componentName' => $name, 'componentCategoryId' => 1, 'capacities' => [oilCapacity()]]]];
+        $cards[] = ['id' => $id, 'type' => $id, 'components' => [['componentName' => $name, 'componentCategoryId' => 1, 'capacities' => [oilCapacity('')]]]];
         $examples[] = [[], null];
     }
     $this->artisan('easytire:import-oil-catalog', ['archive' => oilArchive($this, $vehicles, $cards)])->assertSuccessful();
     foreach ($examples as $i => [, $expected]) {
-        expect(DB::table('oil_catalog_vehicles')->where('id', OilSnapshot::SCOPE.':'.($i + 1))->value('service_fill_ml'))->toBe($expected);
+        $card = DB::table('oil_catalog_vehicles')->where('id', OilSnapshot::SCOPE.':'.($i + 1))->first();
+        expect($card->service_fill_ml)->toBe($expected)->and($card->estimated_fill_ml)->toBe($examples[$i][2] ?? null);
     }
+});
+
+it('backfills only the same source response on a populated upgrade and never resurrects a stale estimate', function () {
+    $migration = require database_path('migrations/2026_12_14_140000_add_estimated_fill_to_oil_catalog.php');
+    $migration->down();
+    $table = DB::table('oil_catalog_vehicles');
+    $table->insert(['id' => OilSnapshot::SCOPE.':10', 'make_id' => 1, 'model_id' => 2, 'make_name' => 'Car Co',
+        'model_name' => 'Saved', 'type_name' => 'Touring', 'engine_code' => 'EX', 'fuel' => 'Petrol',
+        'selector_updated_at' => '2026-01-01T00:00:00.000000Z', 'captured_at' => '2026-01-01T00:00:00.000000Z', 'source_response_id' => 2]);
+    $migration->up();
+    $import = fn ($archive) => $this->artisan('easytire:import-oil-catalog', ['archive' => $archive]);
+    $file = fn ($id, $caps) => oilArchive($this, [['id' => 10]], [['id' => $id, 'capacities' => $caps]]);
+    $import($file(1, [oilCapacity('')]))->expectsOutputToContain('0 rows changed')->assertSuccessful();
+    $same = $file(2, [oilCapacity('')]);
+    $import($same)->expectsOutputToContain('1 estimates, 0 unknown; 1 rows changed')->assertSuccessful();
+    expect($table->value('estimated_fill_ml'))->toBe(4250)->and($table->value('model_name'))->toBe('Saved');
+    $import($same)->expectsOutputToContain('0 rows changed')->assertSuccessful();
+    $import($file(3, [oilCapacity()]))->assertSuccessful();
+    expect($table->value('estimated_fill_ml'))->toBeNull()->and($table->value('service_fill_ml'))->toBe(4250);
+    $import($file(4, [oilCapacity('', '4-5')]))->assertSuccessful();
+    $import($same)->expectsOutputToContain('0 rows changed')->assertSuccessful();
+    expect($table->value('estimated_fill_ml'))->toBeNull()->and($table->value('service_fill_ml'))->toBeNull();
 });
 
 it('uses the response id to break exact capture-time ties including a newer review/error', function () {

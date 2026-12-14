@@ -6,7 +6,13 @@ final class OtherRates
 {
     public static function version(?array $form, int $fee): string
     {
-        return hash('sha256', json_encode([$form, $fee], JSON_THROW_ON_ERROR));
+        // Forms loaded before estimate disclosure was introduced must be refreshed.
+        $inputs = [$form, $fee];
+        if (($form['type'] ?? null) === 'oil') {
+            $inputs[] = 'oil-estimates-v1';
+        }
+
+        return hash('sha256', json_encode($inputs, JSON_THROW_ON_ERROR));
     }
 
     public static function formatMinor(int $minor): string

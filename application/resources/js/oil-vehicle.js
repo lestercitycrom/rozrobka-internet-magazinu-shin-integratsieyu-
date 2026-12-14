@@ -15,7 +15,8 @@ export function initOilVehicle(form) {
     let pending;
 
     function draw(row) {
-        const ml = row?.ml;
+        const ml = row?.ml ?? row?.estimated_ml;
+        const estimated = row?.ml == null && row?.estimated_ml > 0;
         for (const panel of form.querySelectorAll('[data-other-place]')) {
             const rateLine = panel.querySelector('[data-quote-line="per_litre"]');
             const rate = Number(rateLine.dataset.minor);
@@ -26,14 +27,19 @@ export function initOilVehicle(form) {
             const known = oil !== null && !!panel.querySelector('[data-quote-line="work"]');
             const total = panel.querySelector('[data-quote-total]');
             total.hidden = !known;
+            total.querySelector('span').textContent = estimated ? labels.estimatedTotal : labels.total;
+            panel.querySelector('[data-oil-estimate-note]').hidden = !(known && estimated);
             panel.querySelector('[data-manual-total]').hidden = known;
             if (known) {
                 const fixed = [...panel.querySelectorAll('[data-quote-line]:not([data-quote-line="per_litre"])')]
                     .reduce((sum, p) => sum + Number(p.dataset.minor), 0);
                 total.querySelector('b').textContent = money(oil + fixed);
+            } else {
+                total.querySelector('b').textContent = '';
             }
         }
-        status.textContent = !row ? '' : ml > 0 ? labels.volume + ': ' + formatter.format(ml / 1000) + ' l' : labels.unknown;
+        const volumeLabel = estimated ? labels.estimatedVolume : labels.volume;
+        status.textContent = !row ? '' : ml > 0 ? volumeLabel + ': ' + formatter.format(ml / 1000) + ' l' : labels.unknown;
     }
 
     function reset(select) {

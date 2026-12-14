@@ -18,7 +18,7 @@ final class OilCard
 
     public static function details(array $vehicle, array $response): array
     {
-        $unknown = ['engine_code' => null, 'fuel' => null, 'service_fill_ml' => null];
+        $unknown = ['engine_code' => null, 'fuel' => null, 'service_fill_ml' => null, 'estimated_fill_ml' => null];
         if ($response['response_status'] !== 'ok') {
             return $unknown;
         }
@@ -46,7 +46,7 @@ final class OilCard
         if (! is_array($capacities) || ! array_is_list($capacities)) {
             return $details;
         }
-        $values = [];
+        $fill = null;
         foreach ($capacities as $capacity) {
             $item = self::token($capacity['item'] ?? null);
             if ($item === 'filter capacity') {
@@ -55,12 +55,17 @@ final class OilCard
             if ($item !== 'capacity') {
                 return $details;
             }
-            $condition = self::token($capacity['condition'] ?? null);
+            // Only an explicitly blank qualifier is usable as a reference estimate.
+            if (! is_string($capacity['condition'] ?? null)) {
+                return $details;
+            }
+            $condition = self::token($capacity['condition']);
             if (in_array($condition, ['dry fill', 'initial fill', 'overhaul capacity'], true)) {
                 continue;
             }
             $number = $capacity['value'] ?? null;
-            if ($condition !== 'service fill' || ! in_array(self::token($capacity['text'] ?? null), ['liter', 'litre', 'l'], true)
+            if ($fill !== null || ! in_array($condition, ['service fill', ''], true)
+                || ! in_array(self::token($capacity['text'] ?? null), ['liter', 'litre', 'l'], true)
                 || ! is_string($number) || ! preg_match('/^(\d{1,2})(?:[,.](\d{1,3})0*)?$/D', trim($number), $parts)) {
                 return $details;
             }
@@ -68,13 +73,9 @@ final class OilCard
             if ($ml <= 0) {
                 return $details;
             }
-            $values[] = $ml;
+            $fill = [$condition === '' ? 'estimated_fill_ml' : 'service_fill_ml' => $ml];
         }
-        if (count($values) === 1) {
-            $details['service_fill_ml'] = $values[0];
-        }
-
-        return $details;
+        return array_replace($details, $fill ?? []);
     }
 
     private static function token(mixed $value): string

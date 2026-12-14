@@ -64,6 +64,9 @@ final class HttpNotionOrderDestination implements NotionOrderDestination
     {
         if (($payload['event'] ?? null) === 'service_request_created') {
             $quote = self::quote($payload);
+            if (isset($payload['quote_min_minor']) && OilCatalog::isEstimate($payload['other_quote'] ?? null)) {
+                $quote = 'ca. '.$quote;
+            }
             $service = trim((string) ($payload['service_slug'] ?? 'ukjent tjeneste')) ?: 'ukjent tjeneste';
             $fulfilment = ($payload['fulfilment'] ?? null) === 'mobile' ? 'hjemme hos kunden' : 'verksted';
             $date = trim((string) ($payload['preferred_date'] ?? 'ikke valgt')) ?: 'ikke valgt';

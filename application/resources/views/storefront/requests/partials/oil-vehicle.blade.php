@@ -4,6 +4,8 @@
     data-prompt="{{ __('other.oil_prompt') }}" data-load-error="{{ __('other.oil_failed') }}"
     data-loading="{{ __('other.oil_loading') }}" data-unknown="{{ __('other.oil_unknown') }}"
     data-volume="{{ __('other.oil_volume') }}" data-motor="{{ __('other.motor') }}"
+    data-estimated-volume="{{ __('other.oil_estimated_volume') }}"
+    data-total="{{ __('other.total') }}" data-estimated-total="{{ __('other.oil_estimated_total') }}"
     data-rate-label="{{ __('other.per_litre') }}">
     <legend>{{ __('other.oil_vehicle') }}</legend>
     <p>{{ __('other.oil_hint') }}</p>

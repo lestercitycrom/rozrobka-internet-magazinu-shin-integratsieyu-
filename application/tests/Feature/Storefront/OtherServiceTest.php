@@ -91,6 +91,29 @@ test('catalog limits dependent options and calculates a server-owned oil snapsho
     Http::assertNothingSent();
 })->with([[4255, 'mobile', 361475], [4255, 'workshop', 311475], [null, 'workshop', null]]);
 
+test('an estimated oil quote is server priced, versioned and labelled in the stored snapshot', function (string $place, int $total) {
+    Http::preventStrayRequests();
+    $table = DB::table('oil_catalog_vehicles');
+    $table->insert(syntheticOilVehicle(['service_fill_ml'=>null, 'estimated_fill_ml'=>5400]));
+    $option = $this->getJson('/booking/oil-catalog/17/21')->json('0');
+    expect($option['ml'])->toBeNull()->and($option['estimated_ml'])->toBe(5400);
+    $data = ['fulfilment'=>$place, 'garage'=>'yes', 'oil_make'=>'17', 'oil_model'=>'21', 'oil_vehicle'=>'qa-1',
+        'oil_version'=>$option['version'], 'estimated_fill_ml'=>1, 'service_fill_ml'=>1, 'total_minor'=>1] + ($this->payload)('oljeskift');
+    $table->update(['estimated_fill_ml'=>null, 'service_fill_ml'=>5400]);
+    $this->post('/andre-tjenester/oljeskift', $data)->assertSessionHasErrors('oil_vehicle');
+    $table->update(['estimated_fill_ml'=>5400, 'service_fill_ml'=>null]);
+    $this->post('/andre-tjenester/oljeskift', $data)->assertSessionHasNoErrors()->assertRedirect();
+    $item = ServiceRequest::sole();
+    expect($item->quote_min_minor)->toBe($total)->and($item->other_quote['total_minor'])->toBe($total)
+        ->and($item->other_quote['vehicle']['estimated_fill_ml'])->toBe(5400)
+        ->and($item->other_quote['vehicle']['service_fill_ml'])->toBeNull()
+        ->and($item->note)->toContain('Anslått oljemengde: 5,4 l', 'Anslått pris inkl. mva.');
+    $table->delete();
+    $this->view('admin.requests.partials.oil-quote', ['request'=>$item])->assertSee('Anslått pris inkl. mva.');
+    expect(OutboxMessage::where('type', 'telegram.service_request_created')->sole()->payload_encrypted['other_quote'])->toBe($item->other_quote);
+    Http::assertNothingSent();
+})->with([['workshop', 363000], ['mobile', 413000]]);
+
 test('oil rejects incomplete, mixed, stale and contradictory selections before creating a request', function () {
     $this->withoutMiddleware(ThrottleRequests::class);
     DB::table('oil_catalog_vehicles')->insert(syntheticOilVehicle());
