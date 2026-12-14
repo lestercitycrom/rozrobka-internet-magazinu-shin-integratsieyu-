@@ -529,6 +529,8 @@ test('other service: oil selector prices the chosen variant and resets dependent
     await variant.selectOption('qa-estimate');
     await expect(work.locator('[data-quote-total]')).toHaveText(/(Anslått pris|Ориентировочно).*3 630 kr/);
     await expect(work.locator('[data-oil-estimate-note]')).toBeVisible();
+    const priceEdges = await work.locator('b').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().right));
+    expect(Math.max(...priceEdges) - Math.min(...priceEdges)).toBeLessThan(1);
     await expect(page.locator('[data-oil-status]')).toHaveText(/(Anslått oljemengde|Ориентировочный объём масла): 5,4 l/);
     await expectNoGlobalOverflow(page);
     await field(page, 'fulfilment').selectOption('mobile');

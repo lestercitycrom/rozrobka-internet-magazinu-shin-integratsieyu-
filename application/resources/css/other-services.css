@@ -7,6 +7,16 @@
 .et-other-price {background:#f5f2ed;padding:18px}
 .et-other-price [data-oil-estimate-note]:not([hidden]) {display:block;margin-top:12px;line-height:1.5}
 .et-other-price p {display:flex;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.et-other-price:has([data-oil-estimate-note]) :is([data-quote-line], [data-quote-total]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: baseline;
+}
+.et-other-price:has([data-oil-estimate-note]) [data-quote-total] {
+    border-top: 1px solid #ded8d0;
+    padding-top: 10px;
+}
+.et-other-price:has([data-oil-estimate-note]) span { text-wrap: balance }
 .et-other [hidden] {display:none!important}
 .et-other small {font-weight:400;font-size:.95rem}
 .et-container.et-other .et-h1 {min-inline-size:0;overflow-wrap:anywhere;hyphens:auto}
